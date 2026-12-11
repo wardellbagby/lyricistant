@@ -1,3 +1,4 @@
+/** @jest-config-loader ts-node */
 require('tsconfig-paths/register');
 
 import type { Config } from '@jest/types';

@@ -172,6 +172,7 @@ const DiagnosticActionPopoverContent = (
   <List dense>
     {(props.diagnostic?.proposals?.slice(0, 6) ?? []).map((proposal) => (
       <ListItem
+        key={proposal}
         disablePadding
         dense
         onClick={() => {

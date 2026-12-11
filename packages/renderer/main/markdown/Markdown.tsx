@@ -7,5 +7,7 @@ import React from 'react';
  * @param text The text to render as markdown.
  */
 export const Markdown: React.FC<{ text: string }> = ({ text }) => (
-  <ReactMarkdown children={text} options={{ disableParsingRawHTML: true }} />
+  <ReactMarkdown options={{ disableParsingRawHTML: true }}>
+    {text}
+  </ReactMarkdown>
 );

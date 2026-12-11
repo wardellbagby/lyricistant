@@ -16,8 +16,8 @@ export const PrivacyPolicy = (props: PrivacyPolicyProps) => (
     <DialogTitle>Privacy policy</DialogTitle>
     <DialogContent>
       <DialogContentText>
-        Lyricistant doesn't collect or store any data from you. Nothing. Nada.
-        Zilch. Zero.
+        Lyricistant doesn&apos;t collect or store any data from you. Nothing.
+        Nada. Zilch. Zero.
       </DialogContentText>
     </DialogContent>
   </Dialog>

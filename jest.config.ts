@@ -1,3 +1,4 @@
+/** @jest-config-loader ts-node */
 import { InitialOptionsTsJest } from 'ts-jest';
 
 const config = async (): Promise<InitialOptionsTsJest> => ({

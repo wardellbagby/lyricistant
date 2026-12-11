@@ -11,7 +11,9 @@ const spawnSync = (
   command: string,
   args?: string[],
   options?: SpawnSyncOptions,
-  onError: (result: SpawnSyncReturns<Buffer>) => void = ({ stderr }) => {
+  onError: (result: SpawnSyncReturns<string | Buffer>) => void = ({
+    stderr,
+  }) => {
     console.error(stderr.toString());
   },
 ) => {

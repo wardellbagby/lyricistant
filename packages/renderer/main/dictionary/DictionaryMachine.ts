@@ -93,6 +93,10 @@ export const dictionaryMachine = setup({
       event.input.trim().length > 0 &&
       !!event.input.match(/\w+/) &&
       event.input !== context.input,
+    // A guard written inline in the machine would put xstate's GuardArgs, which
+    // isn't exported, into the machine's inferred type.
+    hasMeanings: (_, params: { meanings: Meaning[] }) =>
+      Array.isArray(params.meanings) && params.meanings.length > 0,
   },
 }).createMachine({
   id: 'dictionary',
@@ -144,8 +148,10 @@ export const dictionaryMachine = setup({
             onDone: [
               {
                 target: '#displaying',
-                guard: ({ event }) =>
-                  Array.isArray(event.output) && event.output.length > 0,
+                guard: {
+                  type: 'hasMeanings',
+                  params: ({ event }) => ({ meanings: event.output }),
+                },
                 actions: assign({
                   inputForResult: ({ context }) => context.input,
                   result: ({ event }) => normalize(event.output),

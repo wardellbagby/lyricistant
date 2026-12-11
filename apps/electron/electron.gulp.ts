@@ -15,7 +15,9 @@ import { deleteAsync as del } from 'del';
 import { parallel, series } from 'gulp';
 import kill from 'tree-kill';
 import { Configuration, DefinePlugin, webpack } from 'webpack';
-import WebpackDevServer from 'webpack-dev-server';
+import WebpackDevServer, {
+  Configuration as DevServerConfiguration,
+} from 'webpack-dev-server';
 import { merge } from 'webpack-merge';
 import { buildElectronApp } from './build_apps';
 
@@ -137,7 +139,7 @@ const startElectronApp = (forceWait: boolean) => () =>
 
 const runElectronServer = async () => {
   const config = await createRendererWebpackConfig('development');
-  const serverConfig: WebpackDevServer.Configuration = {
+  const serverConfig: DevServerConfiguration = {
     static: getOutputDirectory('development'),
     hot: true,
     devMiddleware: {

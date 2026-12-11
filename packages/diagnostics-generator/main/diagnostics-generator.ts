@@ -2,7 +2,6 @@ import { retext } from 'retext';
 import retextIndefiniteArticle from 'retext-indefinite-article';
 import retextRepeatedWords from 'retext-repeated-words';
 import retextSpell, { Dictionary } from 'retext-spell';
-import { DictionaryOnLoad } from 'retext-spell/lib';
 import { VFileMessage } from 'vfile-message';
 
 /**
@@ -34,6 +33,8 @@ const loadDictionaryAsync: () => Promise<Dictionary> = async () => ({
   dic: (await import('dictionary-en/index.dic')).default,
   aff: (await import('dictionary-en/index.aff')).default,
 });
+// Not exported from the root of retext-spell, so it's redeclared here.
+type DictionaryOnLoad = (error: Error | undefined, result?: Dictionary) => void;
 const loadDictionary = (callback: DictionaryOnLoad) =>
   loadDictionaryAsync()
     .then((result) => callback(null, result))
@@ -60,17 +61,15 @@ export const generateDiagnostics = async (
     .use(retextIndefiniteArticle)
     .process(text);
 
-  return result.messages.map(
-    (report): RetextDiagnostic => ({
-      line: report.line,
-      column: report.column,
-      endColumn:
-        report.place && 'end' in report.place
-          ? report.place.end.column
-          : undefined,
-      severity: report.fatal ? 'error' : 'warning',
-      message: toDisplayMessage(report),
-      proposals: report.expected,
-    }),
-  );
+  return result.messages.map((report): RetextDiagnostic => ({
+    line: report.line,
+    column: report.column,
+    endColumn:
+      report.place && 'end' in report.place
+        ? report.place.end.column
+        : undefined,
+    severity: report.fatal ? 'error' : 'warning',
+    message: toDisplayMessage(report),
+    proposals: report.expected,
+  }));
 };

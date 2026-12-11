@@ -88,13 +88,13 @@ export const AboutDialog = (props: AboutDialogProps) => {
           </Grid>
           <Grid size={{ xs: 8 }}>
             <p>
-              Hey! I'm Wardell, and I created Lyricistant! This app is
+              Hey! I&apos;m Wardell, and I created Lyricistant! This app is
               completely free to use and entirely open-source. Make your own
               modifications, just make sure to make them open-source as well!
             </p>
             <p>
-              I use Lyricistant personally to write my own music, which I'd love
-              for you to listen to! Catch me on{' '}
+              I use Lyricistant personally to write my own music, which I&apos;d
+              love for you to listen to! Catch me on{' '}
               <Link
                 target="_blank"
                 rel="noopener"

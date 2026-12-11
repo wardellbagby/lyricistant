@@ -58,8 +58,10 @@ interface TabChangedData {
   isQueryTab: boolean;
 }
 
-interface DetailRhymesProps
-  extends Omit<Omit<RhymesProps, 'state'>, keyof DetailPaneChildProps> {
+interface DetailRhymesProps extends Omit<
+  Omit<RhymesProps, 'state'>,
+  keyof DetailPaneChildProps
+> {
   query?: string;
 }
 
