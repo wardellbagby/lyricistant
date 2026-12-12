@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { PlatformDependencies } from '@lyricistant/common-platform/AppComponents';
+import { Manager } from '@lyricistant/common-platform/Manager';
 import {
   registerCoreDOMManagers,
   registerCoreDOMPlatform,
@@ -14,33 +17,49 @@ import {
 } from '@mobile-app/platform/UiConfigProvider';
 import { DIContainer } from '@wessberg/di';
 
+/**
+ * Creates the DI component for the mobile app.
+ *
+ * In production, this always runs inside of a Capacitor native shell. The UI
+ * tests also run this same bundle in a plain browser (to emulate iOS, since
+ * Playwright can't drive a real iOS WebView), where none of the native Capacitor
+ * plugins exist. In that case, we fall back to the DOM implementations that
+ * {@link registerCoreDOMPlatform} registers by default, which is the same
+ * strategy the Web app uses.
+ */
 const createComponent = (): DIContainer => {
   const component = new DIContainer();
-  component.registerSingleton<MobileFiles>();
+  const hasNativeShell = Capacitor.isNativePlatform();
+
   component.registerSingleton<MobileSystemThemeProvider>();
   component.registerSingleton<MobilePreferences>();
 
-  registerCoreDOMPlatform(
-    {
-      files: () => component.get<MobileFiles>(),
-      systemThemeProvider: () => component.get<MobileSystemThemeProvider>(),
-      uiConfigProvider: () => provideUiConfig,
-      titleFormatter: () => formatTitle,
-      preferences: () => component.get<MobilePreferences>(),
-    },
-    component,
-  );
+  const platformOverrides: Partial<PlatformDependencies> = {
+    systemThemeProvider: () => component.get<MobileSystemThemeProvider>(),
+    uiConfigProvider: () => provideUiConfig,
+    titleFormatter: () => formatTitle,
+    preferences: () => component.get<MobilePreferences>(),
+  };
+  if (hasNativeShell) {
+    component.registerSingleton<MobileFiles>();
+    platformOverrides.files = () => component.get<MobileFiles>();
+  }
 
-  component.registerSingleton<StatusBarManager>();
-  component.registerSingleton<BackButtonManager>();
-  component.registerSingleton<SoftKeyboardManager>();
+  registerCoreDOMPlatform(platformOverrides, component);
 
-  registerCoreDOMManagers(
-    component,
-    component.get<StatusBarManager>(),
-    component.get<BackButtonManager>(),
-    component.get<SoftKeyboardManager>(),
-  );
+  const nativeManagers: Manager[] = [];
+  if (hasNativeShell) {
+    component.registerSingleton<StatusBarManager>();
+    component.registerSingleton<BackButtonManager>();
+    component.registerSingleton<SoftKeyboardManager>();
+    nativeManagers.push(
+      component.get<StatusBarManager>(),
+      component.get<BackButtonManager>(),
+      component.get<SoftKeyboardManager>(),
+    );
+  }
+
+  registerCoreDOMManagers(component, ...nativeManagers);
   return component;
 };
 

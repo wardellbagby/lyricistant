@@ -12,6 +12,8 @@ const config = async (): Promise<InitialOptionsTsJest> => ({
     'apps/electron/test/unit',
     'apps/electron/test/ui',
     'apps/web/test/',
+    'apps/mobile/test/ios',
+    'apps/mobile/test/android',
   ],
   rootDir: '.',
 });

@@ -44,3 +44,7 @@ export const DELETE_TAG_AND_RELEASE =
 // pin@v4.2.1
 export const SETUP_JAVA =
   'actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9';
+
+// pin@v2.38.0
+export const ANDROID_EMULATOR_RUNNER =
+  'reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d';

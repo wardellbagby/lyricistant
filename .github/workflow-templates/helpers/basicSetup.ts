@@ -63,10 +63,10 @@ export const basicSetup = (options?: Options): Step[] => {
         },
       },
       {
-        name: 'Setup Java 17',
+        name: 'Setup Java 21',
         uses: SETUP_JAVA,
         with: {
-          'java-version': 17,
+          'java-version': 21,
           distribution: 'temurin',
         },
       },

@@ -5,7 +5,8 @@ import { internalIpV4Sync } from 'internal-ip';
 const config: CapacitorConfig = {
   appId: 'com.wardellbagby.lyricistant',
   appName: 'Lyricistant',
-  webDir: 'apps/mobile/dist',
+  // Overridden by the Android UI test build, which packages a test bundle.
+  webDir: process.env.CAPACITOR_WEB_DIR ?? 'apps/mobile/dist',
   android: {
     path: 'apps/mobile/android',
   },

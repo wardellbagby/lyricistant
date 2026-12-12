@@ -1,7 +1,7 @@
 import { basicSetup } from './helpers/basicSetup';
 import { cancelCurrentRuns } from './helpers/cancelCurrentRuns';
 import { npm } from './helpers/local-tasks';
-import { uiTest, unitTest } from './helpers/test';
+import { androidUiTest, uiTest, unitTest } from './helpers/test';
 import { Job, Workflow } from './helpers/Workflow';
 import { defaultRunner } from './Runners';
 
@@ -31,6 +31,10 @@ export const continuousIntegration: Workflow = {
     cancelCurrentRuns,
     uiTest: {
       ...uiTest,
+      needs: cancelCurrentRuns,
+    },
+    androidUiTest: {
+      ...androidUiTest,
       needs: cancelCurrentRuns,
     },
     unitTest: {
