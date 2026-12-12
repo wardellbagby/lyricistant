@@ -35,3 +35,6 @@ fastlane/Preview.html
 play-store-credentials.json
 **/capacitor.config.json
 *.p8
+
+# Git worktrees
+/.worktrees
