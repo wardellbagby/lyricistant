@@ -1,0 +1,2 @@
+"use strict";(Array.isArray(self.webpackChunklyricistant)?self.webpackChunklyricistant:self.webpackChunklyricistant=[]).push([[729],{3729(t,a,s){s.r(a);const[i,l,r,c]=["3.4.7-nightly+ecb8a44\n","https://github.com/wardellbagby/lyricistant","Wardell Bagby","Web"];s.d(a,["APP_AUTHOR",0,r,"APP_HOMEPAGE",0,l,"APP_PLATFORM",0,c,"APP_VERSION",0,i])}}]);
+//# sourceMappingURL=729.renderer.js.map
