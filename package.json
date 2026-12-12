@@ -63,7 +63,7 @@
     "@types/sprintf-js": "^1.1.4",
     "@types/syllable": "^5.0.2",
     "@types/webpack-env": "^1.18.8",
-    "@wardellbagby/gh-workflow-gen": "^1.0.1",
+    "@wardellbagby/gh-workflow-gen": "^1.1.1",
     "@wessberg/di-compiler": "^4.0.2",
     "blob-polyfill": "^9.0.20240710",
     "chai": "^5.2.0",
