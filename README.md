@@ -176,18 +176,3 @@ a [code of conduct](CODE_OF_CONDUCT.md) that applies to this project.
 This project is licensed under the GPL-3.0 License - see the [LICENSE](LICENSE.md) file for details
 
 [![forthebadge](https://forthebadge.com/images/badges/built-with-grammas-recipe.svg)](https://forthebadge.com)
-
-#### Mobile UI Tests
-
-The same shared UI tests (`packages/common-ui-tests`) also run against the mobile app, in two ways:
-
-- `gulp uiTestIOS` builds the Mobile bundle in test mode and runs it in Playwright's WebKit with an iPhone device
-  profile. Playwright can't drive a real iOS WebView, so this emulates iOS rather than running the native shell. With no
-  Capacitor plugins available, the Mobile app falls back to the DOM platform implementations, like the Web app does.
-  This is part of `gulp uiTests`.
-- `gulp uiTestAndroid` builds a debuggable APK containing the test bundle, installs it on a running Android emulator
-  or device, and drives the real app's WebView with Playwright's `_android`. It needs `adb` on your `PATH` and a
-  running device (`adb devices`), so it isn't part of `gulp uiTests`; use `gulp uiTestsWithAndroid` to run both.
-
-As with Web and Electron, network requests are mocked with Playwright's `route` (`useMockRhymes` and
-`useMockDefinitions`), and the test build sets `IS_UNDER_TEST`.
