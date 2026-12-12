@@ -42,10 +42,10 @@ export const androidUiTest: Job = {
   steps: [
     ...basicSetup({ forTests: true }),
     {
-      name: 'Setup Java 17',
+      name: 'Setup Java 21',
       uses: SETUP_JAVA,
       with: {
-        'java-version': 17,
+        'java-version': 21,
         distribution: 'temurin',
       },
     },
