@@ -6,7 +6,7 @@ import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { BrowserWindow, Dialog } from 'electron';
 import { mockDeep } from 'jest-mock-extended';
-import { Buffer } from 'memfs/lib/internal/buffer';
+import { Buffer } from 'buffer';
 
 const encode = (text: string): ArrayBuffer =>
   new TextEncoder().encode(text).slice().buffer;
@@ -47,7 +47,7 @@ describe('Files', () => {
     const actual = await files.openFile();
 
     expect(actual).toEqual(expected);
-    expect(dialogs.showOpenDialog).toHaveBeenCalledWith(
+    expect<unknown>(dialogs.showOpenDialog).toHaveBeenCalledWith(
       window,
       expect.objectContaining({
         properties: ['openFile'],
@@ -58,7 +58,7 @@ describe('Files', () => {
         ],
       }),
     );
-    expect(fs.readFile).toHaveBeenCalledWith('mycoollyrics.txt');
+    expect<unknown>(fs.readFile).toHaveBeenCalledWith('mycoollyrics.txt');
   });
 
   it('loads a droppable file', async () => {
@@ -86,7 +86,7 @@ describe('Files', () => {
     const actual = await files.saveFile(encode('oh wow!'), 'defaultname.txt');
 
     expect(expected).toEqual(actual);
-    expect(dialogs.showSaveDialog).toHaveBeenCalledWith(window, {
+    expect<unknown>(dialogs.showSaveDialog).toHaveBeenCalledWith(window, {
       defaultPath: 'defaultname.txt',
     });
     expect(fs.writeFile).toHaveBeenCalledWith(

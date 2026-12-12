@@ -38,7 +38,7 @@ describe('Preferences', () => {
     const actual = await preferences.getPreferences();
 
     expect(actual).toEqual(expected);
-    expect(fs.readFileSync).toHaveBeenCalledWith(
+    expect<unknown>(fs.readFileSync).toHaveBeenCalledWith(
       'user/preferences.json',
       'utf8',
     );
@@ -53,7 +53,7 @@ describe('Preferences', () => {
     await preferences.getPreferences();
     await preferences.getPreferences();
 
-    expect(fs.readFileSync).toHaveBeenCalledWith(
+    expect<unknown>(fs.readFileSync).toHaveBeenCalledWith(
       'user/preferences.json',
       'utf8',
     );

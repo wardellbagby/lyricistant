@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.webkit.JavascriptInterface
+import androidx.activity.enableEdgeToEdge
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.JSObject
 import com.wardellbagby.lyricistant.plugins.FilesPlugin
@@ -12,6 +13,7 @@ class MainActivity : BridgeActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     registerPlugin(FilesPlugin::class.java)
     super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
   }
 
   override fun onStart() {

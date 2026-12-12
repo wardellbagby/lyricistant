@@ -87,6 +87,7 @@ export default (
     });
     const aboutButton = page.getByText('About');
 
+    await preferencesHeader.waitFor();
     await expect(preferencesHeader.isVisible()).resolves.toBeTruthy();
     await expect(aboutButton.isVisible()).resolves.toBeTruthy();
 

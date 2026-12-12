@@ -33,8 +33,8 @@ const WarningDialog = ({
     <DialogTitle>Unsupported browser</DialogTitle>
     <DialogContent>
       <DialogContentText>
-        Lyricistant doesn't currently support your browser. You might experience
-        some bugs or performance issues. {getTipMessage()}
+        Lyricistant doesn&apos;t currently support your browser. You might
+        experience some bugs or performance issues. {getTipMessage()}
       </DialogContentText>
     </DialogContent>
 

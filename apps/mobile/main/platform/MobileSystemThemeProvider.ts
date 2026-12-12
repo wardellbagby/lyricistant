@@ -22,8 +22,7 @@ declare global {
    * this to the renderer.
    */
   const nativeThemeProvider:
-    | { isDarkTheme: () => boolean; getPalette: () => string | null }
-    | undefined;
+    { isDarkTheme: () => boolean; getPalette: () => string | null } | undefined;
 }
 
 export class MobileSystemThemeProvider implements SystemThemeProvider {

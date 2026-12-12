@@ -43,6 +43,7 @@ const RhymesList = React.memo(({ rhymes, onRhymeClicked }: RhymesListProps) => (
     ))}
   </Box>
 ));
+RhymesList.displayName = 'RhymesList';
 
 /** The props needed to render the {@link Rhymes} component. */
 export interface RhymesProps extends DetailPaneChildProps {

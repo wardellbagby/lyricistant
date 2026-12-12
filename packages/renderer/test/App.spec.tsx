@@ -87,7 +87,7 @@ describe('App component', () => {
 
     await platformDelegate.invoke('check-file-modified');
 
-    expect(platformDelegate.send).toHaveBeenCalledWith(
+    expect<unknown>(platformDelegate.send).toHaveBeenCalledWith(
       'is-file-modified',
       false,
     );
@@ -101,7 +101,7 @@ describe('App component', () => {
 
     await platformDelegate.invoke('check-file-modified');
 
-    expect(platformDelegate.send).toHaveBeenCalledWith(
+    expect<unknown>(platformDelegate.send).toHaveBeenCalledWith(
       'is-file-modified',
       true,
     );
@@ -175,7 +175,7 @@ describe('App component', () => {
 
     await platformDelegate.invoke('request-editor-text');
 
-    expect(platformDelegate.send).toHaveBeenCalledWith(
+    expect<unknown>(platformDelegate.send).toHaveBeenCalledWith(
       'editor-text',
       'and the oscar goes to...',
     );

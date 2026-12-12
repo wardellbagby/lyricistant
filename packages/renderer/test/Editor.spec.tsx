@@ -70,7 +70,7 @@ describe('Editor component', function () {
     });
 
     expect(await file.arrayBuffer()).toEqual(platformFile.data);
-    expect(platformDelegate.send).toHaveBeenCalledWith(
+    expect<unknown>(platformDelegate.send).toHaveBeenCalledWith(
       'open-file-attempt',
       platformFile,
     );

@@ -1,20 +1,17 @@
 PODS:
-  - Capacitor (7.3.0):
-    - CapacitorCordova
-  - CapacitorApp (7.0.1):
+  - Capacitor (9.2.0)
+  - CapacitorApp (9.0.2):
     - Capacitor
-  - CapacitorCordova (7.3.0)
-  - CapacitorDevice (7.0.1):
+  - CapacitorDevice (9.0.2):
     - Capacitor
-  - CapacitorKeyboard (7.0.1):
+  - CapacitorKeyboard (9.0.0):
     - Capacitor
-  - CapacitorStatusBar (7.0.1):
+  - CapacitorStatusBar (9.0.2):
     - Capacitor
 
 DEPENDENCIES:
   - "Capacitor (from `../../../../node_modules/@capacitor/ios`)"
   - "CapacitorApp (from `../../../../node_modules/@capacitor/app`)"
-  - "CapacitorCordova (from `../../../../node_modules/@capacitor/ios`)"
   - "CapacitorDevice (from `../../../../node_modules/@capacitor/device`)"
   - "CapacitorKeyboard (from `../../../../node_modules/@capacitor/keyboard`)"
   - "CapacitorStatusBar (from `../../../../node_modules/@capacitor/status-bar`)"
@@ -24,8 +21,6 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capacitor/ios"
   CapacitorApp:
     :path: "../../../../node_modules/@capacitor/app"
-  CapacitorCordova:
-    :path: "../../../../node_modules/@capacitor/ios"
   CapacitorDevice:
     :path: "../../../../node_modules/@capacitor/device"
   CapacitorKeyboard:
@@ -34,13 +29,12 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capacitor/status-bar"
 
 SPEC CHECKSUMS:
-  Capacitor: 8585c18a230122906e114ba5f6325ec65ee1371f
-  CapacitorApp: febecbb9582cb353aed037e18ec765141f880fe9
-  CapacitorCordova: 2685f5c43675793b5f06dfd66b3b26268f003b97
-  CapacitorDevice: c6f6d587dd310527f8a48bf09c4e7b4a4cf14329
-  CapacitorKeyboard: 09fd91dcde4f8a37313e7f11bde553ad1ed52036
-  CapacitorStatusBar: 6e7af040d8fc4dd655999819625cae9c2d74c36f
+  Capacitor: 6affe93abfb3564dcf46873da037b79c8c9aa841
+  CapacitorApp: 7a7b06d9bb54e629b82bc00257dc4ff129c6763e
+  CapacitorDevice: fe3816deb5bb46369d244d49f049bc990e2b248c
+  CapacitorKeyboard: e83f70475eba1ad40d04ea1bc91789a844058d76
+  CapacitorStatusBar: d5438de431bd3b98883d4a465f28c44b801c83f4
 
-PODFILE CHECKSUM: 8af0d72f8b85d2772cf2a6b3b2d2e3e5434dc024
+PODFILE CHECKSUM: 2bb49bff4773657b2feba15f3ccdfd9416a033dd
 
-COCOAPODS: 1.16.2
+COCOAPODS: 1.17.0

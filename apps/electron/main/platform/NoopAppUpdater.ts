@@ -15,7 +15,7 @@ export class NoopAppUpdater extends AppUpdater {
     return false;
   }
 
-  protected doDownloadUpdate(): Promise<string[]> {
+  protected doDownloadUpdate(): ReturnType<AppUpdater['doDownloadUpdate']> {
     return Promise.resolve(undefined);
   }
 }

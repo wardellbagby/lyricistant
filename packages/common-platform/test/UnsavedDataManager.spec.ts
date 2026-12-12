@@ -30,6 +30,8 @@ describe('Unsaved Data Manager', () => {
     fileHistory.getParsedHistory.mockReturnValue('Unsaved data');
     fileHistory.isNonEmptyHistory.mockResolvedValue(true);
 
+    times = mock<Times>();
+
     fileManager = mock<FileManager>();
     fileManager.addOnFileChangedListener.mockImplementation((listener) => {
       fileChangedListener = listener;

@@ -3,8 +3,8 @@
   "compilerOptions": {
     "target": "es2017",
     "module": "esnext",
-    "moduleResolution": "node",
-    "ignoreDeprecations": "6.0",
+    "moduleResolution": "bundler",
+    "customConditions": ["node"],
     "strict": false,
     "noImplicitAny": true,
     "allowJs": false,
@@ -14,9 +14,7 @@
     "sourceMap": true,
     "resolveJsonModule": true,
     "jsx": "react",
-    "downlevelIteration": true,
     "lib": ["es2015"],
-    "baseUrl": "./",
     "rootDir": "./",
     "types": ["*"],
     "importHelpers": true,
@@ -25,32 +23,32 @@
       { "transform": "./di-ts-transformer.js" }
     ],
     "paths": {
-      "@lyricistant/common/*": ["packages/common/main/*"],
-      "@lyricistant/common-platform/*": ["packages/common-platform/main/*"],
-      "@lyricistant/renderer/*": ["packages/renderer/main/*"],
-      "@electron-app/*": ["apps/electron/main/*"],
-      "@electron-delegates/*": ["apps/electron/packages/delegates/*"],
-      "@mobile-app/*": ["apps/mobile/main/*"],
-      "@screenshotter-app/*": ["apps/screenshotter/main/*"],
-      "@web-app/*": ["apps/web/main/*"],
-      "@lyricistant/codemirror/*": ["packages/codemirror/main/*"],
-      "@lyricistant/core-dom-platform/*": ["packages/core-dom-platform/main/*"],
+      "@lyricistant/common/*": ["./packages/common/main/*"],
+      "@lyricistant/common-platform/*": ["./packages/common-platform/main/*"],
+      "@lyricistant/renderer/*": ["./packages/renderer/main/*"],
+      "@electron-app/*": ["./apps/electron/main/*"],
+      "@electron-delegates/*": ["./apps/electron/packages/delegates/*"],
+      "@mobile-app/*": ["./apps/mobile/main/*"],
+      "@screenshotter-app/*": ["./apps/screenshotter/main/*"],
+      "@web-app/*": ["./apps/web/main/*"],
+      "@lyricistant/codemirror/*": ["./packages/codemirror/main/*"],
+      "@lyricistant/core-dom-platform/*": ["./packages/core-dom-platform/main/*"],
       "@lyricistant/rhyme-generator": [
-        "packages/rhyme-generator/main/index.ts"
+        "./packages/rhyme-generator/main/index.ts"
       ],
-      "@lyricistant/rhyme-generator/*": ["packages/rhyme-generator/main/*"],
+      "@lyricistant/rhyme-generator/*": ["./packages/rhyme-generator/main/*"],
       "@lyricistant/diagnostics-generator": [
-        "packages/diagnostics-generator/main/index.ts"
+        "./packages/diagnostics-generator/main/index.ts"
       ],
       "@lyricistant/diagnostics-generator/*": [
-        "packages/diagnostics-generator/main/*"
+        "./packages/diagnostics-generator/main/*"
       ],
-      "@tooling/*": ["tooling/*"],
-      "@testing/utilities/*": ["packages/testing/utilities/*"],
-      "@web-renderer/*": ["apps/web/packages/renderer/*"],
-      "@web-platform/*": ["apps/web/packages/platform/*"],
-      "@web-common/*": ["apps/web/packages/common/*"],
-      "@lyricistant/common-ui-tests": ["packages/common-ui-tests/index.ts"]
+      "@tooling/*": ["./tooling/*"],
+      "@testing/utilities/*": ["./packages/testing/utilities/*"],
+      "@web-renderer/*": ["./apps/web/packages/renderer/*"],
+      "@web-platform/*": ["./apps/web/packages/platform/*"],
+      "@web-common/*": ["./apps/web/packages/common/*"],
+      "@lyricistant/common-ui-tests": ["./packages/common-ui-tests/index.ts"]
     }
   }
 }

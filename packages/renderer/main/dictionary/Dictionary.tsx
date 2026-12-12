@@ -98,6 +98,7 @@ const MeaningList = React.memo(
     </Box>
   ),
 );
+MeaningList.displayName = 'MeaningList';
 
 const VisualMeaning = (props: {
   meaning: Meaning;

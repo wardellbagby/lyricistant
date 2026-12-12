@@ -23,7 +23,7 @@ describe('Recent Files', () => {
     const actual = recentFiles.getRecentFiles();
 
     expect(expected).toEqual(actual);
-    expect(fs.readFileSync).toHaveBeenCalledWith(
+    expect<unknown>(fs.readFileSync).toHaveBeenCalledWith(
       'user/recent_files.json',
       'utf8',
     );
@@ -40,7 +40,7 @@ describe('Recent Files', () => {
     recentFiles.getRecentFiles();
     recentFiles.getRecentFiles();
 
-    expect(fs.readFileSync).toHaveBeenCalledWith(
+    expect<unknown>(fs.readFileSync).toHaveBeenCalledWith(
       'user/recent_files.json',
       'utf8',
     );

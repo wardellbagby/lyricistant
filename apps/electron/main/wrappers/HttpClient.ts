@@ -5,5 +5,5 @@ export interface HttpClient {
 }
 
 export class AxiosHttpClient implements HttpClient {
-  public get = axios.get;
+  public get: HttpClient['get'] = axios.get;
 }

@@ -228,13 +228,13 @@ export class FileHistory implements FileDataExtension<'history'> {
       if (resultIndex >= 0) {
         // We've found the source line in the result. Everything in between must
         // be additions.
-        const additions = resultLines.slice(sourceLineIndex, resultIndex).map(
-          (line, additionIndex): Change => ({
+        const additions = resultLines
+          .slice(sourceLineIndex, resultIndex)
+          .map((line, additionIndex): Change => ({
             type: 1,
             line: sourceLineIndex + additionIndex,
             value: line,
-          }),
-        );
+          }));
         changes.push(...additions);
         expectedOffset += additions.length;
       } else {
@@ -260,13 +260,13 @@ export class FileHistory implements FileDataExtension<'history'> {
     // Any lines left over in result that occur after where source ends
     // (factoring in the offset) must all be additions, so add those here.
     changes.push(
-      ...resultLines.slice(sourceLines.length + expectedOffset).map(
-        (line, additionIndex): Change => ({
+      ...resultLines
+        .slice(sourceLines.length + expectedOffset)
+        .map((line, additionIndex): Change => ({
           type: 1,
           line: sourceLines.length + additionIndex + expectedOffset,
           value: line,
-        }),
-      ),
+        })),
     );
 
     return changes;

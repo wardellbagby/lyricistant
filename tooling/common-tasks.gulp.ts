@@ -87,7 +87,9 @@ export const getBaseJestConfig = (options: {
     displayName: `${getLabel(options.type)} - ${options.name}`,
     verbose: true,
     moduleNameMapper: {
-      ...pathsToModuleNameMapper(compilerOptions.paths),
+      ...pathsToModuleNameMapper(compilerOptions.paths, {
+        prefix: `${rootDirectory}/`,
+      }),
       '^lodash-es$': 'lodash',
     },
     moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
