@@ -8,6 +8,7 @@ import {
   uiTestElectron,
   unitTestElectron,
 } from './apps/electron/test/test.gulp';
+import { uiTestAndroid, uiTestIOS } from './apps/mobile/test/test.gulp';
 import { buildScreenshotter } from './apps/screenshotter/screenshotter.gulp';
 import { testWeb } from './apps/web/test/test.gulp';
 import { buildWeb } from './apps/web/web.gulp';
@@ -22,6 +23,7 @@ export * from './apps/web/test/test.gulp';
 export * from './apps/electron/electron.gulp';
 export * from './apps/electron/test/test.gulp';
 export * from './apps/mobile/mobile.gulp';
+export * from './apps/mobile/test/test.gulp';
 export * from './apps/screenshotter/screenshotter.gulp';
 export * from './packages/codemirror/test/test.gulp';
 export * from './packages/common-platform/test/test.gulp';
@@ -44,7 +46,14 @@ export const unitTests = series(
   testCoreDOMPlatform,
   testCore,
 );
-export const uiTests = series(uiTestElectron, testWeb, buildScreenshotter);
+export const uiTests = series(
+  uiTestElectron,
+  testWeb,
+  uiTestIOS,
+  buildScreenshotter,
+);
+// Android UI tests need an emulator, so they're opt-in rather than part of uiTests.
+export const uiTestsWithAndroid = series(uiTests, uiTestAndroid);
 export const testAll = series(unitTests, uiTests);
 
 export const clean = async () => {

@@ -1,6 +1,9 @@
 import { registerPlugin } from '@capacitor/core';
 import { Device } from '@capacitor/device';
-import { FileMetadata } from '@lyricistant/common/files/PlatformFile';
+import {
+  FileMetadata,
+  PlatformFile,
+} from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
 import { Files } from '@lyricistant/common-platform/files/Files';
 
@@ -23,7 +26,13 @@ export class MobileFiles implements Files {
     return platform !== 'ios';
   };
 
-  public openFile = async () => {
+  public openFile = async (file?: PlatformFile) => {
+    // Per the Files contract, a provided file was already chosen by the user
+    // (e.g., dropped onto the app), so there's nothing to pick.
+    if (file) {
+      return file;
+    }
+
     const result = await mobileFilesPlugin.openFile();
     if (result) {
       const { data, path, name } = result;

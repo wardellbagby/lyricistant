@@ -78,10 +78,10 @@ jobs:
         uses: 'ruby/setup-ruby@6bd3d993c602f6b675728ebaecb2b569ff86e99b'
         with:
           bundler-cache: true
-      - name: 'Setup Java 17'
+      - name: 'Setup Java 21'
         uses: 'actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9'
         with:
-          java-version: 17
+          java-version: 21
           distribution: 'temurin'
       - name: 'Install Fastlane'
         run: 'gem install bundler && bundle install'
@@ -138,10 +138,10 @@ jobs:
         uses: 'ruby/setup-ruby@6bd3d993c602f6b675728ebaecb2b569ff86e99b'
         with:
           bundler-cache: true
-      - name: 'Setup Java 17'
+      - name: 'Setup Java 21'
         uses: 'actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9'
         with:
-          java-version: 17
+          java-version: 21
           distribution: 'temurin'
       - name: 'Install Fastlane'
         run: 'gem install bundler && bundle install'
