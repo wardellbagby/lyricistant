@@ -15,17 +15,26 @@ type CapacitorCommand = 'add' | 'run' | 'sync' | 'open';
 type CapacitorPlatform = 'android' | 'ios';
 
 const outputDir = path.resolve(__dirname, 'dist');
+// The browser-served test bundle used to emulate iOS in the UI tests.
+const testOutputDir = path.resolve(outputDir, 'test');
+// The bundle that gets packaged into the debug APK the Android UI tests drive.
+const testAndroidOutputDir = path.resolve(outputDir, 'test-android');
 
 const cleanMobile = () => del(outputDir);
+const cleanTestMobile = () => del([testOutputDir, testAndroidOutputDir]);
 
-const createWebpackConfig = async (mode: Mode, platform: Platform) =>
+const createWebpackConfig = async (
+  mode: Mode,
+  platform: Platform,
+  output: string = outputDir,
+) =>
   merge<Configuration>(
     {
       entry: {
         renderer: './apps/mobile/main/index.ts',
       },
       output: {
-        path: outputDir,
+        path: output,
       },
       devtool: 'inline-source-map',
     },
@@ -33,29 +42,32 @@ const createWebpackConfig = async (mode: Mode, platform: Platform) =>
     defaultWebpackConfig(mode, platform),
   );
 
-const copyMobileHtmlFile = async () => {
-  await fs.mkdir(outputDir, { recursive: true });
+const copyHtmlFileTo = (output: string) => async () => {
+  await fs.mkdir(output, { recursive: true });
   await fs.copyFile(
     path.resolve('packages/renderer/main/index.html'),
-    path.resolve(outputDir, 'index.html'),
+    path.resolve(output, 'index.html'),
   );
 };
+const copyMobileHtmlFile = copyHtmlFileTo(outputDir);
 
-const bundleMobile = (platform: Platform) => async () => {
-  const config = await createWebpackConfig('production', platform);
+const bundleMobile =
+  (platform: Platform, mode: Mode = 'production', output: string = outputDir) =>
+  async () => {
+    const config = await createWebpackConfig(mode, platform, output);
 
-  return new Promise<undefined>((resolve, reject) => {
-    webpack(config, (error, stats) => {
-      if (error) {
-        reject(error);
-      }
-      if (stats.hasErrors()) {
-        reject(stats.toString());
-      }
-      resolve(undefined);
+    return new Promise<undefined>((resolve, reject) => {
+      webpack(config, (error, stats) => {
+        if (error) {
+          reject(error);
+        }
+        if (stats.hasErrors()) {
+          reject(stats.toString());
+        }
+        resolve(undefined);
+      });
     });
-  });
-};
+  };
 
 const runWebServer = (platform: Platform) => async () => {
   const config = await createWebpackConfig('development', platform);
@@ -168,3 +180,38 @@ export const startIOS = series(
 
 export const buildAndroid = series(bundleAndroid, buildAndroidApp);
 export const buildIOS = series(bundleIOS, buildIOSApp);
+
+/**
+ * Builds the Mobile bundle in test mode, to be served from a plain browser. The
+ * iOS UI tests use this to emulate an iPhone with Playwright's WebKit, since
+ * Playwright can't drive a real iOS WebView.
+ */
+export const buildTestIOS = series(
+  cleanBuildDirectory,
+  cleanTestMobile,
+  copyHtmlFileTo(testOutputDir),
+  bundleMobile('Test', 'test', testOutputDir),
+);
+
+/**
+ * Builds a debuggable APK that contains the test bundle, for the Android UI
+ * tests to install on an emulator and drive through Playwright's `_android`.
+ */
+export const buildTestAndroid = series(
+  cleanBuildDirectory,
+  cleanTestMobile,
+  copyHtmlFileTo(testAndroidOutputDir),
+  bundleMobile('Test', 'test', testAndroidOutputDir),
+  () =>
+    spawn('node_modules/.bin/cap', ['sync', 'android'], {
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        CAPACITOR_WEB_DIR: testAndroidOutputDir,
+      },
+    }),
+  () =>
+    spawn('./gradlew', [':app:assembleDebug'], {
+      cwd: path.resolve('apps/mobile/android'),
+    }),
+);
