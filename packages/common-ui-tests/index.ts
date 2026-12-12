@@ -101,7 +101,9 @@ export default (
 
   it('loads v2 file history', async () => {
     const { page } = await getDependencies();
-    const firstLineChangeLabel = 'Jun 29, 2025, 7:52:03 PM';
+    // WebKit formats this as "Jun 29, 2025 at 7:52:03 PM" while Chromium and
+    // Firefox use a comma, so accept either.
+    const firstLineChangeLabel = /Jun 29, 2025(,| at) 7:52:03 PM/;
 
     await dropFile(page, DECENT_FILE_HISTORY);
 

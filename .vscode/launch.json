@@ -72,8 +72,28 @@
       "program": "node_modules/.bin/gulp"
     },
     {
+      "name": "Build Test Android",
+      "args": ["buildTestAndroid"],
+      "type": "pwa-node",
+      "request": "launch",
+      "skipFiles": ["<node_internals>/**"],
+      "console": "internalConsole",
+      "outputCapture": "std",
+      "program": "node_modules/.bin/gulp"
+    },
+    {
       "name": "Build Test Electron",
       "args": ["buildTestElectron"],
+      "type": "pwa-node",
+      "request": "launch",
+      "skipFiles": ["<node_internals>/**"],
+      "console": "internalConsole",
+      "outputCapture": "std",
+      "program": "node_modules/.bin/gulp"
+    },
+    {
+      "name": "Build Test iOS",
+      "args": ["buildTestIOS"],
       "type": "pwa-node",
       "request": "launch",
       "skipFiles": ["<node_internals>/**"],
@@ -312,6 +332,16 @@
       "program": "node_modules/.bin/gulp"
     },
     {
+      "name": "Ui Test Android",
+      "args": ["uiTestAndroid"],
+      "type": "pwa-node",
+      "request": "launch",
+      "skipFiles": ["<node_internals>/**"],
+      "console": "internalConsole",
+      "outputCapture": "std",
+      "program": "node_modules/.bin/gulp"
+    },
+    {
       "name": "Ui Test Electron",
       "args": ["uiTestElectron"],
       "type": "pwa-node",
@@ -322,8 +352,28 @@
       "program": "node_modules/.bin/gulp"
     },
     {
+      "name": "Ui Test iOS",
+      "args": ["uiTestIOS"],
+      "type": "pwa-node",
+      "request": "launch",
+      "skipFiles": ["<node_internals>/**"],
+      "console": "internalConsole",
+      "outputCapture": "std",
+      "program": "node_modules/.bin/gulp"
+    },
+    {
       "name": "Ui Tests",
       "args": ["uiTests"],
+      "type": "pwa-node",
+      "request": "launch",
+      "skipFiles": ["<node_internals>/**"],
+      "console": "internalConsole",
+      "outputCapture": "std",
+      "program": "node_modules/.bin/gulp"
+    },
+    {
+      "name": "Ui Tests With Android",
+      "args": ["uiTestsWithAndroid"],
       "type": "pwa-node",
       "request": "launch",
       "skipFiles": ["<node_internals>/**"],

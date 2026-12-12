@@ -56,6 +56,60 @@ jobs:
           path: "apps/**/dist/\ndist/"
     needs:
       - 'cancelCurrentRuns'
+  androidUiTest:
+    name: 'Android UI Tests'
+    runs-on: 'ubuntu-22.04'
+    steps:
+      - name: 'Mask any potential PII'
+        run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
+      - name: 'Checkout the current branch'
+        uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
+        with:
+          fetch-depth: 0
+      - name: 'Setup Node.js - 20'
+        uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
+        with:
+          node-version: '>=20'
+          cache: 'npm'
+      - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
+        name: 'Cache Node Modules'
+        with:
+          path: '~/.npm'
+          key: '${{ runner.os}}-node-${{ hashFiles(''**/package-lock.json'') }}'
+          restore-keys: '${{ runner.os }}-node-'
+      - name: 'Install Gulp'
+        run: 'npm install -g gulp@5'
+      - name: 'Install Node modules'
+        run: 'npm ci'
+      - name: 'Set virtual display if Ubuntu'
+        if: 'runner.os == ''Linux'''
+        run: 'Xvfb :99 &'
+      - name: 'Setup Playwright dependencies'
+        run: 'npx playwright install --with-deps'
+      - name: 'Setup Java 17'
+        uses: 'actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9'
+        with:
+          java-version: 17
+          distribution: 'temurin'
+      - name: 'Enable KVM'
+        run: "echo 'KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=kvm\"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules\nsudo udevadm control --reload-rules\nsudo udevadm trigger --name-match=kvm"
+      - name: 'Run Android UI tests'
+        uses: 'reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d'
+        with:
+          api-level: 34
+          target: 'google_apis'
+          arch: 'x86_64'
+          force-avd-creation: false
+          emulator-options: '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim'
+          disable-animations: true
+          script: 'gulp uiTestAndroid --max-old-space-size=8192'
+      - name: 'Upload build artifacts if failed'
+        if: 'failure()'
+        uses: 'actions/upload-artifact@1746f4ab65b179e0ea60a494b83293b640dd5bba'
+        with:
+          path: "apps/**/dist/\ndist/"
+    needs:
+      - 'cancelCurrentRuns'
   unitTest:
     name: 'Unit Tests'
     runs-on: 'ubuntu-22.04'
