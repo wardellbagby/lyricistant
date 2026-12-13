@@ -24,6 +24,7 @@ import { ChevronLeft, ChevronRight, Spellcheck } from '@mui/icons-material';
 import {
   Box,
   Button,
+  ButtonBase,
   Fab,
   Fade,
   LinearProgress,
@@ -118,6 +119,41 @@ const DetailButton = (props: Button) => (
   </Fab>
 );
 
+interface ToggleDetailPaneBarProps {
+  isExpanded: boolean;
+  isSmallLayout: boolean;
+  onClick: () => void;
+}
+
+/**
+ * A minimal bar along the edge of the screen (the bottom on the small layout,
+ * the right side otherwise) that toggles the detail pane. It never moves; only
+ * its chevron flips to show which way the pane will go.
+ */
+const ToggleDetailPaneBar = ({
+  isExpanded,
+  isSmallLayout,
+  onClick,
+}: ToggleDetailPaneBarProps) => (
+  <ButtonBase
+    aria-label={isExpanded ? 'Hide detail pane' : 'Show detail pane'}
+    onClick={onClick}
+    sx={{
+      flex: '0 0 auto',
+      width: isSmallLayout ? '100%' : '24px',
+      height: isSmallLayout ? '24px' : '100%',
+      color: 'text.secondary',
+      opacity: 0.4,
+      transition: (theme) => theme.transitions.create('opacity'),
+      '&:hover, &.Mui-focusVisible': {
+        opacity: 0.8,
+      },
+    }}
+  >
+    <ToggleDetailPaneIcon isExpanded={isExpanded} />
+  </ButtonBase>
+);
+
 /**
  * Renders the Rhymes and Dictionary components inside a floating pane that can
  * optionally be toggled so that it disappears and reappears depending on the
@@ -192,10 +228,15 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
   // The large layout doesn't need them.
   const showSmallRhymes = isSmallLayout ? !isExpanded && !isReadOnly : false;
 
+  const hasBottomRowContent =
+    showSmallRhymes || isReadOnly || props.buttons.length > 0;
+
   return (
     <Box
       width={isSmallLayout ? undefined : '400px'}
       flex={isSmallLayout ? '0 1' : undefined}
+      display={'flex'}
+      flexDirection={isSmallLayout ? 'column' : 'row'}
     >
       <Box
         display={'flex'}
@@ -203,10 +244,13 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
         justifyContent={'end'}
         paddingTop={isSmallLayout ? undefined : '16px'}
         paddingLeft={isSmallLayout ? '16px' : undefined}
-        paddingRight={'16px'}
-        paddingBottom={'16px'}
-        height={'100%'}
-        width={'100%'}
+        // The toggle bar sits on the bottom (small) or right (large) edge, so
+        // it provides the spacing on that side.
+        paddingRight={showToggleButton && !isSmallLayout ? undefined : '16px'}
+        paddingBottom={showToggleButton && isSmallLayout ? undefined : '16px'}
+        flex={'1 1 auto'}
+        minWidth={0}
+        minHeight={0}
         gap={'8px'}
       >
         <ExpandedDetailPane
@@ -226,7 +270,7 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
           diagnosticsProps={props.diagnosticsProps}
         />
         <Box
-          display={'flex'}
+          display={hasBottomRowContent ? 'flex' : 'none'}
           justifyContent={'end'}
           alignItems={'center'}
           flex={'0 0 auto'}
@@ -247,18 +291,15 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
           {props.buttons.map((button, index) => (
             <DetailButton key={index} {...button} />
           ))}
-          {showToggleButton && (
-            <Fab
-              size={'small'}
-              onClick={() => {
-                setExpanded(!isExpanded);
-              }}
-            >
-              <ToggleDetailPaneIcon isExpanded={isExpanded} />
-            </Fab>
-          )}
         </Box>
       </Box>
+      {showToggleButton && (
+        <ToggleDetailPaneBar
+          isExpanded={isExpanded}
+          isSmallLayout={isSmallLayout}
+          onClick={() => setExpanded(!isExpanded)}
+        />
+      )}
     </Box>
   );
 };
