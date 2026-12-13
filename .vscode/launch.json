@@ -362,6 +362,16 @@
       "program": "node_modules/.bin/gulp"
     },
     {
+      "name": "Ui Test Web",
+      "args": ["uiTestWeb"],
+      "type": "pwa-node",
+      "request": "launch",
+      "skipFiles": ["<node_internals>/**"],
+      "console": "internalConsole",
+      "outputCapture": "std",
+      "program": "node_modules/.bin/gulp"
+    },
+    {
       "name": "Ui Tests",
       "args": ["uiTests"],
       "type": "pwa-node",

@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "types": ["jest"],
+    "types": ["node"],
     "lib": ["dom"]
   },
   "extends": "../../tsconfig.json"
