@@ -6,9 +6,9 @@ export const SETUP_NODE =
 export const CHECKOUT =
   'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11';
 
-// pin@v1.174.0
+// pin@v1.349.0
 export const SETUP_RUBY =
-  'ruby/setup-ruby@6bd3d993c602f6b675728ebaecb2b569ff86e99b';
+  'ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973';
 
 // pin@v4.3.2
 export const UPLOAD_ARTIFACT =
