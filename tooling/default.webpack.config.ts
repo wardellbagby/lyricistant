@@ -7,6 +7,51 @@ import packageInfo from '../package.json';
 import { di } from '@wessberg/di-compiler';
 import * as TS from 'typescript';
 
+/**
+ * DI-Compiler's transformers hold on to the type checker of the program they
+ * were created with, but ts-loader keeps replacing its program as a build goes
+ * on. Once it does, the checker no longer recognizes the files being emitted,
+ * DIContainer calls stop being found, and they're left untransformed. The
+ * result is a bundle that throws at startup, and only for some builds.
+ *
+ * So, recreate DI-Compiler's transformers whenever ts-loader's program
+ * changes. The `before` and `after` transformers share state for each file, so
+ * both always come from the same instance.
+ */
+const diTransformers = (
+  initialProgram: TS.Program,
+  getProgram?: () => TS.Program,
+): TS.CustomTransformers => {
+  let current: {
+    program: TS.Program;
+    transformers: ReturnType<typeof di>;
+  };
+  const transformersForCurrentProgram = () => {
+    const program = getProgram?.() ?? initialProgram;
+    if (current?.program !== program) {
+      current = { program, transformers: di({ program }) };
+    }
+    return current.transformers;
+  };
+  const applying =
+    (
+      select: (
+        transformers: ReturnType<typeof di>,
+      ) => TS.TransformerFactory<TS.SourceFile>[],
+    ): TS.TransformerFactory<TS.SourceFile> =>
+    (context) =>
+    (sourceFile) =>
+      select(transformersForCurrentProgram()).reduce(
+        (file, factory) => factory(context)(file),
+        sourceFile,
+      );
+
+  return {
+    before: [applying((transformers) => transformers.before)],
+    after: [applying((transformers) => transformers.after)],
+  };
+};
+
 const commitHash = () =>
   execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).substr(0, 8);
 
@@ -71,7 +116,7 @@ export default (
           options: {
             ...tsLoaderOptions,
             compiler: 'typescript',
-            getCustomTransformers: (program: TS.Program) => di({ program }),
+            getCustomTransformers: diTransformers,
           },
         },
         {
