@@ -1,23 +1,10 @@
-import { jest } from '@tooling/common-tasks.gulp';
-import { parallel, series } from 'gulp';
+import path from 'path';
+import { playwright } from '@tooling/common-tasks.gulp';
+import { series } from 'gulp';
 import { buildTestWeb } from '../web.gulp';
-import { getTotalShardCount, webUiTestShardEnv } from './ui-test-specs';
 
-const runUiTest = (shard: number) => {
-  const test = () => jest(__dirname, { [webUiTestShardEnv]: shard.toString() });
-  test.displayName = `uiTestShard${shard}`;
-  return test;
-};
+const runWebUiTests = () =>
+  playwright(path.resolve(__dirname, 'ui', 'playwright.config.ts'));
 
-const createUiTestRunner = () => {
-  const totalCount = getTotalShardCount();
-  const tests = [];
-
-  for (let i = 1; i <= totalCount; i++) {
-    tests.push(runUiTest(i));
-  }
-
-  return parallel(...tests);
-};
-
-export const testWeb = series(buildTestWeb, createUiTestRunner());
+export const uiTestWeb = series(buildTestWeb, runWebUiTests);
+export const testWeb = uiTestWeb;

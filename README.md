@@ -122,28 +122,35 @@ gulp --tasks-simple | grep "test"
 If you're using VS Code or a Jetbrains IDE, you can also see the test tasks in your Run/Debug or Run Configurations,
 respectively.
 
-You can also run tests natively in your IDE using Jest, which will make it even easier to attach a debugger, as your IDE
+You can also run unit tests natively in your IDE using Jest, which will make it even easier to attach a debugger, as your IDE
 will do that for you.
 
 It's preferred to use the various `gulp` tasks to invoke tests, as they will handle any necessary prerequisites,
-such as building the app before running the tests. However, feel free to use Jest on the command line or in your IDE for
+such as building the app before running the tests. However, feel free to use Jest or Playwright on the command line or in your IDE for
 better iteration, but make sure to also run the test via Gulp to verify that it works correctly!
 
 #### UI Tests
 
-When running the UI tests (`gulp testWeb` and `gulp testElectron`), you can set the environment variable `PWDEBUG` to
-`1` in order to open the Playwright Debugger and run the tests visibly.
+UI tests use [Playwright Test](https://playwright.dev/docs/intro), and every platform (Web, Electron, iOS, and Android)
+runs the same shared tests, which live in `packages/common-ui-tests`. Each platform only provides a `page` fixture that
+has already booted the app (see the `fixtures.ts` next to each platform's `playwright.config.ts`).
 
-E.g.,
+Write assertions with Playwright's retrying, web-first assertions (e.g., `await expect(locator).toBeVisible()`), never
+with one-shot checks like `locator.isVisible()` or fixed sleeps; those are what make UI tests flaky. Retries are
+intentionally disabled, so a test that only passes on a second try fails the build.
+
+Any extra args after `--` are forwarded to Playwright, e.g., to hunt for flakiness:
+
+```shell
+gulp uiTestWeb -- --repeat-each=10 --project="Chromium*"
+```
+
+To debug, set the environment variable `PWDEBUG` to `1` in order to open the Playwright Inspector and run the tests
+visibly. This also works when invoking Playwright directly:
 
 ```shell
 PWDEBUG=1 gulp testWeb
-```
-
-This also works with Jest:
-
-```shell
-PWDEBUG=1 jest --projects apps/web/test
+npx playwright test --config apps/web/test/ui/playwright.config.ts --ui
 ```
 
 ### Updating dependencies

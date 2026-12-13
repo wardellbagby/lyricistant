@@ -1,12 +1,14 @@
 import { readFileSync, existsSync } from 'fs';
 import path from 'path';
-import { BrowserContext } from 'playwright';
+import { BrowserContext } from '@playwright/test';
 import { resourcesDir } from './utilities';
 
 export const useMockRhymes = async (browserContext: BrowserContext) =>
   browserContext.route('**/words**', async (route, request) =>
     route.fulfill({
       status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
       body: await getRhymesResponse(request.url()),
     }),
   );
@@ -15,6 +17,8 @@ export const useMockDefinitions = async (browserContext: BrowserContext) =>
   browserContext.route('**/api/entries/v2/en/**', async (route, request) =>
     route.fulfill({
       status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
       body: await getDefinitionResponse(request.url()),
     }),
   );

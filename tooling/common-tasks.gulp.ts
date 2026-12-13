@@ -14,7 +14,7 @@ export const getOutputDirectory = (mode: Mode, appDirectory: string) =>
 export const cleanBuildDirectory = () =>
   del(path.resolve(__dirname, '..', 'build'));
 
-type TestType = 'node' | 'jsdom' | 'browser';
+type TestType = 'node' | 'jsdom';
 const getJestEnv = (type: TestType): string => {
   if (type === 'jsdom') {
     return require.resolve('./jsdom-jest-env');
@@ -55,23 +55,12 @@ const getLabel = (type: TestType): string => {
     case 'node':
     case 'jsdom':
       return 'Unit';
-    case 'browser':
-      return 'UI';
     default:
       throw new Error(`Unknown type: ${type}`);
   }
 };
 
-const getTimeout = (type: TestType): number => {
-  if (type === 'browser') {
-    if (process.env.CI) {
-      return 60_000;
-    }
-    if (process.env.PWDEBUG) {
-      return 999_999_999;
-    }
-    return 15_000;
-  }
+const getTimeout = (): number => {
   if (process.env.CI) {
     return 30_000;
   }
@@ -94,27 +83,13 @@ export const getBaseJestConfig = (options: {
     },
     moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
     moduleDirectories: [rootDirectory, 'node_modules'],
-    testTimeout: getTimeout(options.type),
+    testTimeout: getTimeout(),
     setupFilesAfterEnv: [
       'jest-extended/all',
       path.resolve(__dirname, 'jest-test-setup.ts'),
     ],
   };
 
-  if (options.type === 'browser') {
-    return {
-      ...baseConfig,
-      setupFilesAfterEnv: [
-        ...baseConfig.setupFilesAfterEnv,
-        path.resolve(__dirname, 'browser-test-setup.js'),
-      ],
-      rootDir: '.',
-      transform: {
-        '^.+\\.ts$': 'ts-jest',
-        '\\.jsx?$': 'babel-jest',
-      },
-    };
-  }
   return {
     ...baseConfig,
     moduleNameMapper: {
@@ -145,6 +120,22 @@ export const jest = (project: string, env?: NodeJS.ProcessEnv) =>
       NODE_OPTIONS: '--no-deprecation',
     },
   });
+
+/**
+ * Runs the UI tests of a single platform with Playwright. Any extra args (e.g.,
+ * `--repeat-each=10` or `--project=Chromium*`) are forwarded after a `--`.
+ */
+export const playwright = (config: string, env?: NodeJS.ProcessEnv) =>
+  spawn(
+    'npx',
+    ['playwright', 'test', '--config', config, ...getForwardedArgs()],
+    { env: { ...env, NODE_OPTIONS: '--no-deprecation' } },
+  );
+
+const getForwardedArgs = (): string[] => {
+  const separator = process.argv.indexOf('--');
+  return separator === -1 ? [] : process.argv.slice(separator + 1);
+};
 
 export const spawn = (
   command: string,
