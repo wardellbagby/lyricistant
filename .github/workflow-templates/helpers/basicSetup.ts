@@ -33,10 +33,10 @@ export const basicSetup = (options?: Options): Step[] => {
       },
     } as Step,
     {
-      name: 'Setup Node.js - 20',
+      name: 'Setup Node.js',
       uses: SETUP_NODE,
       with: {
-        'node-version': '>=20',
+        'node-version': '>=22.18',
         cache: 'npm',
       },
     } as Step,

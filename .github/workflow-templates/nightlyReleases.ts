@@ -69,7 +69,7 @@ const createGithubRelease: Job = {
     ...basicSetup({ forMobileBuilds: false, forTests: false }),
     {
       name: 'Create Github release notes',
-      run: './scripts/create_release_changelog.ts all release.txt unreleased',
+      run: './scripts/create_release_changelog.mts all release.txt unreleased',
     },
     downloadIOSApp({ path: '/tmp/artifacts' }),
     downloadElectronApps({ path: '/tmp/artifacts' }),

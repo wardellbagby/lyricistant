@@ -25,10 +25,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -66,10 +66,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -120,10 +120,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -156,10 +156,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
