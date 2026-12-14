@@ -61,6 +61,42 @@ export const createTheme = (themeData?: ThemeData): Theme => {
         MuiPaper: {
           styleOverrides: { root: { backgroundImage: 'unset' } },
         },
+        // MUI leaves drawers square. Round the edge that faces the page, but
+        // leave docked drawers square so they sit flush with the layout.
+        MuiDrawer: {
+          styleOverrides: {
+            paper: ({ ownerState, theme }) => {
+              if (ownerState.variant !== 'temporary') {
+                return {};
+              }
+              const radius = theme.shape.borderRadius;
+              switch (ownerState.anchor) {
+                case 'bottom':
+                  return {
+                    borderTopLeftRadius: radius,
+                    borderTopRightRadius: radius,
+                  };
+                case 'top':
+                  return {
+                    borderBottomLeftRadius: radius,
+                    borderBottomRightRadius: radius,
+                  };
+                case 'left':
+                  return {
+                    borderTopRightRadius: radius,
+                    borderBottomRightRadius: radius,
+                  };
+                case 'right':
+                  return {
+                    borderTopLeftRadius: radius,
+                    borderBottomLeftRadius: radius,
+                  };
+                default:
+                  return {};
+              }
+            },
+          },
+        },
         // Text fields read as pills at the base radius, so keep them tighter.
         MuiOutlinedInput: {
           styleOverrides: { root: { borderRadius: 12 } },
