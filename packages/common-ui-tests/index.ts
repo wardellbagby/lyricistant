@@ -147,6 +147,11 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
     });
 
     test('renames lyrics from the editor', async ({ page }) => {
+      // The title is only in the editor in the small layout (the "md" breakpoint
+      // is 900px); larger layouts rename from the notebook.
+      const isSmallLayout = await page.evaluate(() => window.innerWidth < 900);
+      test.skip(!isSmallLayout, 'The title is only shown in the small layout');
+
       const name = `Song ${Date.now()}`;
 
       await page.getByRole('button', { name: /^Rename / }).click();
@@ -236,14 +241,15 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
         await page.getByRole('button', { name: 'Save' }).click();
       };
 
-      // Lyrics in the notebook have a title; plain files don't.
-      const lyricsTitle = page.getByRole('button', { name: /^Rename / });
+      // Lyrics in the notebook have a way back to it; plain files don't.
+      const backButton = page.getByRole('button', { name: 'Back to library' });
+      await expect(backButton).toBeVisible();
       await setMode('Files (open and save)');
-      await expect(lyricsTitle).toBeHidden();
+      await expect(backButton).toBeHidden();
 
       // With nothing saved, the notebook opens straight into new lyrics.
       await setMode('Notebook (saved in the app)');
-      await expect(lyricsTitle).toBeVisible();
+      await expect(backButton).toBeVisible();
       await clickMenuButton(page, 'Back to library');
       await expect(
         page.getByRole('button', { name: 'New lyrics' }),

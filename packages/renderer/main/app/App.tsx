@@ -304,11 +304,6 @@ export function App() {
               display={'flex'}
               flexDirection={'column'}
             >
-              {titleNode && !isSmallLayout && (
-                <Box paddingX={2} paddingTop={1} flexShrink={0}>
-                  {titleNode}
-                </Box>
-              )}
               <Editor
                 value={editorTextData}
                 selectedText={showQuerySelection ? selectedText : null}
