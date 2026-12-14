@@ -12,6 +12,7 @@ const options: Options = {
   parsers: {
     '**/*.js': depcheck.parser.es6,
     '**/*.ts': depcheck.parser.typescript,
+    '**/*.mts': depcheck.parser.typescript,
     '**/*.tsx': depcheck.parser.typescript,
   },
   detectors: [

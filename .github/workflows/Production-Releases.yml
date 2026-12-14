@@ -14,10 +14,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -53,10 +53,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -89,10 +89,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -125,10 +125,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -158,7 +158,7 @@ jobs:
         env:
           NIGHTLY: false
       - name: 'Create iOS release notes'
-        run: './scripts/create_release_changelog.ts ios fastlane/metadata/ios/en-US/release_notes.txt'
+        run: './scripts/create_release_changelog.mts ios fastlane/metadata/ios/en-US/release_notes.txt'
       - name: 'Build iOS'
         run: 'bundle exec fastlane ios release deploy:true'
         env:
@@ -189,10 +189,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -226,7 +226,7 @@ jobs:
         env:
           NIGHTLY: false
       - name: 'Create Android release notes'
-        run: './scripts/create_release_changelog.ts android fastlane/metadata/android/en-US/changelogs/default.txt'
+        run: './scripts/create_release_changelog.mts android fastlane/metadata/android/en-US/changelogs/default.txt'
       - name: 'Build Android'
         run: 'bundle exec fastlane android release deploy:true'
       - name: 'Upload Android app'
@@ -248,10 +248,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -299,10 +299,10 @@ jobs:
         uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
         with:
           fetch-depth: 0
-      - name: 'Setup Node.js - 20'
+      - name: 'Setup Node.js'
         uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
         with:
-          node-version: '>=20'
+          node-version: '>=22.18'
           cache: 'npm'
       - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
         name: 'Cache Node Modules'
@@ -315,7 +315,7 @@ jobs:
       - name: 'Install Node modules'
         run: 'npm ci'
       - name: 'Create Github release notes'
-        run: './scripts/create_release_changelog.ts all release.txt'
+        run: './scripts/create_release_changelog.mts all release.txt'
       - name: 'Download iOS app'
         uses: 'actions/download-artifact@8caf195ad4b1dee92908e23f56eeb0696f1dd42d'
         with:

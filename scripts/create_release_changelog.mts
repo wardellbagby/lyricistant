@@ -1,9 +1,11 @@
-#!/usr/bin/env -S node -r ./register-ts-node
+#!/usr/bin/env node
 import { writeFileSync } from 'fs';
 import Handlebars from 'handlebars';
 import stringify from 'json-stringify-safe';
-import standardChangelog, { RawCommit } from 'standard-changelog';
-import { version } from '../package.json';
+import {
+  type Commit as RawCommit,
+  StandardChangelog,
+} from 'standard-changelog';
 
 const APP_SCOPES = ['android', 'electron', 'web', 'ios', 'all'] as const;
 type App = (typeof APP_SCOPES)[number];
@@ -58,7 +60,7 @@ const getDisplayableCommitType = (commit: RawCommit): string => {
 };
 const createCommitTransformer =
   (includeAllCommits: boolean) =>
-  (commit: RawCommit): RawCommit | null => {
+  (commit: RawCommit): Partial<RawCommit> | null => {
     if (!commit.type) {
       return null;
     }
@@ -66,34 +68,25 @@ const createCommitTransformer =
     if (!isSupportedCommitType(commit) && !includeAllCommits) {
       return null;
     }
-    return {
-      ...commit,
-      type: getDisplayableCommitType(commit),
-    };
+    return { type: getDisplayableCommitType(commit) };
   };
 const getReleaseData = async (
   app: App,
   outputUnreleased: boolean,
 ): Promise<ReleaseData> => {
-  const stream = standardChangelog(
-    {
+  const generator = new StandardChangelog(process.cwd())
+    .readPackage()
+    .options({
       releaseCount: 0,
       outputUnreleased,
-      context: outputUnreleased && {
-        release: version,
-      },
-    },
-    null,
-    null,
-    null,
-    {
+    })
+    .writer({
       mainTemplate: '{{toJSON @root}}',
       transform: createCommitTransformer(outputUnreleased),
-    },
-  );
+    });
 
-  for await (const chunk of stream) {
-    const release: ReleaseData = JSON.parse(Buffer.from(chunk).toString());
+  for await (const chunk of generator.write()) {
+    const release: ReleaseData = JSON.parse(chunk);
     const isReleaseApplicable = release.commitGroups.some((group) =>
       isCommitGroupApplicable(app, group),
     );
