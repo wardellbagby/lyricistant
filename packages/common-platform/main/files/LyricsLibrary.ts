@@ -180,6 +180,19 @@ export class LyricsLibrary {
     this.entryCache.delete(id);
   };
 
+  /**
+   * Deletes every lyric in the library.
+   *
+   * @returns How many were deleted.
+   */
+  public deleteAll = async (): Promise<number> => {
+    const stored = await this.storage.list();
+    for (const { id } of stored) {
+      await this.delete(id);
+    }
+    return stored.length;
+  };
+
   /** @returns A new, random id. */
   public generateId = (): string => `${generateUuid()}${LYRICS_EXTENSION}`;
 

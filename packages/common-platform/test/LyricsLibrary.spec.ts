@@ -104,6 +104,14 @@ describe('LyricsLibrary', () => {
     });
   });
 
+  it('deletes every lyric', async () => {
+    await library.create('one');
+    await library.create('two');
+
+    expect(await library.deleteAll()).toBe(2);
+    expect(await library.listEntries()).toEqual([]);
+  });
+
   it('keeps the name an imported file already has', async () => {
     const id = await library.import('Downloads copy.lyrics', {
       lyrics: 'hello',
