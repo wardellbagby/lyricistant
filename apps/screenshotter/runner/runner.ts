@@ -13,11 +13,8 @@ import {
   useMockRhymes,
 } from '@lyricistant/common-ui-tests';
 import { ScreenshotterPreferences } from '@screenshotter-app/platform/Preferences';
-import chaiAsPromised from 'chai-as-promised';
 import { DateTime } from 'luxon';
 import { BrowserContext, chromium, JSHandle, Page } from 'playwright';
-
-use(chaiAsPromised);
 
 interface Device {
   name: string;
@@ -119,7 +116,7 @@ devices.forEach((device) => {
       });
     };
 
-    beforeAll(async () => {
+    before(async () => {
       browser = await chromium.launchPersistentContext('', {
         ...device,
         args: [
@@ -162,7 +159,7 @@ devices.forEach((device) => {
       await page.close();
     });
 
-    afterAll(async () => {
+    after(async () => {
       await browser.close();
     });
 
@@ -182,7 +179,7 @@ devices.forEach((device) => {
       await editorTextArea.type(lyrics, { delay: 10 });
       await page.waitForTimeout(2000);
 
-      await expect(editorTextArea.textContent()).toBe(expectedLyrics);
+      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
 
       await screenshot(1);
     });
@@ -203,7 +200,7 @@ devices.forEach((device) => {
       await editorTextArea.type(lyrics, { delay: 10 });
       await page.waitForTimeout(2000);
 
-      await expect(editorTextArea.textContent()).toBe(expectedLyrics);
+      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
 
       await screenshot(2);
     });
@@ -213,7 +210,7 @@ devices.forEach((device) => {
       await editorTextArea.type(lyrics, { delay: 10 });
       await page.waitForTimeout(2000);
 
-      await expect(editorTextArea.textContent()).toBe(expectedLyrics);
+      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
 
       await page.click("[aria-label='Dictionary Tab']");
       await page.waitForTimeout(2000);
@@ -226,7 +223,7 @@ devices.forEach((device) => {
       await editorTextArea.type(lyrics, { delay: 10 });
       await page.waitForTimeout(2000);
 
-      await expect(editorTextArea.textContent()).toBe(expectedLyrics);
+      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
 
       await fileHistory.evaluate(
         (history, data) => {
