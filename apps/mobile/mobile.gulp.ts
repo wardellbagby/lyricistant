@@ -88,18 +88,34 @@ const cap =
   (
     command: CapacitorCommand,
     platform: CapacitorPlatform,
-    options?: { development?: boolean },
+    options?: { development?: boolean; targetEnvVar?: string },
   ) =>
-  () =>
-    spawn('node_modules/.bin/cap', [command, platform], {
+  () => {
+    // `cap run` prompts for a device when it isn't told which to use, which
+    // needs an interactive terminal. The target env var skips that prompt.
+    const target = options?.targetEnvVar && process.env[options.targetEnvVar];
+    const targetArgs = target ? ['--target-name', target] : [];
+    return spawn('node_modules/.bin/cap', [command, platform, ...targetArgs], {
       env: {
         ...process.env,
         NODE_ENV: options?.development ? 'development' : 'production',
       },
     });
+  };
 
-const runIOS = cap('run', 'ios', { development: true });
-const runAndroid = cap('run', 'android', { development: true });
+/** Set to the name of a simulator (e.g., "iPhone 18 Pro") to run on. */
+const IOS_TARGET_ENV_VAR = 'IOS_TARGET';
+/** Set to the name of an emulator (e.g., "Medium Phone") to run on. */
+const ANDROID_TARGET_ENV_VAR = 'ANDROID_TARGET';
+
+const runIOS = cap('run', 'ios', {
+  development: true,
+  targetEnvVar: IOS_TARGET_ENV_VAR,
+});
+const runAndroid = cap('run', 'android', {
+  development: true,
+  targetEnvVar: ANDROID_TARGET_ENV_VAR,
+});
 
 const buildAndroidApp = series(
   () =>

@@ -58,7 +58,7 @@ jobs:
       - 'cancelCurrentRuns'
   androidUiTest:
     name: 'Android UI Tests'
-    runs-on: 'ubuntu-22.04'
+    runs-on: 'ubuntu-26.04'
     steps:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
