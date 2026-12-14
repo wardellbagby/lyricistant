@@ -28,6 +28,7 @@ describe('Files', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    fs.stat.mockResolvedValue({ mtimeMs: 1234 } as never);
     files = new ElectronFiles(dialogs, fs, window);
   });
 
@@ -74,6 +75,7 @@ describe('Files', () => {
       'a.txt',
       'b.lyrics',
     ]);
+    expect(actual.files.map((it) => it.lastModified)).toEqual([1234, 1234]);
     expect(actual.unreadable).toBe(0);
     expect<unknown>(dialogs.showOpenDialog).toHaveBeenCalledWith(
       window,
@@ -117,6 +119,21 @@ describe('Files', () => {
       'also-good.txt',
     ]);
     expect(actual.unreadable).toBe(1);
+  });
+
+  it('still imports a file whose modified time is unknown', async () => {
+    dialogs.showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: ['a.txt'],
+    });
+    fs.readFile.mockResolvedValue(Buffer.from(encode('Here are lyrics!')));
+    fs.stat.mockRejectedValue(new Error('EACCES'));
+
+    const actual = await files.openFiles();
+
+    expect(actual.files).toHaveLength(1);
+    expect(actual.files[0].lastModified).toBeUndefined();
+    expect(actual.unreadable).toBe(0);
   });
 
   it('imports nothing when the file dialog is cancelled', async () => {

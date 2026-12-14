@@ -13,7 +13,12 @@ import {
 interface MobileFilesPlugin {
   openFile: () => Promise<{ path: string; name?: string; data: number[] }>;
   openFiles: () => Promise<{
-    files: { path: string; name?: string; data: number[] }[];
+    files: {
+      path: string;
+      name?: string;
+      data: number[];
+      lastModified?: number;
+    }[];
     unreadable: number;
   }>;
   saveFile: (call: {
@@ -21,9 +26,11 @@ interface MobileFilesPlugin {
     defaultFileName: string;
     path?: string;
   }) => Promise<FileMetadata>;
+  /** Android only: sets the modified time of a file in the lyrics folder. */
+  setModified: (options: { id: string; lastModified: number }) => Promise<void>;
 }
 
-const mobileFilesPlugin = registerPlugin<MobileFilesPlugin>('Files');
+export const mobileFilesPlugin = registerPlugin<MobileFilesPlugin>('Files');
 
 export class MobileFiles implements Files {
   public constructor(private logger: Logger) {}
@@ -52,10 +59,13 @@ export class MobileFiles implements Files {
   public openFiles = async (): Promise<FileOpenResultData> => {
     const result = await mobileFilesPlugin.openFiles();
     return {
-      files: (result?.files ?? []).map(({ data, path, name }) => ({
-        metadata: { path, name },
-        data: new Uint8Array(data).buffer,
-      })),
+      files: (result?.files ?? []).map(
+        ({ data, path, name, lastModified }) => ({
+          metadata: { path, name },
+          data: new Uint8Array(data).buffer,
+          lastModified,
+        }),
+      ),
       unreadable: result?.unreadable ?? 0,
     };
   };

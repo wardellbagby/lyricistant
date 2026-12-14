@@ -8,7 +8,11 @@ import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
-import { getEditorText, Manager } from '@lyricistant/common-platform/Manager';
+import {
+  getEditorText,
+  Manager,
+  showRendererDialog,
+} from '@lyricistant/common-platform/Manager';
 import {
   getPreferencesDataOrDefault,
   Preferences,
@@ -23,6 +27,8 @@ export class LibraryManager implements Manager {
   private static readonly IMPORT_DIALOG_TAG = 'import-lyrics';
   private static readonly EXPORT_DIALOG_TAG = 'export-lyrics';
   private static readonly EXPORT_FILE_NAME = 'Lyricistant Notebook.zip';
+  private static readonly DELETE_ALL_DIALOG_TAG = 'delete-all-lyrics';
+  private static readonly DELETE_ALL_BUTTON = 'Delete all';
 
   public constructor(
     private rendererDelegate: RendererDelegate,
@@ -58,6 +64,7 @@ export class LibraryManager implements Manager {
     this.rendererDelegate.on('library-open-attempt', this.onOpen);
     this.rendererDelegate.on('library-rename-attempt', this.onRename);
     this.rendererDelegate.on('library-delete-attempt', this.onDelete);
+    this.rendererDelegate.on('library-delete-all-attempt', this.onDeleteAll);
     this.rendererDelegate.on(
       'library-rename-current-attempt',
       this.onRenameCurrent,
@@ -273,6 +280,7 @@ export class LibraryManager implements Manager {
             // lyrics after the folders they were in.
             file.metadata.name ?? file.metadata.path.split(/[\\/]/).pop(),
             data,
+            file.lastModified,
           );
           imported++;
         } catch (e) {
@@ -366,6 +374,55 @@ export class LibraryManager implements Manager {
       this.logger.error('Failed to delete library file', e);
     }
     await this.sendLibrary();
+  };
+
+  /** Asks the user to confirm, then deletes every lyric in the library. */
+  private onDeleteAll = async () => {
+    let count: number;
+    try {
+      count = (await this.lyricsLibrary.listEntries()).length;
+    } catch (e) {
+      this.logger.error('Failed to list the library', e);
+      this.rendererDelegate.send('library-delete-all-ended', null);
+      return;
+    }
+    if (count === 0) {
+      this.rendererDelegate.send('library-delete-all-ended', 0);
+      return;
+    }
+
+    const lyrics = count === 1 ? 'The 1 lyric' : `All ${count} lyrics`;
+    // Saving needs file support, just like exporting does.
+    const exportHint = this.provideUiConfig().showOpen
+      ? ' Export them first if you want to keep a copy.'
+      : '';
+    const { selectedButton } = await showRendererDialog(this.rendererDelegate, {
+      tag: LibraryManager.DELETE_ALL_DIALOG_TAG,
+      type: 'alert',
+      title: 'Delete all lyrics?',
+      message: `${lyrics} in your notebook will be permanently deleted. This can't be undone.${exportHint}`,
+      buttons: ['Cancel', LibraryManager.DELETE_ALL_BUTTON],
+    });
+    if (selectedButton !== LibraryManager.DELETE_ALL_BUTTON) {
+      return;
+    }
+
+    // Close the lyrics being edited first, without saving them, so that an
+    // autosave doesn't bring them back.
+    const wasEditing = this.fileManager.getCurrentLibraryId() != null;
+    let deleted: number | null = null;
+    try {
+      await this.fileManager.closeLibraryFile();
+      deleted = await this.lyricsLibrary.deleteAll();
+      if (wasEditing && (await this.isNotebook())) {
+        // Like launching with an empty notebook: start on new lyrics.
+        await this.fileManager.createLibraryFile();
+      }
+    } catch (e) {
+      this.logger.error('Failed to delete every library file', e);
+    }
+    await this.refreshLibrary();
+    this.rendererDelegate.send('library-delete-all-ended', deleted);
   };
 
   private onSave = async (text: string) => {

@@ -135,6 +135,12 @@ export interface RendererToPlatformListener {
    */
   'library-delete-attempt': (id: string) => void;
   /**
+   * Fired when the user wants to delete every lyric in the library. The
+   * platform asks them to confirm first, then responds with
+   * {@link library-delete-all-ended}. Nothing happens if they cancel.
+   */
+  'library-delete-all-attempt': () => void;
+  /**
    * Fired when the user wants to import lyrics from files into the library. The
    * platform asks them to pick any number of files, adds each one to the
    * library, then responds with {@link library-listed} and
@@ -284,6 +290,13 @@ export interface PlatformToRendererListener {
    * couldn't be saved.
    */
   'library-export-ended': (exported: number | null) => void;
+  /**
+   * Fired when deleting every lyric in the library has finished.
+   *
+   * @param deleted How many lyrics were deleted, or null if they couldn't all
+   * be deleted.
+   */
+  'library-delete-all-ended': (deleted: number | null) => void;
   /**
    * Fired whenever the file open in the editor changes, or is renamed.
    *

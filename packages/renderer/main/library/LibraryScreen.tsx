@@ -78,6 +78,20 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
       );
     }
   });
+  useChannel('library-delete-all-ended', (deleted) => {
+    if (deleted == null) {
+      enqueueSnackbar("Couldn't delete all of your lyrics.", {
+        variant: 'error',
+      });
+    } else if (deleted === 0) {
+      enqueueSnackbar('There are no lyrics in the notebook to delete.');
+    } else {
+      enqueueSnackbar(
+        `Deleted ${deleted} ${deleted === 1 ? 'lyric' : 'lyrics'}.`,
+        { variant: 'success' },
+      );
+    }
+  });
   useChannel('file-opened', (error) => {
     if (!error) {
       setShowing(false);

@@ -21,6 +21,7 @@ export interface FileSystem {
   stat: typeof fspromises.stat;
   mkdir: typeof fspromises.mkdir;
   rename: typeof fspromises.rename;
+  utimes: typeof fspromises.utimes;
   isReadable: (path: string) => Promise<boolean>;
 
   isText: typeof isText;
@@ -39,6 +40,7 @@ export class NodeFileSystem implements FileSystem {
   public stat = fspromises.stat;
   public mkdir = fspromises.mkdir;
   public rename = fspromises.rename;
+  public utimes = fspromises.utimes;
   public resolve = path.resolve;
   public isText = isText;
 

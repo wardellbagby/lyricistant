@@ -362,6 +362,108 @@ describe('Library Manager', () => {
     );
   });
 
+  describe('deleting everything', () => {
+    const answer = (selectedButton: string) =>
+      rendererDelegate.invokeOnSet('dialog-interaction', 'delete-all-lyrics', {
+        selectedButton,
+      });
+
+    it('asks first, then deletes every lyric and says how many', async () => {
+      answer('Delete all');
+      library.deleteAll.mockResolvedValue(1);
+
+      await rendererDelegate.invoke('library-delete-all-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'show-dialog',
+        expect.objectContaining({
+          tag: 'delete-all-lyrics',
+          title: 'Delete all lyrics?',
+          message: expect.stringContaining('The 1 lyric in your notebook'),
+        }),
+      );
+      expect(library.deleteAll).toHaveBeenCalled();
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-delete-all-ended',
+        1,
+      );
+    });
+
+    it('deletes nothing when the user cancels', async () => {
+      answer('Cancel');
+
+      await rendererDelegate.invoke('library-delete-all-attempt');
+
+      expect(library.deleteAll).not.toHaveBeenCalled();
+      expect(fileManager.closeLibraryFile).not.toHaveBeenCalled();
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'library-delete-all-ended',
+        expect.anything(),
+      );
+    });
+
+    it('does not ask when the notebook is already empty', async () => {
+      library.listEntries.mockResolvedValue([]);
+
+      await rendererDelegate.invoke('library-delete-all-attempt');
+
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'show-dialog',
+        expect.anything(),
+      );
+      expect(library.deleteAll).not.toHaveBeenCalled();
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-delete-all-ended',
+        0,
+      );
+    });
+
+    it('suggests exporting first only when the platform can', async () => {
+      uiConfig.showOpen = false;
+      answer('Cancel');
+
+      await rendererDelegate.invoke('library-delete-all-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'show-dialog',
+        expect.objectContaining({
+          message: expect.not.stringContaining('Export'),
+        }),
+      );
+    });
+
+    it('closes the lyrics being edited without saving, then starts new ones', async () => {
+      answer('Delete all');
+      fileManager.getCurrentLibraryId.mockReturnValue('a.lyrics');
+      const order: string[] = [];
+      fileManager.closeLibraryFile.mockImplementation(async (text) => {
+        expect(text).toBeUndefined();
+        order.push('close');
+      });
+      library.deleteAll.mockImplementation(async () => {
+        order.push('delete');
+        return 1;
+      });
+
+      await rendererDelegate.invoke('library-delete-all-attempt');
+
+      expect(order).toEqual(['close', 'delete']);
+      expect(fileManager.createLibraryFile).toHaveBeenCalled();
+    });
+
+    it('says when deleting failed', async () => {
+      answer('Delete all');
+      library.deleteAll.mockRejectedValue(new Error('nope'));
+
+      await rendererDelegate.invoke('library-delete-all-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-delete-all-ended',
+        null,
+      );
+    });
+  });
+
   it('autosaves on editor idle', async () => {
     await rendererDelegate.invoke('editor-idle', 'text');
 
@@ -409,8 +511,16 @@ describe('Library Manager', () => {
 
       await rendererDelegate.invoke('library-import-attempt');
 
-      expect(library.import).toHaveBeenCalledWith('a.txt', { lyrics: 'words' });
-      expect(library.import).toHaveBeenCalledWith('b.txt', { lyrics: 'words' });
+      expect(library.import).toHaveBeenCalledWith(
+        'a.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
+      expect(library.import).toHaveBeenCalledWith(
+        'b.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
       expect(rendererDelegate.send).toHaveBeenCalledWith(
         'library-listed',
         entries,
@@ -419,6 +529,21 @@ describe('Library Manager', () => {
         'library-import-ended',
         2,
         0,
+      );
+    });
+
+    it('keeps the modified time of each picked file', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [{ ...file('a.txt'), lastModified: 1234 }],
+        unreadable: 0,
+      });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledWith(
+        'a.txt',
+        { lyrics: 'words' },
+        1234,
       );
     });
 
@@ -478,12 +603,16 @@ describe('Library Manager', () => {
 
       await rendererDelegate.invoke('library-import-attempt');
 
-      expect(library.import).toHaveBeenCalledWith('My Song.txt', {
-        lyrics: 'words',
-      });
-      expect(library.import).toHaveBeenCalledWith('Other.txt', {
-        lyrics: 'words',
-      });
+      expect(library.import).toHaveBeenCalledWith(
+        'My Song.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
+      expect(library.import).toHaveBeenCalledWith(
+        'Other.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
     });
 
     it('does nothing when the user cancels', async () => {

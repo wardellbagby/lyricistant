@@ -20,8 +20,12 @@ class InMemoryStorage implements LyricsStorage {
       lastModified,
     }));
   public read = async (id: string) => this.files.get(id).data;
-  public write = async (id: string, data: ArrayBuffer) => {
-    this.files.set(id, { data, lastModified: this.clock++ });
+  public write = async (
+    id: string,
+    data: ArrayBuffer,
+    lastModified?: number,
+  ) => {
+    this.files.set(id, { data, lastModified: lastModified ?? this.clock++ });
   };
   public delete = async (id: string) => {
     this.files.delete(id);
@@ -88,6 +92,24 @@ describe('LyricsLibrary', () => {
       lyrics: 'hello',
       name: 'My Song',
     });
+  });
+
+  it('keeps the modified time of an imported file', async () => {
+    const id = await library.import('My Song.txt', { lyrics: 'hello' }, 1234);
+
+    expect(storage.files.get(id).lastModified).toBe(1234);
+    expect((await library.listEntries())[0]).toMatchObject({
+      id,
+      lastModified: 1234,
+    });
+  });
+
+  it('deletes every lyric', async () => {
+    await library.create('one');
+    await library.create('two');
+
+    expect(await library.deleteAll()).toBe(2);
+    expect(await library.listEntries()).toEqual([]);
   });
 
   it('keeps the name an imported file already has', async () => {

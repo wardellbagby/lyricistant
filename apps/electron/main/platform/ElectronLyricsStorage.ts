@@ -35,12 +35,20 @@ export class ElectronLyricsStorage implements LyricsStorage {
     ) as ArrayBuffer;
   };
 
-  public write = async (id: string, data: ArrayBuffer): Promise<void> => {
+  public write = async (
+    id: string,
+    data: ArrayBuffer,
+    lastModified?: number,
+  ): Promise<void> => {
     await this.fs.mkdir(this.directory, { recursive: true });
     // Write to a temp file first so a crash can't leave a half-written file.
     const target = this.pathOf(id);
     const temp = `${target}.tmp`;
     await this.fs.writeFile(temp, Buffer.from(data));
+    if (lastModified !== undefined) {
+      const time = new Date(lastModified);
+      await this.fs.utimes(temp, time, time);
+    }
     await this.fs.rename(temp, target);
   };
 

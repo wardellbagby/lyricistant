@@ -22,4 +22,9 @@ export interface PlatformFile {
   data: ArrayBuffer;
   /** The optional mime type of this file. */
   type?: string;
+  /**
+   * When this file was last modified, in milliseconds since the epoch, if the
+   * platform knows. Lyrics imported into the notebook keep it.
+   */
+  lastModified?: number;
 }

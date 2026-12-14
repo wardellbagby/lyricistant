@@ -195,7 +195,14 @@ private class OpenFilesDelegate: NSObject, UIDocumentPickerDelegate {
             let coordinator = NSFileCoordinator(filePresenter: nil)
             coordinator.coordinate(readingItemAt: url, error: error) { readableUrl in
                 if let data = try? Data(contentsOf: readableUrl) {
-                    files.append(PlatformFile(url, [UInt8](data)))
+                    var file = PlatformFile(url, [UInt8](data))
+                    // Kept so that imported lyrics don't look newly written.
+                    if let modified = try? readableUrl
+                        .resourceValues(forKeys: [.contentModificationDateKey])
+                        .contentModificationDate {
+                        file["lastModified"] = Int(modified.timeIntervalSince1970 * 1000)
+                    }
+                    files.append(file)
                     wasRead = true
                 }
             }

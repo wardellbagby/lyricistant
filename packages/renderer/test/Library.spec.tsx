@@ -135,6 +135,32 @@ describe('Library screen', () => {
     });
   });
 
+  describe('deleting everything', () => {
+    it('says how many lyrics were deleted', async () => {
+      await platformDelegate.invoke('library-delete-all-ended', 2);
+
+      expect(await screen.findByText('Deleted 2 lyrics.')).toBeTruthy();
+    });
+
+    it('says when there was nothing to delete', async () => {
+      await platformDelegate.invoke('library-delete-all-ended', 0);
+
+      expect(
+        await screen.findByText(
+          'There are no lyrics in the notebook to delete.',
+        ),
+      ).toBeTruthy();
+    });
+
+    it('says when deleting failed', async () => {
+      await platformDelegate.invoke('library-delete-all-ended', null);
+
+      expect(
+        await screen.findByText("Couldn't delete all of your lyrics."),
+      ).toBeTruthy();
+    });
+  });
+
   describe('importing', () => {
     const uiConfig = (showImport: boolean) =>
       ({

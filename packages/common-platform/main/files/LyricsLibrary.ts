@@ -110,13 +110,24 @@ export class LyricsLibrary {
    *
    * @param fileName The name of the file the lyrics came from. It becomes the
    * name of the lyrics, unless they already have one.
+   * @param lastModified When the file was last modified, in ms since the epoch,
+   * so that the lyrics keep it rather than looking like they were just written.
    * @returns The id of the new lyrics.
    */
-  public import = async (fileName: string, data: FileData): Promise<string> => {
+  public import = async (
+    fileName: string,
+    data: FileData,
+    lastModified?: number,
+  ): Promise<string> => {
     const id = this.generateId();
     const name =
       data.name?.trim() || fileName.replace(/\.(lyrics|txt)$/i, '').trim();
-    await this.save(id, { ...data, name: name || undefined });
+    await this.storage.write(
+      id,
+      await this.handler.create({ ...data, name: name || undefined }),
+      lastModified,
+    );
+    this.entryCache.delete(id);
     return id;
   };
 
@@ -167,6 +178,19 @@ export class LyricsLibrary {
   public delete = async (id: string): Promise<void> => {
     await this.storage.delete(id);
     this.entryCache.delete(id);
+  };
+
+  /**
+   * Deletes every lyric in the library.
+   *
+   * @returns How many were deleted.
+   */
+  public deleteAll = async (): Promise<number> => {
+    const stored = await this.storage.list();
+    for (const { id } of stored) {
+      await this.delete(id);
+    }
+    return stored.length;
   };
 
   /** @returns A new, random id. */

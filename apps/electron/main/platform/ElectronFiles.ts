@@ -57,6 +57,11 @@ export class ElectronFiles implements Files {
         ...(await this.readFile(filePath)),
         // Without it, the lyrics would be named after their whole path.
         metadata: { path: filePath, name: basename(filePath) },
+        // Not knowing it is no reason to leave the file out.
+        lastModified: await this.fs.stat(filePath).then(
+          (stats) => stats.mtimeMs,
+          (): undefined => undefined,
+        ),
       })),
     );
     return {
