@@ -37,6 +37,7 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
+import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import React, { useMemo, useState } from 'react';
 
 /** The props needed to render {@link LibraryList}. */
@@ -150,6 +151,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
   const [renameValue, setRenameValue] = useState('');
   const [deleting, setDeleting] = useState<LibraryEntry>(null);
   const [search, setSearch] = useState('');
+  const isSmallLayout = useSmallLayout();
   const [overflowAnchor, setOverflowAnchor] = useState<HTMLElement>(null);
   const [rowMenu, setRowMenu] = useState<{
     position: PressPosition;
@@ -169,8 +171,11 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
       minHeight={0}
       role={'region'}
       aria-label={'Notebook'}
+      // More room on the sides of the larger layout.
+      paddingX={isSmallLayout ? 1 : 6}
     >
-      <Toolbar>
+      {/* The same side padding as the cards, so the edges line up. */}
+      <Toolbar sx={{ paddingX: 2 }}>
         <Typography variant={'h6'} component={'h1'} flexGrow={1}>
           Notebook
         </Typography>
@@ -228,9 +233,16 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             flexGrow: 1,
             paddingX: 2,
             paddingY: 0,
-            display: 'flex',
-            flexDirection: 'column',
             gap: 1,
+            // Cards stack in one column in the small layout, and fill the
+            // width with as many columns as fit in the large layout.
+            ...(isSmallLayout
+              ? { display: 'flex', flexDirection: 'column' }
+              : {
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                  alignContent: 'start',
+                }),
           }}
         >
           {entries.map((entry) => (
