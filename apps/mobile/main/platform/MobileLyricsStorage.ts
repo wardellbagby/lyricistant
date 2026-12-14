@@ -1,9 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { LYRICS_EXTENSION } from '@lyricistant/common-platform/files/Files';
 import {
   LyricsStorage,
   StoredLyrics,
 } from '@lyricistant/common-platform/files/LyricsStorage';
+import { CloudSync } from '@mobile-app/platform/CloudKitLyricsRemote';
 
 /**
  * Where lyrics live. `Directory.Data` is deliberately used: it maps to the
@@ -42,7 +44,11 @@ export class MobileLyricsStorage implements LyricsStorage {
     return base64ToBuffer(data as string);
   };
 
-  public write = async (id: string, data: ArrayBuffer): Promise<void> => {
+  public write = async (
+    id: string,
+    data: ArrayBuffer,
+    lastModified?: number,
+  ): Promise<void> => {
     await this.ensureFolder();
     // Capacitor's native writes are not atomic, so write a temp file and swap.
     const target = this.pathOf(id);
@@ -59,6 +65,12 @@ export class MobileLyricsStorage implements LyricsStorage {
       directory: DIRECTORY,
       toDirectory: DIRECTORY,
     });
+    if (lastModified !== undefined && Capacitor.getPlatform() === 'ios') {
+      // Capacitor can't set modified times, and only iOS syncs lyrics in.
+      await CloudSync.setModified({ id, lastModified }).catch(
+        (): void => undefined,
+      );
+    }
   };
 
   public delete = async (id: string): Promise<void> => {

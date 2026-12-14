@@ -12,14 +12,17 @@ interface CloudSyncPlugin {
     changed: { id: string; data: string; lastModified: number }[];
     deleted: string[];
     token: string | null;
+    reset: boolean;
   }>;
   push: (options: {
     lyrics: { id: string; data: string; lastModified: number }[];
-  }) => Promise<void>;
-  remove: (options: { ids: string[] }) => Promise<void>;
+  }) => Promise<{ failed: string[] }>;
+  remove: (options: { ids: string[] }) => Promise<{ failed: string[] }>;
+  /** Sets the modified time of a file in the lyrics folder, in ms. */
+  setModified: (options: { id: string; lastModified: number }) => Promise<void>;
 }
 
-const CloudSync = registerPlugin<CloudSyncPlugin>('CloudSync');
+export const CloudSync = registerPlugin<CloudSyncPlugin>('CloudSync');
 
 /** Keeps lyrics in the user's private iCloud (CloudKit) database. */
 export class CloudKitLyricsRemote implements LyricsRemote {
@@ -39,16 +42,18 @@ export class CloudKitLyricsRemote implements LyricsRemote {
     };
   };
 
-  public push = async (lyrics: RemoteLyrics[]): Promise<void> =>
-    CloudSync.push({
-      lyrics: lyrics.map((item) => ({
-        ...item,
-        data: bufferToBase64(item.data),
-      })),
-    });
+  public push = async (lyrics: RemoteLyrics[]): Promise<string[]> =>
+    (
+      await CloudSync.push({
+        lyrics: lyrics.map((item) => ({
+          ...item,
+          data: bufferToBase64(item.data),
+        })),
+      })
+    ).failed;
 
-  public remove = async (ids: string[]): Promise<void> =>
-    CloudSync.remove({ ids });
+  public remove = async (ids: string[]): Promise<string[]> =>
+    (await CloudSync.remove({ ids })).failed;
 }
 
 const bufferToBase64 = (buffer: ArrayBuffer): string => {

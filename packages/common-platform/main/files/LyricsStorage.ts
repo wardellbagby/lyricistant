@@ -24,8 +24,19 @@ export interface LyricsStorage {
   list: () => Promise<StoredLyrics[]>;
   /** Read the bytes of an existing file. Rejects if it doesn't exist. */
   read: (id: string) => Promise<ArrayBuffer>;
-  /** Create or atomically replace the file with the given id. */
-  write: (id: string, data: ArrayBuffer) => Promise<void>;
+  /**
+   * Create or atomically replace the file with the given id.
+   *
+   * @param lastModified If given, the file's modified time is set to this (in
+   *   ms since the epoch) instead of now. Used when lyrics are copied in from
+   *   somewhere else, e.g., a sync, so that they keep their real modified time.
+   *   Storages that can't set it just use now.
+   */
+  write: (
+    id: string,
+    data: ArrayBuffer,
+    lastModified?: number,
+  ) => Promise<void>;
   /** Delete the file. Resolves if the file didn't exist. */
   delete: (id: string) => Promise<void>;
 }
