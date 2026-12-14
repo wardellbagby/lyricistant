@@ -53,10 +53,9 @@ const MenuIcon = ({
 
   return (
     <Box
-      padding={'8px'}
       aria-label={ariaLabel}
       role={'button'}
-      sx={sx}
+      sx={[{ padding: '8px' }, ...(Array.isArray(sx) ? sx : [sx])]}
       onClick={debounce ? debouncedClick : onClick}
     >
       <IconButton>{children}</IconButton>
@@ -115,18 +114,22 @@ const MenuBar = (props: AppBarProps) => {
 
   return (
     <Box
-      display={'flex'}
-      height={isHorizontal ? 'auto' : '100%'}
-      width={isHorizontal ? '100%' : 'auto'}
-      flexDirection={isHorizontal ? 'row' : 'column'}
+      sx={{
+        display: 'flex',
+        height: isHorizontal ? 'auto' : '100%',
+        width: isHorizontal ? '100%' : 'auto',
+        flexDirection: isHorizontal ? 'row' : 'column',
+      }}
     >
       {leading.map(toMenuIcon)}
       <Box
-        flexGrow={'1'}
-        flexShrink={'1'}
-        minWidth={0}
-        display={'flex'}
-        alignItems={'center'}
+        sx={{
+          flexGrow: '1',
+          flexShrink: '1',
+          minWidth: 0,
+          display: 'flex',
+          alignItems: 'center',
+        }}
       >
         {isHorizontal ? props.center : null}
       </Box>
@@ -283,10 +286,12 @@ export const Menu: React.FC<MenuProps> = (props) => {
 
   return (
     <Box
-      paddingTop={'8px'}
-      paddingLeft={'8px'}
-      paddingRight={isSmallLayout ? '8px' : undefined}
-      paddingBottom={isSmallLayout ? undefined : '8px'}
+      sx={{
+        paddingTop: '8px',
+        paddingLeft: '8px',
+        paddingRight: isSmallLayout ? '8px' : undefined,
+        paddingBottom: isSmallLayout ? undefined : '8px',
+      }}
     >
       <Paper
         color={theme.palette.primary.main}

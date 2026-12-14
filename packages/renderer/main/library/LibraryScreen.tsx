@@ -94,12 +94,14 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
 
   return (
     <Box
-      position={'relative'}
-      flex={'1 1 auto'}
-      minHeight={0}
-      display={'flex'}
-      flexDirection={'column'}
-      overflow={'hidden'}
+      sx={{
+        position: 'relative',
+        flex: '1 1 auto',
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }}
     >
       <Fade
         in={isLibraryShowing}

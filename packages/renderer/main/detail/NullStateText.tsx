@@ -25,18 +25,20 @@ export const NullStateText = ({
 
   return (
     <Box
-      height={'100%'}
-      width={'100%'}
-      overflow={'hidden'}
-      textOverflow={'ellipsis'}
-      fontStyle={'italic'}
-      p={'16px'}
-      display={visible === true ? 'flex' : 'none'}
-      flexWrap={'wrap-reverse'}
-      gap={'12px'}
-      alignItems={'center'}
-      justifyContent={'center'}
-      flexDirection={'column'}
+      sx={{
+        height: '100%',
+        width: '100%',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        fontStyle: 'italic',
+        p: '16px',
+        display: visible === true ? 'flex' : 'none',
+        flexWrap: 'wrap-reverse',
+        gap: '12px',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+      }}
     >
       <Logo height={'96px'} width={'96px'} fill={theme.palette.text.disabled} />
       <Typography

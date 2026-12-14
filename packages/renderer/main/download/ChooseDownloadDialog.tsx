@@ -43,7 +43,7 @@ const PlatformDownloadOptions = (props: {
       props.releases.map((release) => (
         <Grid
           key={`${release.platform}/${release.asset}/${release.url}`}
-          sx={{ xs: 6 }}
+          size={{ xs: 12, sm: 6 }}
         >
           <DownloadButton
             release={release}
@@ -58,40 +58,32 @@ const PlatformDownloadOptions = (props: {
 
   if (props.releases.length > 1) {
     return (
-      <Grid
-        container
-        sx={{ xs: 12 }}
-        spacing={1}
-        alignItems={'center'}
-        justifyContent={'center'}
-      >
-        <Grid sx={{ xs: 12 }}>
-          <Accordion
-            key={props.platform + 'accordion'}
-            sx={{ padding: '0px', boxShadow: 'unset' }}
-          >
-            <AccordionSummary sx={{ padding: '0px' }}>
-              <Box padding={'8px'} width={'100%'}>
-                <Button
-                  sx={{
-                    background: releaseColor(props.releases[0]),
-                    color: releaseTextColor(props.releases[0]),
-                    textTransform: 'none',
-                  }}
-                  variant={'contained'}
-                  fullWidth
-                  startIcon={<ReleaseIcon platform={props.platform} />}
-                  size={'large'}
-                >
-                  {props.platform}
-                </Button>
-              </Box>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Grid container>{children}</Grid>
-            </AccordionDetails>
-          </Accordion>
-        </Grid>
+      <Grid size={{ xs: 12 }}>
+        <Accordion
+          key={props.platform + 'accordion'}
+          sx={{ padding: '0px', boxShadow: 'unset' }}
+        >
+          <AccordionSummary sx={{ padding: '0px' }}>
+            <Box sx={{ padding: '8px', width: '100%' }}>
+              <Button
+                sx={{
+                  background: releaseColor(props.releases[0]),
+                  color: releaseTextColor(props.releases[0]),
+                  textTransform: 'none',
+                }}
+                variant={'contained'}
+                fullWidth
+                startIcon={<ReleaseIcon platform={props.platform} />}
+                size={'large'}
+              >
+                {props.platform}
+              </Button>
+            </Box>
+          </AccordionSummary>
+          <AccordionDetails>
+            <Grid container>{children}</Grid>
+          </AccordionDetails>
+        </Accordion>
       </Grid>
     );
   } else {
@@ -132,7 +124,7 @@ const DownloadButton = (props: { release: Release; onClick?: () => void }) => {
   const { release, onClick } = props;
 
   return (
-    <Box padding={'8px'}>
+    <Box sx={{ padding: '8px' }}>
       <Button
         sx={{
           background: releaseColor(release),
@@ -199,7 +191,13 @@ export const ChooseDownloadDialog = (props: ChooseDownloadDialogProps) => {
       </DialogTitle>
       <DialogContent>
         {state.matches('loading') && (
-          <Box display={'flex'} alignItems={'center'} justifyContent={'center'}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <CircularProgress size={'64px'} variant={'indeterminate'} />
           </Box>
         )}
@@ -231,7 +229,11 @@ const DownloadButtons = (props: {
   releases: Map<string, Release[]>;
   onReleaseClicked: (release: Release) => void;
 }) => (
-  <Grid container spacing={1} alignItems={'center'} justifyContent={'center'}>
+  <Grid
+    container
+    spacing={1}
+    sx={{ alignItems: 'center', justifyContent: 'center' }}
+  >
     {[...props.releases.keys()].map((platform) => (
       <PlatformDownloadOptions
         key={platform}

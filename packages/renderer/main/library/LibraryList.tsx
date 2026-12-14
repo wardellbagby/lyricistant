@@ -85,7 +85,7 @@ const LibraryRow: React.FC<LibraryRowProps> = ({ entry, onOpen, onMenu }) => {
       disablePadding
       sx={{
         backgroundColor: 'background.paper',
-        borderRadius: 3,
+        borderRadius: 1,
         overflow: 'hidden',
         flexShrink: 0,
       }}
@@ -119,7 +119,7 @@ const LibraryRow: React.FC<LibraryRowProps> = ({ entry, onOpen, onMenu }) => {
               <Typography
                 component={'span'}
                 variant={'caption'}
-                marginRight={1}
+                sx={{ marginRight: 1 }}
               >
                 {formatLastModified(entry.lastModified)}
               </Typography>
@@ -133,7 +133,7 @@ const LibraryRow: React.FC<LibraryRowProps> = ({ entry, onOpen, onMenu }) => {
             </>
           }
           slotProps={{
-            primary: { noWrap: true, fontWeight: 'bold' },
+            primary: { noWrap: true, sx: { fontWeight: 'bold' } },
             secondary: { noWrap: true },
           }}
         />
@@ -168,18 +168,19 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
 
   return (
     <Box
-      display={'flex'}
-      flexDirection={'column'}
-      flex={'1 1 auto'}
-      minHeight={0}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        flex: '1 1 auto',
+        minHeight: 0,
+        paddingX: isSmallLayout ? 1 : 6,
+      }}
       role={'region'}
       aria-label={'Notebook'}
-      // More room on the sides of the larger layout.
-      paddingX={isSmallLayout ? 1 : 6}
     >
       {/* The same side padding as the cards, so the edges line up. */}
       <Toolbar sx={{ paddingX: 2 }}>
-        <Typography variant={'h6'} component={'h1'} flexGrow={1}>
+        <Typography variant={'h6'} component={'h1'} sx={{ flexGrow: 1 }}>
           Notebook
         </Typography>
         <IconButton
@@ -237,7 +238,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
       </Toolbar>
 
       {entries.length === 0 ? (
-        <Box padding={4} textAlign={'center'} flexGrow={1}>
+        <Box sx={{ padding: 4, textAlign: 'center', flexGrow: 1 }}>
           <Typography color={'text.secondary'}>
             {props.entries.length === 0
               ? 'No lyrics yet. Tap + to write your first.'
@@ -275,11 +276,13 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
       )}
 
       <Box
-        display={'flex'}
-        alignItems={'center'}
-        gap={2}
-        padding={2}
-        flexShrink={0}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 2,
+          padding: 2,
+          flexShrink: 0,
+        }}
       >
         <TextField
           type={'search'}

@@ -301,11 +301,13 @@ export function App() {
           }
           main={
             <Box
-              flex={'1 1 500px'}
-              minWidth={0}
-              minHeight={'50px'}
-              display={'flex'}
-              flexDirection={'column'}
+              sx={{
+                flex: '1 1 500px',
+                minWidth: 0,
+                minHeight: '50px',
+                display: 'flex',
+                flexDirection: 'column',
+              }}
             >
               <Editor
                 value={editorTextData}

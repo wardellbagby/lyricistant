@@ -36,11 +36,13 @@ export const Dictionary = ({
 
   return (
     <Box
-      display={'flex'}
-      flexDirection={'column'}
-      gap={'8px'}
-      height={'100%'}
-      width={'100%'}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+        height: '100%',
+        width: '100%',
+      }}
     >
       <NullStateText
         visible={state.matches('waiting')}
@@ -104,7 +106,7 @@ const VisualMeaning = (props: {
   meaning: Meaning;
   onRelatedTextClicked: (word: string) => void;
 }) => (
-  <Box display={'flex'} flexDirection={'column'} gap={'8px'}>
+  <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
     <Typography variant={'subtitle1'} sx={{ fontWeight: 'bold' }}>
       {props.meaning.partOfSpeech}
     </Typography>
@@ -191,7 +193,7 @@ const RelatedTextLists = (props: {
           onRelatedTextClicked={props.onRelatedTextClicked}
         />
       )}
-      {hasSynonyms && hasAntonyms && <Box height={'8px'} />}
+      {hasSynonyms && hasAntonyms && <Box sx={{ height: '8px' }} />}
       {hasAntonyms && (
         <RelatedText
           label={'Antonyms'}
@@ -217,7 +219,14 @@ const RelatedText = (props: {
         {props.label}
       </Typography>
     )}
-    <Box display={'flex'} flexWrap={'wrap'} flexDirection={'row'} gap={'4px'}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        flexDirection: 'row',
+        gap: '4px',
+      }}
+    >
       {props.words.map((word) => (
         <WordChip
           key={word}

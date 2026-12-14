@@ -93,9 +93,9 @@ const TabbedItem = ({ index, selectedIndex, children }: TabbedItemProps) => (
       overflow: 'auto',
     }}
   >
-    <Box flex={'0 0 8px'} />
-    <Box flex={'1 1 auto'}>{children}</Box>
-    <Box flex={'0 0 8px'} />
+    <Box sx={{ flex: '0 0 8px' }} />
+    <Box sx={{ flex: '1 1 auto' }}>{children}</Box>
+    <Box sx={{ flex: '0 0 8px' }} />
   </Box>
 );
 
@@ -233,25 +233,27 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
 
   return (
     <Box
-      width={isSmallLayout ? undefined : '400px'}
-      flex={isSmallLayout ? '0 1' : undefined}
-      display={'flex'}
-      flexDirection={isSmallLayout ? 'column' : 'row'}
+      sx={{
+        width: isSmallLayout ? undefined : '400px',
+        flex: isSmallLayout ? '0 1' : undefined,
+        display: 'flex',
+        flexDirection: isSmallLayout ? 'column' : 'row',
+      }}
     >
       <Box
-        display={'flex'}
-        flexDirection={'column'}
-        justifyContent={'end'}
-        paddingTop={isSmallLayout ? undefined : '16px'}
-        paddingLeft={isSmallLayout ? '16px' : undefined}
-        // The toggle bar sits on the bottom (small) or right (large) edge, so
-        // it provides the spacing on that side.
-        paddingRight={showToggleButton && !isSmallLayout ? undefined : '16px'}
-        paddingBottom={showToggleButton && isSmallLayout ? undefined : '16px'}
-        flex={'1 1 auto'}
-        minWidth={0}
-        minHeight={0}
-        gap={'8px'}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'end',
+          paddingTop: isSmallLayout ? undefined : '16px',
+          paddingLeft: isSmallLayout ? '16px' : undefined,
+          paddingRight: showToggleButton && !isSmallLayout ? undefined : '16px',
+          paddingBottom: showToggleButton && isSmallLayout ? undefined : '16px',
+          flex: '1 1 auto',
+          minWidth: 0,
+          minHeight: 0,
+          gap: '8px',
+        }}
       >
         <ExpandedDetailPane
           isExpanded={isExpanded}
@@ -270,11 +272,13 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
           diagnosticsProps={props.diagnosticsProps}
         />
         <Box
-          display={hasBottomRowContent ? 'flex' : 'none'}
-          justifyContent={'end'}
-          alignItems={'center'}
-          flex={'0 0 auto'}
-          gap={'20px'}
+          sx={{
+            display: hasBottomRowContent ? 'flex' : 'none',
+            justifyContent: 'end',
+            alignItems: 'center',
+            flex: '0 0 auto',
+            gap: '20px',
+          }}
         >
           {showSmallRhymes && (
             <ClosedPaneRhymes
@@ -311,8 +315,8 @@ interface ClosedPaneRhymesProps {
 }
 const ClosedPaneRhymes = (props: ClosedPaneRhymesProps) => (
   <Fade in={!props.isLoading}>
-    <Box display={'flex'} flex={'1 1'} alignItems={'center'}>
-      <Box height={'32px'} overflow={'hidden'} flex={'1 1 auto'}>
+    <Box sx={{ display: 'flex', flex: '1 1', alignItems: 'center' }}>
+      <Box sx={{ height: '32px', overflow: 'hidden', flex: '1 1 auto' }}>
         <SingleLineRhymeList
           state={props.rhymesState}
           onClick={props.onRhymeClicked}
@@ -333,11 +337,13 @@ const SingleLineRhymeList = ({
 
   return (
     <Box
-      display={'flex'}
-      flexWrap={'wrap'}
-      gap={'8px'}
-      alignContent={'start'}
-      flexDirection={'row'}
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '8px',
+        alignContent: 'start',
+        flexDirection: 'row',
+      }}
     >
       {rhymes.map((rhyme) => (
         <WordChip
@@ -415,10 +421,12 @@ const ExpandedDetailPane = ({
         }}
       >
         <Box
-          display={'flex'}
-          flexDirection={'column'}
-          height={'100%'}
-          width={'100%'}
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            height: '100%',
+            width: '100%',
+          }}
         >
           <Tabs
             value={isExpanded ? tabIndex : false}
@@ -428,10 +436,12 @@ const ExpandedDetailPane = ({
               flex: '0 0 auto',
               boxShadow: 1,
             }}
-            TabIndicatorProps={{
-              children: isLoading ? (
-                <LinearProgress variant={'indeterminate'} />
-              ) : undefined,
+            slotProps={{
+              indicator: {
+                children: isLoading ? (
+                  <LinearProgress variant={'indeterminate'} />
+                ) : undefined,
+              },
             }}
           >
             <Tab aria-label={'Rhymes Tab'} icon={<ScriptOutline />} />

@@ -30,10 +30,12 @@ export const ResponsiveMainDetailLayout = ({
 
   return (
     <Box
-      flex={'1 1 auto'}
-      display={'flex'}
-      overflow={'hidden'}
-      flexDirection={isSmallLayout ? 'column' : 'row'}
+      sx={{
+        flex: '1 1 auto',
+        display: 'flex',
+        overflow: 'hidden',
+        flexDirection: isSmallLayout ? 'column' : 'row',
+      }}
     >
       <React.Fragment key={'menu'}>{menu}</React.Fragment>
       <React.Fragment key={'main'}>{main}</React.Fragment>
