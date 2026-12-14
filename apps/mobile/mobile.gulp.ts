@@ -159,7 +159,7 @@ const buildIOSApp = series(
       '-workspace',
       path.resolve('apps/mobile/ios/App/App.xcworkspace'),
       '-scheme',
-      'App',
+      'Lyricistant',
       '-configuration',
       'Release',
       '-archivePath',
