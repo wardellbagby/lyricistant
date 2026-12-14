@@ -3,6 +3,7 @@ import { isUnderTest } from '@lyricistant/common/BuildModes';
 import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
 import { AppData } from '@lyricistant/common-platform/appdata/AppData';
+import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { UnsavedDataManager } from '@lyricistant/common-platform/files/UnsavedDataManager';
 import {
   Manager,
@@ -17,6 +18,7 @@ export class QuitManager implements Manager {
   public constructor(
     private rendererDelegate: RendererDelegate,
     private appData: AppData,
+    private fileManager: FileManager,
     private logger: Logger,
     private window: BrowserWindow,
   ) {}
@@ -38,14 +40,24 @@ export class QuitManager implements Manager {
       }
     };
 
-    this.rendererDelegate.on('is-file-modified', isFileModified);
-    this.rendererDelegate.send('check-file-modified');
     this.forceQuitTimeout = setTimeout(() => {
       this.logger.error(
         'Force-closing app because renderer never responded and user attempted quit!',
       );
       this.window.destroy();
     }, 2500);
+
+    // Notebook lyrics autosave a moment after the last keystroke, and quitting
+    // would lose whatever was typed since. (Nothing to do for other files.)
+    this.fileManager
+      .flushLibraryFile()
+      .catch((e) =>
+        this.logger.error('Failed to save lyrics before quitting', e),
+      )
+      .then(() => {
+        this.rendererDelegate.on('is-file-modified', isFileModified);
+        this.rendererDelegate.send('check-file-modified');
+      });
   }
 
   private onOkayForQuit = () => {

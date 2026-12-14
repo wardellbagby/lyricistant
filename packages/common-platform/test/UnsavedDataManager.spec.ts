@@ -164,4 +164,28 @@ describe('Unsaved Data Manager', () => {
 
     expect(appData.delete).toHaveBeenCalled();
   });
+
+  describe('notebook lyrics', () => {
+    it('keeps no copy of lyrics that save themselves', async () => {
+      fileManager.getCurrentLibraryId.mockReturnValue('Song.lyrics');
+      times.elapsed.mockReturnValue(100_000);
+      manager.register();
+
+      await rendererDelegate.invoke('editor-idle', 'Some lyrics');
+
+      expect(fileHistory.add).not.toHaveBeenCalled();
+      expect(appData.set).not.toHaveBeenCalled();
+    });
+
+    it('still keeps a copy of lyrics from anywhere else', async () => {
+      fileManager.getCurrentLibraryId.mockReturnValue(null);
+      times.elapsed.mockReturnValue(100_000);
+      manager.register();
+
+      await rendererDelegate.invoke('editor-idle', 'Some lyrics');
+
+      expect(fileHistory.add).toHaveBeenCalledWith('Some lyrics');
+      expect(appData.set).toHaveBeenCalled();
+    });
+  });
 });

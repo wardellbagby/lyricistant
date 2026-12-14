@@ -108,6 +108,20 @@ describe('App component', () => {
     );
   });
 
+  it('never has unsaved changes in notebook lyrics, which autosave', async () => {
+    await act(() => render(<App />));
+    await platformDelegate.invoke('library-file-changed', { id: 'a.lyrics' });
+
+    const editor = await screen.findByRole('textbox');
+    await userEvent.type(editor, 'written a moment ago');
+    await platformDelegate.invoke('check-file-modified');
+
+    expect<unknown>(platformDelegate.send).toHaveBeenCalledWith(
+      'is-file-modified',
+      false,
+    );
+  });
+
   it('handles the platform having created a new file', async () => {
     await act(() => render(<App />));
 
