@@ -22,6 +22,7 @@ import {
 import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
 import { RecentFiles } from '@lyricistant/common-platform/files/RecentFiles';
 import {
+  getEditorText,
   Manager,
   showRendererDialog,
 } from '@lyricistant/common-platform/Manager';
@@ -50,6 +51,7 @@ export class FileManager implements Manager {
   public static OPEN_FILE_DIALOG_TAG = 'open-file';
   public static CONFIRM_NEW_FILE_TAG = 'confirm-new-file';
   public static CONFIRM_OPEN_FILE_TAG = 'confirm-open-file';
+  public static CONFIRM_DISCARD_TAG = 'confirm-discard';
   public static CHOOSE_FILE_HANDLER_TAG = 'choose-file-handler';
   public static PROMPT_FILE_NAME_TAG = 'file-name-dialog';
 
@@ -62,6 +64,7 @@ export class FileManager implements Manager {
   private initialFileLoadedListener: () => void = undefined;
   private rendererReadyListeners: (() => Promise<void> | void)[] = [];
   private isRendererReady = false;
+  private isNotebookMode: () => Promise<boolean> = async () => false;
 
   public constructor(
     private rendererDelegate: RendererDelegate,
@@ -106,7 +109,23 @@ export class FileManager implements Manager {
     this.initialFileLoadedListener = listener;
   };
 
-  public onNewFile = () => {
+  /**
+   * Lets the library manager say whether the notebook is in use, which decides
+   * what "New" makes: new lyrics in the notebook, or a blank file.
+   */
+  public setNotebookModeProvider = (provider: () => Promise<boolean>) => {
+    this.isNotebookMode = provider;
+  };
+
+  public onNewFile = async () => {
+    if (await this.isNotebookMode()) {
+      await this.flushLibraryFile();
+      if (await this.confirmDiscardUnsaved()) {
+        await this.createLibraryFile();
+      }
+      return;
+    }
+
     const isFileModified = async (modified: boolean) => {
       this.rendererDelegate.removeListener('is-file-modified', isFileModified);
       if (modified) {
@@ -129,6 +148,9 @@ export class FileManager implements Manager {
       this.initialFile = file;
       return;
     }
+
+    // Notebook lyrics autosave, but only a moment after the last keystroke.
+    await this.flushLibraryFile();
 
     const isFileModified = async (modified: boolean) => {
       this.rendererDelegate.removeListener('is-file-modified', isFileModified);
@@ -164,10 +186,72 @@ export class FileManager implements Manager {
   public getCurrentLibraryId = (): string | null =>
     this.currentFile?.libraryId ?? null;
 
-  /** Creates brand new lyrics in the library and opens them. */
-  public createLibraryFile = async () => {
-    const id = await this.lyricsLibrary.create();
+  /**
+   * Creates new lyrics in the library and opens them.
+   *
+   * @param lyrics What's in them to begin with.
+   */
+  public createLibraryFile = async (lyrics = '') => {
+    const id = await this.lyricsLibrary.create(lyrics);
     await this.openLibraryFile(id);
+  };
+
+  /** @returns Whether the renderer says the open file has unsaved changes. */
+  public isFileModified = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      const onModified = (modified: boolean) => {
+        this.rendererDelegate.removeListener('is-file-modified', onModified);
+        resolve(modified);
+      };
+      this.rendererDelegate.on('is-file-modified', onModified);
+      this.rendererDelegate.send('check-file-modified');
+    });
+
+  /**
+   * @returns The text in the editor if there's something in it that isn't saved
+   * anywhere: it's in a file (or no file) rather than the notebook, and has
+   * unsaved changes. Otherwise null.
+   */
+  public getUnsavedText = async (): Promise<string | null> => {
+    if (this.currentFile?.libraryId || !(await this.isFileModified())) {
+      return null;
+    }
+    const text = await getEditorText(this.rendererDelegate);
+    return text.trim() ? text : null;
+  };
+
+  /**
+   * Makes sure that leaving the editor won't lose anything: nothing to do for
+   * notebook lyrics, which are autosaved. Otherwise, if there are unsaved
+   * changes, asks the user first.
+   *
+   * @returns Whether it's okay to replace what's in the editor.
+   */
+  public confirmDiscardUnsaved = async (): Promise<boolean> => {
+    if (this.currentFile?.libraryId || !(await this.isFileModified())) {
+      return true;
+    }
+    const { selectedButton } = await showRendererDialog(this.rendererDelegate, {
+      tag: FileManager.CONFIRM_DISCARD_TAG,
+      type: 'alert',
+      title: 'Discard unsaved changes?',
+      message:
+        "Your changes haven't been saved. Are you sure you want to leave them behind?",
+      buttons: ['Cancel', 'Discard'],
+    });
+    return selectedButton === 'Discard';
+  };
+
+  /**
+   * Saves the notebook lyrics being edited right now, rather than whenever the
+   * editor next gets around to it. For before something that would lose the last
+   * few keystrokes, like quitting. Does nothing for anything else.
+   */
+  public flushLibraryFile = async () => {
+    if (!this.currentFile?.libraryId) {
+      return;
+    }
+    await this.saveLibraryFile(await getEditorText(this.rendererDelegate));
   };
 
   /** Opens lyrics from the library, replacing whatever is in the renderer. */

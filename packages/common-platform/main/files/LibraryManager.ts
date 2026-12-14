@@ -49,6 +49,7 @@ export class LibraryManager implements Manager {
       () => (this.hasLaunched ? this.sendLibrary() : undefined),
     );
     this.fileManager.addRendererReadyListener(this.onLaunch);
+    this.fileManager.setNotebookModeProvider(this.isNotebook);
     this.rendererDelegate.on('save-prefs', this.onPreferencesSaved);
     this.rendererDelegate.on('library-list-attempt', this.showLibrary);
     this.rendererDelegate.on('library-new-attempt', this.onNew);
@@ -65,7 +66,8 @@ export class LibraryManager implements Manager {
     this.rendererDelegate.on('editor-idle', this.onSave);
   }
 
-  private isNotebook = async (): Promise<boolean> => {
+  /** @returns Whether lyrics are being kept in the notebook right now. */
+  public isNotebook = async (): Promise<boolean> => {
     if (this.storageMode === undefined) {
       this.storageMode = (
         await getPreferencesDataOrDefault(this.preferences)
@@ -118,6 +120,9 @@ export class LibraryManager implements Manager {
     if (previous === undefined || previous === data.storageMode) {
       return;
     }
+    this.storageModeListeners.forEach((listener) =>
+      listener(data.storageMode === StorageMode.Notebook),
+    );
 
     try {
       if (data.storageMode === StorageMode.Files) {
@@ -127,14 +132,44 @@ export class LibraryManager implements Manager {
             ? await getEditorText(this.rendererDelegate)
             : undefined,
         );
-      } else if ((await this.lyricsLibrary.listEntries()).length === 0) {
-        await this.fileManager.createLibraryFile();
       } else {
-        await this.showLibrary();
+        const unsaved = await this.fileManager.getUnsavedText();
+        const wasEmpty = (await this.lyricsLibrary.listEntries()).length === 0;
+        if (unsaved !== null) {
+          // Whatever's being written isn't saved anywhere yet, so it'd be lost
+          // when the editor changes over. Keep it as new lyrics in the notebook.
+          await this.fileManager.createLibraryFile(unsaved);
+          if (!wasEmpty) {
+            await this.showLibrary(unsaved);
+          }
+        } else if (wasEmpty) {
+          await this.fileManager.createLibraryFile();
+        } else {
+          await this.showLibrary();
+        }
       }
     } catch (e) {
       this.logger.error('Failed to switch storage modes', e);
     }
+  };
+
+  private storageModeListeners: ((isNotebook: boolean) => void)[] = [];
+
+  /** Calls the listener when the user switches between the notebook and files. */
+  public addStorageModeListener = (listener: (isNotebook: boolean) => void) => {
+    this.storageModeListeners.push(listener);
+  };
+
+  /**
+   * Shows the notebook's list of lyrics, saving the lyrics being edited first.
+   * For platform controls that mean "open": in the notebook, that's the list.
+   */
+  public showNotebook = async () => {
+    await this.showLibrary(
+      this.fileManager.getCurrentLibraryId()
+        ? await getEditorText(this.rendererDelegate)
+        : undefined,
+    );
   };
 
   private shownListeners: (() => void)[] = [];
@@ -144,8 +179,19 @@ export class LibraryManager implements Manager {
     this.shownListeners.push(listener);
   };
 
-  /** Sends the current list of lyrics to the renderer. */
-  public refreshLibrary = async () => this.sendLibrary();
+  /**
+   * Sends the current list of lyrics to the renderer, for when it changed
+   * without the user doing anything (e.g., a sync). The renderer shows the
+   * notebook whenever it gets the list, so this doesn't send it while the app
+   * is still launching or anything is open in the editor: it'd come over the
+   * lyrics being written. The list is sent next time the notebook is shown.
+   */
+  public refreshLibrary = async () => {
+    if (!this.hasLaunched || this.fileManager.hasCurrentFile()) {
+      return;
+    }
+    await this.sendLibrary();
+  };
 
   private sendLibrary = async () => {
     try {
@@ -176,6 +222,9 @@ export class LibraryManager implements Manager {
   };
 
   private onNew = async () => {
+    if (!(await this.fileManager.confirmDiscardUnsaved())) {
+      return;
+    }
     try {
       await this.fileManager.createLibraryFile();
     } catch (e) {
@@ -283,6 +332,9 @@ export class LibraryManager implements Manager {
   };
 
   private onOpen = async (id: string) => {
+    if (!(await this.fileManager.confirmDiscardUnsaved())) {
+      return;
+    }
     await this.fileManager.openLibraryFile(id);
   };
 

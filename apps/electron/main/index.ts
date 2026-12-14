@@ -11,6 +11,7 @@ import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
+import { LibraryManager } from '@lyricistant/common-platform/files/LibraryManager';
 import { Managers } from '@lyricistant/common-platform/Managers';
 import { DIContainer } from '@wessberg/di';
 import { app, BrowserWindow, dialog, Menu, MenuItem, shell } from 'electron';
@@ -81,7 +82,9 @@ const preferencesHandler = (): void => {
   rendererDelegate.send('open-prefs');
 };
 
-const setMenu = (recentFiles?: string[]): void => {
+const setMenu = async (recentFiles?: string[]): Promise<void> => {
+  const libraryManager = appComponent.get<LibraryManager>();
+  const isNotebook = await libraryManager.isNotebook();
   const menuTemplate = createAppMenu(
     app.name,
     platform(),
@@ -91,7 +94,12 @@ const setMenu = (recentFiles?: string[]): void => {
       },
       onNewClicked: newMenuItemHandler,
       onOpenClicked: async () => {
-        await appComponent.get<FileManager>().onOpenFile();
+        // The notebook is where lyrics are opened from, not a file picker.
+        if (isNotebook) {
+          await libraryManager.showNotebook();
+        } else {
+          await appComponent.get<FileManager>().onOpenFile();
+        }
       },
       onOpenRecentClicked: async (filePath) => {
         await appComponent
@@ -115,6 +123,7 @@ const setMenu = (recentFiles?: string[]): void => {
       onUndoClicked: undoHandler,
     },
     recentFiles,
+    { isNotebook },
   );
 
   const mainMenu: Menu = Menu.buildFromTemplate(menuTemplate);
@@ -125,11 +134,16 @@ const setMenu = (recentFiles?: string[]): void => {
 const onAppComponentCreated = () => {
   const fileManager = appComponent.get<FileManager>();
 
-  fileManager.addOnFileChangedListener(
-    (_: undefined, recentFiles: string[]) => {
-      setMenu(recentFiles);
-    },
-  );
+  let recentFiles: string[] | undefined;
+  fileManager.addOnFileChangedListener((_: undefined, recent: string[]) => {
+    recentFiles = recent;
+    void setMenu(recentFiles);
+  });
+  // "Save as..." comes and goes as the user switches between the notebook and
+  // files.
+  appComponent
+    .get<LibraryManager>()
+    .addStorageModeListener(() => void setMenu(recentFiles));
 
   if (initialFilePath) {
     appComponent
@@ -249,7 +263,7 @@ const createWindow = (): void => {
   });
 
   setupSpellcheck(mainWindow);
-  setMenu();
+  void setMenu();
 };
 
 app.on('open-file', (event, filePath) => {

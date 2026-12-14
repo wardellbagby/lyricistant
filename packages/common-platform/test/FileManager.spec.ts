@@ -190,7 +190,7 @@ describe('File Manager', () => {
   it('asks the renderer if its okay for a new file when asked by platform', async () => {
     manager.register();
 
-    manager.onNewFile();
+    await manager.onNewFile();
 
     expect(rendererDelegate.send).toHaveBeenCalledWith('check-file-modified');
   });
@@ -212,7 +212,7 @@ describe('File Manager', () => {
 
     manager.register();
 
-    manager.onNewFile();
+    await manager.onNewFile();
 
     await rendererDelegate.invoke('is-file-modified', true);
 
@@ -883,6 +883,113 @@ describe('File Manager', () => {
         null,
         'My Song',
       );
+    });
+
+    describe('unsaved changes', () => {
+      it('has none to ask about for notebook lyrics, which autosave', async () => {
+        await manager.openLibraryFile('Song.lyrics');
+        rendererDelegate.send.mockClear();
+
+        expect(await manager.confirmDiscardUnsaved()).toBe(true);
+        expect(await manager.getUnsavedText()).toBeNull();
+        expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+          'check-file-modified',
+        );
+      });
+
+      it('has none when the renderer says nothing changed', async () => {
+        const confirmed = manager.confirmDiscardUnsaved();
+        await rendererDelegate.invoke('is-file-modified', false);
+
+        expect(await confirmed).toBe(true);
+      });
+
+      it('asks before leaving unsaved changes behind', async () => {
+        rendererDelegate.invokeOnSet(
+          'dialog-interaction',
+          FileManager.CONFIRM_DISCARD_TAG,
+          { selectedButton: 'Cancel' },
+        );
+        const confirmed = manager.confirmDiscardUnsaved();
+        await rendererDelegate.invoke('is-file-modified', true);
+
+        expect(await confirmed).toBe(false);
+      });
+
+      it('goes ahead when the user says to discard', async () => {
+        rendererDelegate.invokeOnSet(
+          'dialog-interaction',
+          FileManager.CONFIRM_DISCARD_TAG,
+          { selectedButton: 'Discard' },
+        );
+        const confirmed = manager.confirmDiscardUnsaved();
+        await rendererDelegate.invoke('is-file-modified', true);
+
+        expect(await confirmed).toBe(true);
+      });
+
+      it('finds the text that is not saved anywhere', async () => {
+        const text = manager.getUnsavedText();
+        await rendererDelegate.invoke('is-file-modified', true);
+        await rendererDelegate.invoke('editor-text', 'Words');
+
+        expect(await text).toBe('Words');
+      });
+
+      it('ignores unsaved changes that are only blank', async () => {
+        const text = manager.getUnsavedText();
+        await rendererDelegate.invoke('is-file-modified', true);
+        await rendererDelegate.invoke('editor-text', '  \n');
+
+        expect(await text).toBeNull();
+      });
+    });
+
+    it('saves the open notebook lyrics right away when asked to flush', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+
+      const flushed = manager.flushLibraryFile();
+      await rendererDelegate.invoke('editor-text', 'Typed just now');
+      await flushed;
+
+      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Typed just now' }),
+      );
+    });
+
+    it('does not ask the renderer for anything to flush when nothing is open', async () => {
+      await manager.flushLibraryFile();
+
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'request-editor-text',
+      );
+    });
+
+    it('makes new notebook lyrics from "New" in the notebook, after saving the open ones', async () => {
+      manager.setNotebookModeProvider(async () => true);
+      lyricsLibrary.create.mockResolvedValue('Next.lyrics');
+      await manager.openLibraryFile('Song.lyrics');
+
+      const created = manager.onNewFile();
+      // Let it get as far as asking the renderer for the text.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await rendererDelegate.invoke('editor-text', 'Last words');
+      await created;
+
+      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Last words' }),
+      );
+      expect(manager.getCurrentLibraryId()).toBe('Next.lyrics');
+    });
+
+    it('can start new lyrics with some text in them', async () => {
+      lyricsLibrary.create.mockResolvedValue('Next.lyrics');
+
+      await manager.createLibraryFile('Already written');
+
+      expect(lyricsLibrary.create).toHaveBeenCalledWith('Already written');
     });
 
     it('skips saving text that has not changed', async () => {
