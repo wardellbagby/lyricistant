@@ -14,8 +14,10 @@ import { CloudSync } from '@mobile-app/platform/CloudKitLyricsRemote';
  * Auto Backup on Android) and restores on new installs. Never switch this to
  * a cache or "no backup" directory.
  *
- * Android's backup rules (res/xml/backup_rules.xml and
- * data_extraction_rules.xml) explicitly include {@link LYRICS_FOLDER}.
+ * Android's Auto Backup includes everything in `files/` by default, so
+ * {@link LYRICS_FOLDER} needs no backup rules. Adding some would be a mistake: a
+ * rules file that only includes the lyrics would leave out everything else the
+ * app keeps (preferences, recent files, and so on).
  */
 const DIRECTORY = Directory.Data;
 export const LYRICS_FOLDER = 'lyrics';
