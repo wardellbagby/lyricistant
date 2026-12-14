@@ -19,5 +19,5 @@ test.describe('Web', () => {
     await expect(downloadText).toHaveCount(0);
   });
 
-  addCommonUiTests(test);
+  addCommonUiTests(test, { supportsNotebook: false });
 });
