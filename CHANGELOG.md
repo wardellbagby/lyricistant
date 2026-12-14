@@ -1,3 +1,28 @@
+## [3.5.1](https://github.com/wardellbagby/lyricistant/compare/v3.5.0...v3.5.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ios:** hide the scrollbars macOS adds to the app's scrolling areas ([e613a47](https://github.com/wardellbagby/lyricistant/commit/e613a471bb40f8fbbb345479caefe949ad8ee92f))
+* **ios:** remove the bar along the top of the window on a Mac ([8ff3cd2](https://github.com/wardellbagby/lyricistant/commit/8ff3cd22cee82d3b2eaf4ce7de4e21c40ab1ccd9))
+* **ios:** zoom through the viewport instead of pageZoom when running on a Mac ([e1f2535](https://github.com/wardellbagby/lyricistant/commit/e1f2535a0001e30c1b4489c54f925ecfb40c4568))
+* **renderer:** keep notebook cards full height in the column layout ([32e350f](https://github.com/wardellbagby/lyricistant/commit/32e350f3f82b38d8ccf704cc72004a81da772cc7))
+
+
+### Features
+
+* add a setting to delete every lyric in the notebook ([abf7a72](https://github.com/wardellbagby/lyricistant/commit/abf7a727927cc8c685b3553a8cae47152b157842))
+* keep the modified time of lyrics imported into the notebook ([0f65085](https://github.com/wardellbagby/lyricistant/commit/0f650853c6781043246b3f57d7f53cdc1dd6398c))
+* **renderer:** scroll the notebook under its search bar ([d69f452](https://github.com/wardellbagby/lyricistant/commit/d69f452937d3ff7e7fa6a3cb7321c3a68f41ffba))
+* search the full text of lyrics in the notebook ([b42c266](https://github.com/wardellbagby/lyricistant/commit/b42c266470a540f9bb0255b4db8185d8d916331c))
+
+
+### Performance Improvements
+
+* summarize long arrays when logging messages ([7e2e27d](https://github.com/wardellbagby/lyricistant/commit/7e2e27d9033373994747433ebf47a584a1a1dc4f))
+
+
+
 # [3.5.0](https://github.com/wardellbagby/lyricistant/compare/v3.4.7...v3.5.0) (2026-12-14)
 
 
