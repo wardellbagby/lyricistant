@@ -83,7 +83,7 @@
     "eslint-plugin-react": "^7.37.5",
     "expect": "^30.5.2",
     "file-loader": "^6.2.0",
-    "glob": "^11.0.3",
+    "glob": "^15.0.3",
     "gulp": "^5.0.1",
     "http-server": "^14.1.1",
     "husky": "^9.1.7",
@@ -116,7 +116,6 @@
     "url-loader": "^4.1.1",
     "webpack": "^5.113.0",
     "webpack-dev-server": "^6.2.1",
-    "webpack-env": "^0.8.0",
     "webpack-merge": "^6.0.1"
   },
   "dependencies": {

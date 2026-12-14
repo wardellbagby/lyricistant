@@ -65,7 +65,6 @@ const options: Options = {
     'eslint-plugin-jest',
     'eslint-plugin-react',
     'typescript-eslint',
-    'webpack-env',
     '@eslint/js',
   ],
 };
