@@ -9,6 +9,7 @@ import {
   Clear,
   Delete,
   Edit,
+  FileDownload,
   FileUpload,
   MoreVert,
   Search,
@@ -51,6 +52,8 @@ export interface LibraryListProps {
   onPreferencesClicked: () => void;
   /** Called when the user wants to import lyrics from files. Omit to hide it. */
   onImportClicked?: () => void;
+  /** Called when the user wants to export every lyric to a zip. Omit to hide it. */
+  onExportClicked?: () => void;
 }
 
 /**
@@ -202,6 +205,21 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
                 <FileUpload fontSize={'small'} />
               </ListItemIcon>
               <ListItemText>Import lyrics</ListItemText>
+            </MenuItem>
+          )}
+          {props.onExportClicked && (
+            <MenuItem
+              // There has to be something to export.
+              disabled={props.entries.length === 0}
+              onClick={() => {
+                setOverflowAnchor(null);
+                props.onExportClicked();
+              }}
+            >
+              <ListItemIcon>
+                <FileDownload fontSize={'small'} />
+              </ListItemIcon>
+              <ListItemText>Export all lyrics</ListItemText>
             </MenuItem>
           )}
           <MenuItem

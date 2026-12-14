@@ -68,6 +68,16 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
       enqueueSnackbar(`Imported ${lyrics(imported)}.`, { variant: 'success' });
     }
   });
+  useChannel('library-export-ended', (exported) => {
+    if (exported == null) {
+      enqueueSnackbar("Couldn't export your lyrics.", { variant: 'error' });
+    } else {
+      enqueueSnackbar(
+        `Exported ${exported} ${exported === 1 ? 'lyric' : 'lyrics'}.`,
+        { variant: 'success' },
+      );
+    }
+  });
   useChannel('file-opened', (error) => {
     if (!error) {
       setShowing(false);
@@ -111,6 +121,12 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
               platformDelegate.send('library-delete-attempt', id)
             }
             onPreferencesClicked={() => navigate('/preferences')}
+            onExportClicked={
+              // Saving needs file support, just like opening does.
+              uiConfig?.showOpen
+                ? () => platformDelegate.send('library-export-attempt')
+                : undefined
+            }
             onImportClicked={
               uiConfig?.showImport
                 ? () => platformDelegate.send('library-import-attempt')

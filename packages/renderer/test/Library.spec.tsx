@@ -75,6 +75,66 @@ describe('Library screen', () => {
     expect(within(items[1]).getByText('First')).toBeTruthy();
   });
 
+  describe('exporting', () => {
+    const showOpen = (value: boolean) =>
+      platformDelegate.invoke('ui-config', {
+        showOpen: value,
+        showNotebook: true,
+        showImport: false,
+        showDownload: false,
+        showBrowserWarning: false,
+        promptOnUrlChange: false,
+      } as UiConfig);
+
+    it('asks the platform to export everything', async () => {
+      await showOpen(true);
+
+      await userEvent.click(screen.getByLabelText('More options'));
+      await userEvent.click(
+        screen.getByRole('menuitem', { name: 'Export all lyrics' }),
+      );
+
+      expect(sent()).toHaveBeenCalledWith('library-export-attempt');
+    });
+
+    it('cannot export when there is nothing to export', async () => {
+      await showOpen(true);
+      await platformDelegate.invoke('library-listed', []);
+
+      await userEvent.click(screen.getByLabelText('More options'));
+
+      expect(
+        screen
+          .getByRole('menuitem', { name: 'Export all lyrics' })
+          .getAttribute('aria-disabled'),
+      ).toBe('true');
+    });
+
+    it('does not offer to export without file support', async () => {
+      await showOpen(false);
+
+      await userEvent.click(screen.getByLabelText('More options'));
+
+      expect(
+        screen.queryByRole('menuitem', { name: 'Export all lyrics' }),
+      ).toBeNull();
+    });
+
+    it('says how many lyrics were exported', async () => {
+      await platformDelegate.invoke('library-export-ended', 1);
+
+      expect(await screen.findByText('Exported 1 lyric.')).toBeTruthy();
+    });
+
+    it('says when exporting failed', async () => {
+      await platformDelegate.invoke('library-export-ended', null);
+
+      expect(
+        await screen.findByText("Couldn't export your lyrics."),
+      ).toBeTruthy();
+    });
+  });
+
   describe('importing', () => {
     const uiConfig = (showImport: boolean) =>
       ({
