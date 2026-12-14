@@ -192,6 +192,8 @@ interface VirtualLibraryListProps {
   isSingleColumn: boolean;
   /** Scrolls back to the top whenever this changes, e.g., a new search. */
   scrollResetKey: string;
+  /** Extra room after the last cards, in px, e.g., for something laid over them. */
+  paddingBottom?: number;
   /** Must be stable, or every card re-renders. */
   onOpen: (id: string) => void;
   /** Must be stable, or every card re-renders. */
@@ -207,6 +209,7 @@ export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
   rows,
   isSingleColumn,
   scrollResetKey,
+  paddingBottom = 0,
   onOpen,
   onMenu,
 }) => {
@@ -226,6 +229,7 @@ export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
     getScrollElement: () => scrollElement.current,
     estimateSize: () => ESTIMATED_ROW_HEIGHT_PX,
     gap: GAP_PX,
+    paddingEnd: paddingBottom,
     overscan: 4,
     // Setting the same width again doesn't re-render, so scrolling doesn't.
     onChange: (instance) => setWidth(instance.scrollRect?.width ?? 0),

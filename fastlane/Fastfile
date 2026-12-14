@@ -17,7 +17,7 @@ platform :ios do
     )
     build_app(
         workspace: "apps/mobile/ios/App/App.xcworkspace",
-        scheme: "App",
+        scheme: "Lyricistant",
         output_directory: "apps/mobile/dist/ios",
         output_name: "lyricistant.ipa"
     )

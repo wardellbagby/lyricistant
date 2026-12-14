@@ -42,6 +42,10 @@ export const LibrarySearchField = memo(
         placeholder={'Search'}
         value={value}
         onChange={(event) => setValue(event.target.value)}
+        // Opaque, so the cards scrolling under it don't show through.
+        sx={{
+          '& .MuiInputBase-root': { backgroundColor: 'background.default' },
+        }}
         slotProps={{
           htmlInput: { 'aria-label': 'Search lyrics' },
           input: {
