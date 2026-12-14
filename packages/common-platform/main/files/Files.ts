@@ -20,6 +20,14 @@ export interface FileData {
   extensions?: SerializedExtensions;
 }
 
+/** What {@link Files.openFiles} found. */
+export interface FileOpenResultData {
+  /** The files that were chosen and could be read. */
+  files: PlatformFile[];
+  /** How many of the files that were chosen couldn't be read. */
+  unreadable: number;
+}
+
 /** The mime type for the Lyrics file format. */
 export const LYRICS_MIME_TYPE = 'application/zip';
 /** The file extension for the Lyrics file format. */
@@ -76,9 +84,10 @@ export interface Files {
    * to import into the notebook. Platforms that can't do this leave it out, and
    * must report that in their UI config.
    *
-   * @returns The chosen files, or an empty list if the user cancelled.
+   * @returns The chosen files, or none if the user cancelled. A file that
+   *   can't be read is left out and counted, so that it doesn't stop the rest.
    */
-  openFiles?: () => Promise<PlatformFile[]>;
+  openFiles?: () => Promise<FileOpenResultData>;
   /**
    * Optional functionality that platforms are not required to implement that
    * allows reading a file directly without opening a file picker based on a

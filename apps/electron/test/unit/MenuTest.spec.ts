@@ -132,6 +132,28 @@ describe('Create Electron App Menu', () => {
     });
   });
 
+  describe('in the notebook', () => {
+    const fileMenuLabels = (isNotebook: boolean) =>
+      (
+        createAppMenu('MyApp', 'linux', handlers, undefined, { isNotebook })[0]
+          .submenu as MenuItemConstructorOptions[]
+      ).map(({ label }) => label);
+
+    it('offers "Save as..." when lyrics are kept in files', () => {
+      expect(fileMenuLabels(false)).toContain('Save as...');
+    });
+
+    it('has no "Save as...", since notebook lyrics save themselves', () => {
+      expect(fileMenuLabels(true)).not.toContain('Save as...');
+    });
+
+    it('keeps the rest of the file menu', () => {
+      expect(fileMenuLabels(true)).toEqual(
+        expect.arrayContaining(['New', 'Open...', 'Open recent', 'Save']),
+      );
+    });
+  });
+
   it("doesn't show recent files when there aren't any", () => {
     const fileMenu = createAppMenu('MyApp', 'linux', handlers)[0];
     const recents = (fileMenu.submenu as MenuItemConstructorOptions[]).find(

@@ -26,6 +26,32 @@ for (const { label, size } of windowSizes) {
       await expect(page).toHaveTitle('Untitled');
     });
 
+    test('has no Save as, and opens the notebook from Open, in the File menu', async ({
+      electronApp,
+      page,
+    }) => {
+      const fileMenuLabels = () =>
+        electronApp.evaluate(({ Menu }) =>
+          Menu.getApplicationMenu()
+            .items.find((item) => item.label === 'File')
+            .submenu.items.map((item) => item.label),
+        );
+      // The menu is built just after the app starts.
+      await expect.poll(fileMenuLabels).toContain('Open...');
+      expect(await fileMenuLabels()).not.toContain('Save as...');
+
+      await electronApp.evaluate(({ Menu }) =>
+        Menu.getApplicationMenu()
+          .items.find((item) => item.label === 'File')
+          .submenu.items.find((item) => item.label === 'Open...')
+          .click(),
+      );
+
+      await expect(
+        page.getByRole('button', { name: 'New lyrics' }),
+      ).toBeVisible();
+    });
+
     test('imports lyrics from several files', async ({ electronApp, page }) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyricistant-import-'));
       const files = [
@@ -50,8 +76,12 @@ for (const { label, size } of windowSizes) {
         const entries = page.getByRole('listitem');
         await expect(entries).toHaveCount(2);
         // Imported lyrics are named after the files they came from.
-        await expect(entries.filter({ hasText: 'first' })).toHaveCount(1);
-        await expect(entries.filter({ hasText: 'second' })).toHaveCount(1);
+        await expect(entries.getByText('first', { exact: true })).toHaveCount(
+          1,
+        );
+        await expect(entries.getByText('second', { exact: true })).toHaveCount(
+          1,
+        );
         await expect(
           entries.filter({ hasText: 'Imported first line' }),
         ).toHaveCount(1);

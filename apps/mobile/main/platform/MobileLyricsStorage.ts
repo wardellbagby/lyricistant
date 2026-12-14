@@ -1,9 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { LYRICS_EXTENSION } from '@lyricistant/common-platform/files/Files';
 import {
   LyricsStorage,
   StoredLyrics,
 } from '@lyricistant/common-platform/files/LyricsStorage';
+import { CloudSync } from '@mobile-app/platform/CloudKitLyricsRemote';
 
 /**
  * Where lyrics live. `Directory.Data` is deliberately used: it maps to the
@@ -12,8 +14,10 @@ import {
  * Auto Backup on Android) and restores on new installs. Never switch this to
  * a cache or "no backup" directory.
  *
- * Android's backup rules (res/xml/backup_rules.xml and
- * data_extraction_rules.xml) explicitly include {@link LYRICS_FOLDER}.
+ * Android's Auto Backup includes everything in `files/` by default, so
+ * {@link LYRICS_FOLDER} needs no backup rules. Adding some would be a mistake: a
+ * rules file that only includes the lyrics would leave out everything else the
+ * app keeps (preferences, recent files, and so on).
  */
 const DIRECTORY = Directory.Data;
 export const LYRICS_FOLDER = 'lyrics';
@@ -42,7 +46,11 @@ export class MobileLyricsStorage implements LyricsStorage {
     return base64ToBuffer(data as string);
   };
 
-  public write = async (id: string, data: ArrayBuffer): Promise<void> => {
+  public write = async (
+    id: string,
+    data: ArrayBuffer,
+    lastModified?: number,
+  ): Promise<void> => {
     await this.ensureFolder();
     // Capacitor's native writes are not atomic, so write a temp file and swap.
     const target = this.pathOf(id);
@@ -59,6 +67,12 @@ export class MobileLyricsStorage implements LyricsStorage {
       directory: DIRECTORY,
       toDirectory: DIRECTORY,
     });
+    if (lastModified !== undefined && Capacitor.getPlatform() === 'ios') {
+      // Capacitor can't set modified times, and only iOS syncs lyrics in.
+      await CloudSync.setModified({ id, lastModified }).catch(
+        (): void => undefined,
+      );
+    }
   };
 
   public delete = async (id: string): Promise<void> => {

@@ -6,6 +6,7 @@ import { Logger } from '@lyricistant/common/Logger';
 import {
   Files,
   LYRICS_MIME_TYPE,
+  FileOpenResultData,
   SUPPORTED_EXTENSIONS,
   SUPPORTED_MIME_TYPES,
 } from '@lyricistant/common-platform/files/Files';
@@ -80,7 +81,7 @@ export class DOMFiles implements Files {
     }
   };
 
-  public openFiles = async (): Promise<PlatformFile[]> => {
+  public openFiles = async (): Promise<FileOpenResultData> => {
     const { result } = await runIgnoringAbortErrors(this.logger, () =>
       this.fs.openFile({
         mimeTypes: SUPPORTED_MIME_TYPES,
@@ -89,13 +90,19 @@ export class DOMFiles implements Files {
       }),
     );
 
-    return Promise.all(
+    const read = await Promise.allSettled(
       (result ?? []).map(async (file): Promise<PlatformFile> => ({
         metadata: { path: file.name, name: file.name },
         data: await file.arrayBuffer(),
         type: file.type,
       })),
     );
+    return {
+      files: read.flatMap((it) =>
+        it.status === 'fulfilled' ? [it.value] : [],
+      ),
+      unreadable: read.filter((it) => it.status === 'rejected').length,
+    };
   };
 
   public saveFile = async (

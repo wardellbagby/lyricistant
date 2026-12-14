@@ -96,15 +96,20 @@ class FilesPlugin : Plugin() {
       listOfNotNull(data?.data)
     }
 
-    // A file that can't be read is left out, so that the rest still import.
+    // A file that can't be read is left out, so that the rest still import. The
+    // contents are read right away, so there's no need to hold on to access to
+    // them afterward (Android limits how many of those an app can have).
     val files = JSArray()
+    var unreadable = 0
     uris.forEach { uri ->
       runCatching {
-        uri.persist()
         files.put(PlatformFile(uri.toString(), uri.displayName, uri.read()))
-      }
+      }.onFailure { unreadable++ }
     }
-    call.resolve(JSObject().apply { put("files", files) })
+    call.resolve(JSObject().apply {
+      put("files", files)
+      put("unreadable", unreadable)
+    })
   }
 
   @ActivityCallback

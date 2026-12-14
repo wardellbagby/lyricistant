@@ -35,6 +35,7 @@ describe('Library Manager', () => {
   let preferences: MockProxy<Preferences>;
   let files: MockProxy<Files>;
   let textHandler: MockProxy<FileHandler>;
+  let libraryManager: LibraryManager;
   let onLaunch: () => Promise<void> | void;
   let uiConfig: UiConfig;
   const entries = [
@@ -51,6 +52,8 @@ describe('Library Manager', () => {
     jest.resetAllMocks();
     rendererDelegate = new MockRendererDelegate();
     fileManager = mock();
+    fileManager.confirmDiscardUnsaved.mockResolvedValue(true);
+    fileManager.getUnsavedText.mockResolvedValue(null);
     library = mock();
     preferences = mock();
     uiConfig = {
@@ -71,7 +74,7 @@ describe('Library Manager', () => {
     fileManager.addRendererReadyListener.mockImplementation((listener) => {
       onLaunch = listener;
     });
-    new LibraryManager(
+    libraryManager = new LibraryManager(
       rendererDelegate,
       fileManager,
       library,
@@ -80,7 +83,8 @@ describe('Library Manager', () => {
       [textHandler],
       () => uiConfig,
       mock(),
-    ).register();
+    );
+    libraryManager.register();
   });
 
   it('holds the library until the app has launched', async () => {
@@ -146,6 +150,138 @@ describe('Library Manager', () => {
     await onLaunch();
 
     expect(fileManager.createLibraryFile).not.toHaveBeenCalled();
+  });
+
+  it('keeps unsaved text as new lyrics when switched to the notebook', async () => {
+    preferences.getPreferences.mockResolvedValue({
+      storageMode: StorageMode.Files,
+    });
+    library.listEntries.mockResolvedValue([]);
+    await onLaunch();
+    fileManager.getUnsavedText.mockResolvedValue('Written in files mode');
+
+    await rendererDelegate.invoke('save-prefs', {
+      ...fullPreferences,
+      storageMode: StorageMode.Notebook,
+    });
+
+    expect(fileManager.createLibraryFile).toHaveBeenCalledWith(
+      'Written in files mode',
+    );
+  });
+
+  it('shows the list too when unsaved text joins a notebook that has lyrics', async () => {
+    preferences.getPreferences.mockResolvedValue({
+      storageMode: StorageMode.Files,
+    });
+    await onLaunch();
+    fileManager.getUnsavedText.mockResolvedValue('Written in files mode');
+
+    await rendererDelegate.invoke('save-prefs', {
+      ...fullPreferences,
+      storageMode: StorageMode.Notebook,
+    });
+
+    expect(fileManager.createLibraryFile).toHaveBeenCalledWith(
+      'Written in files mode',
+    );
+    expect(fileManager.closeLibraryFile).toHaveBeenCalledWith(
+      'Written in files mode',
+    );
+  });
+
+  it('does not open new or existing lyrics over unsaved changes the user keeps', async () => {
+    fileManager.confirmDiscardUnsaved.mockResolvedValue(false);
+
+    await rendererDelegate.invoke('library-new-attempt');
+    await rendererDelegate.invoke('library-open-attempt', 'a.lyrics');
+
+    expect(fileManager.createLibraryFile).not.toHaveBeenCalled();
+    expect(fileManager.openLibraryFile).not.toHaveBeenCalled();
+  });
+
+  it('does not bring the notebook over lyrics being written when it refreshes', async () => {
+    await onLaunch();
+    rendererDelegate.send.mockClear();
+    fileManager.hasCurrentFile.mockReturnValue(true);
+
+    await libraryManager.refreshLibrary();
+
+    expect(rendererDelegate.send).not.toHaveBeenCalled();
+  });
+
+  it('does not refresh before the app has launched', async () => {
+    await libraryManager.refreshLibrary();
+
+    expect(rendererDelegate.send).not.toHaveBeenCalled();
+  });
+
+  it('tells listeners when the user switches between the notebook and files', async () => {
+    const listener = jest.fn();
+    libraryManager.addStorageModeListener(listener);
+    await onLaunch();
+
+    await rendererDelegate.invoke('save-prefs', {
+      ...fullPreferences,
+      storageMode: StorageMode.Files,
+    });
+    await rendererDelegate.invoke('save-prefs', {
+      ...fullPreferences,
+      storageMode: StorageMode.Notebook,
+    });
+
+    expect(listener).toHaveBeenNthCalledWith(1, false);
+    expect(listener).toHaveBeenNthCalledWith(2, true);
+  });
+
+  it('does not tell listeners when the mode did not change', async () => {
+    const listener = jest.fn();
+    libraryManager.addStorageModeListener(listener);
+    await onLaunch();
+
+    await rendererDelegate.invoke('save-prefs', {
+      ...fullPreferences,
+      storageMode: StorageMode.Notebook,
+    });
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('says whether lyrics are kept in the notebook', async () => {
+    expect(await libraryManager.isNotebook()).toBe(true);
+
+    uiConfig.showNotebook = false;
+    expect(await libraryManager.isNotebook()).toBe(false);
+  });
+
+  describe('showing the notebook for "open"', () => {
+    it('saves the lyrics being edited first, then shows the list', async () => {
+      fileManager.getCurrentLibraryId.mockReturnValue('a.lyrics');
+
+      const shown = libraryManager.showNotebook();
+      await rendererDelegate.invoke('editor-text', 'Just typed');
+      await shown;
+
+      expect(fileManager.closeLibraryFile).toHaveBeenCalledWith('Just typed');
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-listed',
+        entries,
+      );
+    });
+
+    it('does not need the editor when no notebook lyrics are open', async () => {
+      fileManager.getCurrentLibraryId.mockReturnValue(null);
+
+      await libraryManager.showNotebook();
+
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'request-editor-text',
+      );
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-listed',
+        entries,
+      );
+    });
   });
 
   it('leaves the notebook when switched to files mode', async () => {
@@ -266,7 +402,10 @@ describe('Library Manager', () => {
     });
 
     it('adds every picked file to the library and reports it', async () => {
-      files.openFiles.mockResolvedValue([file('a.txt'), file('b.txt')]);
+      files.openFiles.mockResolvedValue({
+        files: [file('a.txt'), file('b.txt')],
+        unreadable: 0,
+      });
 
       await rendererDelegate.invoke('library-import-attempt');
 
@@ -284,11 +423,10 @@ describe('Library Manager', () => {
     });
 
     it('skips files it cannot handle or read, and keeps going', async () => {
-      files.openFiles.mockResolvedValue([
-        file('a.png'),
-        file('bad.txt'),
-        file('ok.txt'),
-      ]);
+      files.openFiles.mockResolvedValue({
+        files: [file('a.png'), file('bad.txt'), file('ok.txt')],
+        unreadable: 0,
+      });
       textHandler.load.mockRejectedValueOnce(new Error('corrupt'));
 
       await rendererDelegate.invoke('library-import-attempt');
@@ -301,8 +439,55 @@ describe('Library Manager', () => {
       );
     });
 
+    it('counts files that could not be read, and imports the rest', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [file('ok.txt')],
+        unreadable: 2,
+      });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledTimes(1);
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-import-ended',
+        1,
+        2,
+      );
+    });
+
+    it('reports it when every file was unreadable', async () => {
+      files.openFiles.mockResolvedValue({ files: [], unreadable: 3 });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-import-ended',
+        0,
+        3,
+      );
+    });
+
+    it('names lyrics after the file, not the folders it was in', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [
+          file('/Users/me/Desktop/My Song.txt'),
+          file('C:\\Songs\\Other.txt'),
+        ],
+        unreadable: 0,
+      });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledWith('My Song.txt', {
+        lyrics: 'words',
+      });
+      expect(library.import).toHaveBeenCalledWith('Other.txt', {
+        lyrics: 'words',
+      });
+    });
+
     it('does nothing when the user cancels', async () => {
-      files.openFiles.mockResolvedValue([]);
+      files.openFiles.mockResolvedValue({ files: [], unreadable: 0 });
 
       await rendererDelegate.invoke('library-import-attempt');
 
@@ -315,7 +500,10 @@ describe('Library Manager', () => {
     });
 
     it('closes its progress dialog when done', async () => {
-      files.openFiles.mockResolvedValue([file('a.txt')]);
+      files.openFiles.mockResolvedValue({
+        files: [file('a.txt')],
+        unreadable: 0,
+      });
 
       await rendererDelegate.invoke('library-import-attempt');
 

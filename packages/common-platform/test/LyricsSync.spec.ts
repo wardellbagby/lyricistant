@@ -21,8 +21,12 @@ class FakeStorage implements LyricsStorage {
       lastModified: modified,
     }));
   public read = async (id: string) => this.files.get(id)!.data;
-  public write = async (id: string, data: ArrayBuffer) => {
-    this.files.set(id, { data, modified: ++this.clock });
+  public write = async (
+    id: string,
+    data: ArrayBuffer,
+    lastModified?: number,
+  ) => {
+    this.files.set(id, { data, modified: lastModified ?? ++this.clock });
   };
   public delete = async (id: string) => {
     this.files.delete(id);
@@ -35,6 +39,8 @@ class FakeRemote implements LyricsRemote {
   public files = new Map<string, { data: ArrayBuffer; modified: number }>();
   public pending: RemoteChanges = { changed: [], deleted: [], token: 't1' };
   public fetchedWith: (string | null)[] = [];
+  /** Ids that the remote will refuse to save or delete. */
+  public refuses = new Set<string>();
 
   public isAvailable = async () => this.available;
   public fetchChanges = async (token: string | null) => {
@@ -44,12 +50,18 @@ class FakeRemote implements LyricsRemote {
   public push = async (
     lyrics: { id: string; data: ArrayBuffer; lastModified: number }[],
   ) => {
-    lyrics.forEach(({ id, data, lastModified }) =>
-      this.files.set(id, { data, modified: lastModified }),
-    );
+    lyrics
+      .filter(({ id }) => !this.refuses.has(id))
+      .forEach(({ id, data, lastModified }) =>
+        this.files.set(id, { data, modified: lastModified }),
+      );
+    return lyrics.map(({ id }) => id).filter((id) => this.refuses.has(id));
   };
   public remove = async (ids: string[]) => {
-    ids.forEach((id) => this.files.delete(id));
+    ids
+      .filter((id) => !this.refuses.has(id))
+      .forEach((id) => this.files.delete(id));
+    return ids.filter((id) => this.refuses.has(id));
   };
 }
 
@@ -58,17 +70,24 @@ describe('Lyrics sync', () => {
   let remote: FakeRemote;
   let state: SyncState;
   let sync: LyricsSync;
+  let locked: Set<string>;
 
   beforeEach(() => {
     storage = new FakeStorage();
     remote = new FakeRemote();
     state = { token: null, synced: {} };
-    sync = new LyricsSync(storage, remote, {
-      load: async () => JSON.parse(JSON.stringify(state)),
-      save: async (newState) => {
-        state = JSON.parse(JSON.stringify(newState));
+    locked = new Set();
+    sync = new LyricsSync(
+      storage,
+      remote,
+      {
+        load: async () => JSON.parse(JSON.stringify(state)),
+        save: async (newState) => {
+          state = JSON.parse(JSON.stringify(newState));
+        },
       },
-    });
+      (id) => locked.has(id),
+    );
   });
 
   it('does nothing when the remote is unavailable', async () => {
@@ -212,5 +231,113 @@ describe('Lyrics sync', () => {
     await Promise.all([sync.sync(), sync.sync()]);
 
     expect(order).toEqual(['start', 'end', 'start', 'end']);
+  });
+
+  describe('when something goes wrong or changes underneath it', () => {
+    it('keeps the modified time that pulled lyrics really had', async () => {
+      remote.pending = {
+        changed: [{ id: 'a.lyrics', data: bytes('a'), lastModified: 42 }],
+        deleted: [],
+        token: 't1',
+      };
+
+      await sync.sync();
+
+      expect(storage.files.get('a.lyrics')!.modified).toBe(42);
+      expect(state.synced['a.lyrics']).toBe(42);
+    });
+
+    it('does not rewrite what the remote hands back from this device', async () => {
+      await storage.write('a.lyrics', bytes('a'));
+      await sync.sync();
+      const modified = storage.files.get('a.lyrics')!.modified;
+      // Next time, the remote reports the upload as a change.
+      remote.pending = {
+        changed: [{ id: 'a.lyrics', data: bytes('a'), lastModified: modified }],
+        deleted: [],
+        token: 't2',
+      };
+
+      const changed = await sync.sync();
+
+      expect(changed).toBe(false);
+      expect(storage.files.get('a.lyrics')!.modified).toBe(modified);
+    });
+
+    it('retries lyrics that the remote would not save', async () => {
+      await storage.write('a.lyrics', bytes('a'));
+      await storage.write('b.lyrics', bytes('b'));
+      remote.refuses.add('b.lyrics');
+
+      await sync.sync();
+
+      expect([...remote.files.keys()]).toEqual(['a.lyrics']);
+      expect(state.synced['b.lyrics']).toBeUndefined();
+
+      remote.refuses.clear();
+      await sync.sync();
+      expect(remote.files.has('b.lyrics')).toBe(true);
+    });
+
+    it('retries deleting what the remote would not delete', async () => {
+      await storage.write('a.lyrics', bytes('a'));
+      await sync.sync();
+      await storage.delete('a.lyrics');
+      remote.refuses.add('a.lyrics');
+
+      await sync.sync();
+      expect(remote.files.has('a.lyrics')).toBe(true);
+
+      remote.refuses.clear();
+      await sync.sync();
+      expect(remote.files.has('a.lyrics')).toBe(false);
+    });
+
+    it('uploads everything again when the remote started over', async () => {
+      await storage.write('a.lyrics', bytes('a'));
+      await sync.sync();
+      remote.files.clear();
+      remote.pending = { changed: [], deleted: [], token: 't2', reset: true };
+
+      await sync.sync();
+
+      expect(remote.files.has('a.lyrics')).toBe(true);
+    });
+
+    it('leaves lyrics that are open alone, and picks the change up later', async () => {
+      await storage.write('a.lyrics', bytes('mine'));
+      await sync.sync();
+      remote.pending = {
+        changed: [
+          {
+            id: 'a.lyrics',
+            data: bytes('from another device'),
+            lastModified: 9999,
+          },
+        ],
+        deleted: [],
+        token: 't2',
+      };
+      locked.add('a.lyrics');
+
+      expect(await sync.sync()).toBe(false);
+      expect(storage.text('a.lyrics')).toBe('mine');
+      // The token wasn't saved, so the change is fetched again.
+      expect(state.token).toBe('t1');
+
+      locked.clear();
+      expect(await sync.sync()).toBe(true);
+      expect(storage.text('a.lyrics')).toBe('from another device');
+    });
+
+    it('does not upload lyrics that are open', async () => {
+      await storage.write('a.lyrics', bytes('half written'));
+      locked.add('a.lyrics');
+
+      await sync.sync();
+
+      expect(remote.files.size).toBe(0);
+      expect(state.synced['a.lyrics']).toBeUndefined();
+    });
   });
 });

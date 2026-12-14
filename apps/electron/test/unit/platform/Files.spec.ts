@@ -70,7 +70,11 @@ describe('Files', () => {
 
     const actual = await files.openFiles();
 
-    expect(actual.map((it) => it.metadata.path)).toEqual(['a.txt', 'b.lyrics']);
+    expect(actual.files.map((it) => it.metadata.path)).toEqual([
+      'a.txt',
+      'b.lyrics',
+    ]);
+    expect(actual.unreadable).toBe(0);
     expect<unknown>(dialogs.showOpenDialog).toHaveBeenCalledWith(
       window,
       expect.objectContaining({
@@ -79,13 +83,49 @@ describe('Files', () => {
     );
   });
 
+  it('names imported files after the file, not its whole path', async () => {
+    dialogs.showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: ['/Users/me/Desktop/My Song.txt'],
+    });
+    fs.readFile.mockResolvedValue(Buffer.from(encode('Here are lyrics!')));
+
+    const { files: opened } = await files.openFiles();
+
+    expect(opened[0].metadata).toEqual({
+      path: '/Users/me/Desktop/My Song.txt',
+      name: 'My Song.txt',
+    });
+  });
+
+  it('skips a file that cannot be read, and carries on with the rest', async () => {
+    dialogs.showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: ['good.txt', 'locked.txt', 'also-good.txt'],
+    });
+    fs.readFile.mockImplementation(async (path: string) => {
+      if (path === 'locked.txt') {
+        throw new Error('EACCES');
+      }
+      return Buffer.from(encode('Here are lyrics!'));
+    });
+
+    const actual = await files.openFiles();
+
+    expect(actual.files.map((it) => it.metadata.name)).toEqual([
+      'good.txt',
+      'also-good.txt',
+    ]);
+    expect(actual.unreadable).toBe(1);
+  });
+
   it('imports nothing when the file dialog is cancelled', async () => {
     dialogs.showOpenDialog.mockResolvedValue({
       canceled: true,
       filePaths: [],
     });
 
-    expect(await files.openFiles()).toEqual([]);
+    expect(await files.openFiles()).toEqual({ files: [], unreadable: 0 });
   });
 
   it('loads a droppable file', async () => {

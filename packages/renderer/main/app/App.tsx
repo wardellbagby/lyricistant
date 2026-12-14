@@ -140,11 +140,14 @@ export function App() {
 
   useWarmWorkers();
 
-  useFileEvents(isModified, onPartialEditorTextDataUpdate, () =>
+  // Lyrics in the notebook save on their own, so there's never anything to ask
+  // about, however recently they were edited.
+  const hasUnsavedChanges = isModified && libraryFile == null;
+  useFileEvents(hasUnsavedChanges, onPartialEditorTextDataUpdate, () =>
     setSelectedText({ from: 0, to: 0, text: '' }),
   );
   useBeforeUnload(() => {
-    if (uiConfig?.promptOnUrlChange && isModified) {
+    if (uiConfig?.promptOnUrlChange && hasUnsavedChanges) {
       return "Are you sure you want to leave? Your changes haven't been saved.";
     }
   });

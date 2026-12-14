@@ -1,3 +1,4 @@
+import { basename } from 'path';
 import { FileSystem } from '@electron-app/wrappers/FileSystem';
 import {
   FileMetadata,
@@ -6,6 +7,7 @@ import {
 import {
   Files,
   LYRICS_EXTENSION,
+  FileOpenResultData,
 } from '@lyricistant/common-platform/files/Files';
 import { BrowserWindow, Dialog as ElectronDialog } from 'electron';
 
@@ -40,7 +42,7 @@ export class ElectronFiles implements Files {
     }
   };
 
-  public openFiles = async (): Promise<PlatformFile[]> => {
+  public openFiles = async (): Promise<FileOpenResultData> => {
     const result = await this.dialog.showOpenDialog(this.window, {
       title: 'Import lyrics',
       properties: ['openFile', 'multiSelections'],
@@ -50,7 +52,19 @@ export class ElectronFiles implements Files {
       ],
     });
 
-    return Promise.all(result.filePaths.map(this.readFile));
+    const read = await Promise.allSettled(
+      result.filePaths.map(async (filePath) => ({
+        ...(await this.readFile(filePath)),
+        // Without it, the lyrics would be named after their whole path.
+        metadata: { path: filePath, name: basename(filePath) },
+      })),
+    );
+    return {
+      files: read.flatMap((it) =>
+        it.status === 'fulfilled' ? [it.value] : [],
+      ),
+      unreadable: read.filter((it) => it.status === 'rejected').length,
+    };
   };
 
   public saveFile = async (

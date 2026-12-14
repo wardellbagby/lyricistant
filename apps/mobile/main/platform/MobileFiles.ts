@@ -5,12 +5,16 @@ import {
   PlatformFile,
 } from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
-import { Files } from '@lyricistant/common-platform/files/Files';
+import {
+  Files,
+  FileOpenResultData,
+} from '@lyricistant/common-platform/files/Files';
 
 interface MobileFilesPlugin {
   openFile: () => Promise<{ path: string; name?: string; data: number[] }>;
   openFiles: () => Promise<{
     files: { path: string; name?: string; data: number[] }[];
+    unreadable: number;
   }>;
   saveFile: (call: {
     data: number[];
@@ -45,12 +49,15 @@ export class MobileFiles implements Files {
     }
   };
 
-  public openFiles = async (): Promise<PlatformFile[]> => {
+  public openFiles = async (): Promise<FileOpenResultData> => {
     const result = await mobileFilesPlugin.openFiles();
-    return (result?.files ?? []).map(({ data, path, name }) => ({
-      metadata: { path, name },
-      data: new Uint8Array(data).buffer,
-    }));
+    return {
+      files: (result?.files ?? []).map(({ data, path, name }) => ({
+        metadata: { path, name },
+        data: new Uint8Array(data).buffer,
+      })),
+      unreadable: result?.unreadable ?? 0,
+    };
   };
 
   public saveFile = async (

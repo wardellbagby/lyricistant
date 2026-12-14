@@ -26,6 +26,8 @@ export class CloudSyncManager implements Manager {
       storage,
       new CloudKitLyricsRemote(),
       new MobileSyncStateStore(),
+      // Lyrics that are open must not be changed out from under the editor.
+      (id) => fileManager.getCurrentLibraryId() === id,
     );
   }
 

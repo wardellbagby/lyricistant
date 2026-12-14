@@ -181,26 +181,33 @@ private class OpenFilesDelegate: NSObject, UIDocumentPickerDelegate {
 
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         var files: [[String: Any]] = []
+        var unreadable = 0
         // A file that can't be read is left out, so that the rest still import.
         for url in urls {
             guard url.startAccessingSecurityScopedResource() else {
+                unreadable += 1
                 continue
             }
             defer { url.stopAccessingSecurityScopedResource() }
 
+            var wasRead = false
             let error: NSErrorPointer = nil
             let coordinator = NSFileCoordinator(filePresenter: nil)
             coordinator.coordinate(readingItemAt: url, error: error) { readableUrl in
                 if let data = try? Data(contentsOf: readableUrl) {
                     files.append(PlatformFile(url, [UInt8](data)))
+                    wasRead = true
                 }
             }
+            if !wasRead {
+                unreadable += 1
+            }
         }
-        call.resolve(["files": files])
+        call.resolve(["files": files, "unreadable": unreadable])
     }
 
     public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        self.call.resolve(["files": []])
+        self.call.resolve(["files": [], "unreadable": 0])
     }
 }
 

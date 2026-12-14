@@ -16,6 +16,12 @@ export interface RemoteChanges {
   deleted: string[];
   /** Pass this to the next {@link LyricsRemote.fetchChanges}. */
   token: string | null;
+  /**
+   * Whether the remote copy started over since last time (e.g., the user reset
+   * their iCloud data), so nothing local is in it any more. Everything local
+   * is uploaded again.
+   */
+  reset?: boolean;
 }
 
 /**
@@ -27,10 +33,19 @@ export interface LyricsRemote {
   isAvailable: () => Promise<boolean>;
   /** @param token What the previous call returned, or null to get everything. */
   fetchChanges: (token: string | null) => Promise<RemoteChanges>;
-  /** Create or overwrite remote lyrics. */
-  push: (lyrics: RemoteLyrics[]) => Promise<void>;
-  /** Delete remote lyrics. Ids that don't exist are ignored. */
-  remove: (ids: string[]) => Promise<void>;
+  /**
+   * Create or overwrite remote lyrics.
+   *
+   * @returns The ids that couldn't be saved (e.g., the remote is out of space).
+   *   They're tried again next time.
+   */
+  push: (lyrics: RemoteLyrics[]) => Promise<string[]>;
+  /**
+   * Delete remote lyrics. Ids that don't exist are ignored.
+   *
+   * @returns The ids that couldn't be deleted. They're tried again next time.
+   */
+  remove: (ids: string[]) => Promise<string[]>;
 }
 
 /** What {@link LyricsSync} needs to remember between syncs. */
@@ -59,8 +74,10 @@ export interface SyncStateStore {
  * local version is never discarded, though: if it loses, it's kept as a
  * separate "(conflict)" copy.
  *
- * Don't sync while a file is being edited; the editor's autosave would
- * overwrite whatever was pulled.
+ * Lyrics that are being edited are left alone ("locked"): a sync that would
+ * change one stops, and a later sync finds the same changes again. Otherwise the
+ * editor's autosave would overwrite whatever was pulled, and the pull would
+ * overwrite what was just typed.
  */
 export class LyricsSync {
   private queue: Promise<unknown> = Promise.resolve();
@@ -69,6 +86,8 @@ export class LyricsSync {
     private storage: LyricsStorage,
     private remote: LyricsRemote,
     private stateStore: SyncStateStore,
+    /** Whether the lyrics with this id are open, and so must not change. */
+    private isLocked: (id: string) => boolean = () => false,
   ) {}
 
   /**
@@ -94,21 +113,42 @@ export class LyricsSync {
     const changes = await this.remote.fetchChanges(state.token);
     const applied: string[] = [];
 
+    if (
+      [...changes.changed.map(({ id }) => id), ...changes.deleted].some(
+        this.isLocked,
+      )
+    ) {
+      // Don't save the token, so that these changes are fetched again.
+      return false;
+    }
+    if (changes.reset) {
+      state.synced = {};
+    }
+
     for (const remote of changes.changed) {
       const existing = local.get(remote.id);
       const hasLocalChanges =
         existing !== undefined && existing !== state.synced[remote.id];
 
+      if (existing === remote.lastModified) {
+        // This is what's already here, e.g., the remote handing back what this
+        // device just uploaded. Writing it again would only bump its time.
+        continue;
+      }
       if (hasLocalChanges && remote.lastModified <= existing) {
         continue; // Local is newer, so it gets pushed below.
       }
       if (hasLocalChanges) {
         const copyId = conflictId(remote.id, local);
-        await this.storage.write(copyId, await this.storage.read(remote.id));
+        await this.storage.write(
+          copyId,
+          await this.storage.read(remote.id),
+          existing,
+        );
         local.set(copyId, existing);
         applied.push(copyId);
       }
-      await this.storage.write(remote.id, remote.data);
+      await this.storage.write(remote.id, remote.data, remote.lastModified);
       applied.push(remote.id);
       changedLocally = true;
     }
@@ -140,26 +180,32 @@ export class LyricsSync {
 
     // Push.
     const toPush = [...afterPull.entries()].filter(
-      ([id, modified]) => state.synced[id] !== modified,
+      ([id, modified]) => state.synced[id] !== modified && !this.isLocked(id),
     );
     if (toPush.length > 0) {
-      await this.remote.push(
-        await Promise.all(
-          toPush.map(async ([id, lastModified]) => ({
-            id,
-            lastModified,
-            data: await this.storage.read(id),
-          })),
+      const failed = new Set(
+        await this.remote.push(
+          await Promise.all(
+            toPush.map(async ([id, lastModified]) => ({
+              id,
+              lastModified,
+              data: await this.storage.read(id),
+            })),
+          ),
         ),
       );
-      toPush.forEach(([id, modified]) => (state.synced[id] = modified));
+      toPush
+        .filter(([id]) => !failed.has(id))
+        .forEach(([id, modified]) => (state.synced[id] = modified));
     }
     const removed = Object.keys(state.synced).filter(
       (id) => !afterPull.has(id),
     );
     if (removed.length > 0) {
-      await this.remote.remove(removed);
-      removed.forEach((id) => delete state.synced[id]);
+      const failed = new Set(await this.remote.remove(removed));
+      removed
+        .filter((id) => !failed.has(id))
+        .forEach((id) => delete state.synced[id]);
     }
     await this.stateStore.save(state);
 

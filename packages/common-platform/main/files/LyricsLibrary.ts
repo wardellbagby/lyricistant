@@ -81,10 +81,14 @@ export class LyricsLibrary {
     return entries.sort((a, b) => b.lastModified - a.lastModified);
   };
 
-  /** Create new, empty lyrics, and return their id. */
-  public create = async (): Promise<string> => {
+  /**
+   * Creates new lyrics, and returns their id.
+   *
+   * @param lyrics What's in them to begin with. Empty by default.
+   */
+  public create = async (lyrics = ''): Promise<string> => {
     const id = this.generateId();
-    await this.save(id, { lyrics: '' });
+    await this.save(id, { lyrics });
     return id;
   };
 

@@ -18,11 +18,20 @@ export interface MenuItemHandlers {
   onQuitClicked: () => void;
 }
 
+export interface AppMenuOptions {
+  /**
+   * Whether lyrics are kept in the notebook, where they save themselves and
+   * can't be saved as a file, so "Save as..." isn't offered.
+   */
+  isNotebook?: boolean;
+}
+
 export const createAppMenu = (
   appName: string,
   platform: Platform,
   handlers: MenuItemHandlers,
   recentFiles?: string[],
+  options: AppMenuOptions = {},
 ): MenuItemConstructorOptions[] => {
   (Object.keys({ ...handlers }) as Array<keyof MenuItemHandlers>)
     .filter((name) => name.startsWith('on'))
@@ -31,7 +40,14 @@ export const createAppMenu = (
     });
   const isMac = platform === 'darwin';
   const menuTemplate: MenuItemConstructorOptions[] = [
-    createFileMenu(handlers, !isMac, !isMac, !isMac, recentFiles),
+    createFileMenu(
+      handlers,
+      !isMac,
+      !isMac,
+      !isMac,
+      recentFiles,
+      options.isNotebook,
+    ),
     createEditMenu(handlers),
     {
       role: 'window',
@@ -52,6 +68,7 @@ const createFileMenu = (
   showQuit: boolean,
   showAbout: boolean,
   recentFiles?: string[],
+  isNotebook = false,
 ): MenuItemConstructorOptions => {
   const prefsSection: MenuItemConstructorOptions[] = showPrefs
     ? [
@@ -107,11 +124,15 @@ const createFileMenu = (
         click: handlers.onSaveClicked,
         accelerator: 'CmdOrCtrl+S',
       },
-      {
-        label: 'Save as...',
-        click: handlers.onSaveAsClicked,
-        accelerator: 'Shift+CmdOrCtrl+S',
-      },
+      ...(isNotebook
+        ? []
+        : [
+            {
+              label: 'Save as...',
+              click: handlers.onSaveAsClicked,
+              accelerator: 'Shift+CmdOrCtrl+S',
+            },
+          ]),
       ...prefsSection,
       ...aboutSection,
       ...quitSection,
