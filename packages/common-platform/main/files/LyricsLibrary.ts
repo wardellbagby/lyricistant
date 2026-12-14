@@ -10,6 +10,7 @@ import {
 } from '@lyricistant/common-platform/files/Files';
 import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
 import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
+import JSZip from 'jszip';
 
 // Characters that are illegal in file names on at least one supported OS.
 // eslint-disable-next-line no-control-regex
@@ -113,6 +114,41 @@ export class LyricsLibrary {
       data.name?.trim() || fileName.replace(/\.(lyrics|txt)$/i, '').trim();
     await this.save(id, { ...data, name: name || undefined });
     return id;
+  };
+
+  /**
+   * Bundles every lyrics file in the library into a single zip, each named after
+   * its lyrics (made unique if two share a name). They're already `.lyrics`
+   * files, so they can be imported again as they are.
+   *
+   * @returns The zip, and how many lyrics are in it.
+   */
+  public exportAll = async (): Promise<{
+    data: ArrayBuffer;
+    count: number;
+  }> => {
+    const entries = await this.listEntries();
+    const zip = new JSZip();
+    const taken = new Set<string>();
+    for (const { id, name, lastModified } of entries) {
+      const base = this.toFileName(name);
+      let fileName = `${base}${LYRICS_EXTENSION}`;
+      for (let i = 2; taken.has(fileName.toLowerCase()); i++) {
+        fileName = `${base} ${i}${LYRICS_EXTENSION}`;
+      }
+      taken.add(fileName.toLowerCase());
+      zip.file(fileName, await this.storage.read(id), {
+        date: new Date(lastModified),
+      });
+    }
+    return {
+      data: await zip.generateAsync({
+        type: 'arraybuffer',
+        // `.lyrics` files are zips already, so there's nothing left to squeeze.
+        compression: 'STORE',
+      }),
+      count: entries.length,
+    };
   };
 
   /**

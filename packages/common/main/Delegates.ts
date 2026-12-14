@@ -142,6 +142,12 @@ export interface RendererToPlatformListener {
    */
   'library-import-attempt': () => void;
   /**
+   * Fired when the user wants to export every lyric in the library as one zip
+   * file. The platform asks them where to save it, then responds with
+   * {@link library-export-ended}. Nothing happens if they cancel.
+   */
+  'library-export-attempt': () => void;
+  /**
    * Saves the text into the library file being edited, if any. Sent shortly
    * after the user stops typing, and when the app is hidden. Unlike
    * {@link editor-idle}, this is meant to be prompt so edits aren't lost if the
@@ -271,6 +277,13 @@ export interface PlatformToRendererListener {
    * lyrics.
    */
   'library-import-ended': (imported: number, failed: number) => void;
+  /**
+   * Fired when an export of the library has finished.
+   *
+   * @param exported How many lyrics are in the saved zip, or null if it
+   * couldn't be saved.
+   */
+  'library-export-ended': (exported: number | null) => void;
   /**
    * Fired whenever the file open in the editor changes, or is renamed.
    *

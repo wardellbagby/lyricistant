@@ -337,4 +337,65 @@ describe('Library Manager', () => {
       expect(library.import).not.toHaveBeenCalled();
     });
   });
+
+  describe('exporting', () => {
+    const zip = new ArrayBuffer(4);
+
+    beforeEach(() => {
+      library.exportAll.mockResolvedValue({ data: zip, count: 3 });
+    });
+
+    it('saves the zip and reports how many lyrics are in it', async () => {
+      files.saveFile.mockResolvedValue({ path: 'Notebook.zip' });
+
+      await rendererDelegate.invoke('library-export-attempt');
+
+      expect(files.saveFile).toHaveBeenCalledWith(
+        zip,
+        'Lyricistant Notebook.zip',
+      );
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-export-ended',
+        3,
+      );
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'close-dialog',
+        'export-lyrics',
+      );
+    });
+
+    it('says nothing when the user cancels saving', async () => {
+      files.saveFile.mockResolvedValue(null);
+
+      await rendererDelegate.invoke('library-export-attempt');
+
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'library-export-ended',
+        expect.anything(),
+      );
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'close-dialog',
+        'export-lyrics',
+      );
+    });
+
+    it('reports a failure to save', async () => {
+      files.saveFile.mockRejectedValue(new Error('disk full'));
+
+      await rendererDelegate.invoke('library-export-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-export-ended',
+        null,
+      );
+    });
+
+    it('has nothing to save from an empty library', async () => {
+      library.exportAll.mockResolvedValue({ data: zip, count: 0 });
+
+      await rendererDelegate.invoke('library-export-attempt');
+
+      expect(files.saveFile).not.toHaveBeenCalled();
+    });
+  });
 });

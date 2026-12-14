@@ -21,6 +21,8 @@ import { UiConfigProvider } from '@lyricistant/common-platform/ui/UiConfigProvid
  */
 export class LibraryManager implements Manager {
   private static readonly IMPORT_DIALOG_TAG = 'import-lyrics';
+  private static readonly EXPORT_DIALOG_TAG = 'export-lyrics';
+  private static readonly EXPORT_FILE_NAME = 'Lyricistant Notebook.zip';
 
   public constructor(
     private rendererDelegate: RendererDelegate,
@@ -51,6 +53,7 @@ export class LibraryManager implements Manager {
     this.rendererDelegate.on('library-list-attempt', this.showLibrary);
     this.rendererDelegate.on('library-new-attempt', this.onNew);
     this.rendererDelegate.on('library-import-attempt', this.onImport);
+    this.rendererDelegate.on('library-export-attempt', this.onExport);
     this.rendererDelegate.on('library-open-attempt', this.onOpen);
     this.rendererDelegate.on('library-rename-attempt', this.onRename);
     this.rendererDelegate.on('library-delete-attempt', this.onDelete);
@@ -238,6 +241,45 @@ export class LibraryManager implements Manager {
 
     await this.sendLibrary();
     this.rendererDelegate.send('library-import-ended', imported, failed);
+  };
+
+  /** Bundles the whole library into a zip, and lets the user save it. */
+  private onExport = async () => {
+    let exported: number | null = null;
+    let isCancelled = false;
+    this.rendererDelegate.send('show-dialog', {
+      tag: LibraryManager.EXPORT_DIALOG_TAG,
+      type: 'fullscreen',
+      message: 'Exporting lyrics',
+      progress: 'indeterminate',
+    });
+    try {
+      const { data, count } = await this.lyricsLibrary.exportAll();
+      if (count > 0) {
+        const saved = await this.files.saveFile(
+          data,
+          LibraryManager.EXPORT_FILE_NAME,
+        );
+        if (saved) {
+          exported = count;
+        } else {
+          isCancelled = true;
+        }
+      } else {
+        isCancelled = true;
+      }
+    } catch (e) {
+      this.logger.error('Failed to export the library', e);
+    } finally {
+      this.rendererDelegate.send(
+        'close-dialog',
+        LibraryManager.EXPORT_DIALOG_TAG,
+      );
+    }
+
+    if (!isCancelled) {
+      this.rendererDelegate.send('library-export-ended', exported);
+    }
   };
 
   private onOpen = async (id: string) => {

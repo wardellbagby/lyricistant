@@ -1,4 +1,5 @@
 import expect from 'expect';
+import JSZip from 'jszip';
 import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
 import {
   generateUuid,
@@ -96,6 +97,64 @@ describe('LyricsLibrary', () => {
     });
 
     expect((await library.load(id)).name).toBe('Real Name');
+  });
+
+  it('lets imports with the same name coexist', async () => {
+    await library.import('Song.lyrics', { lyrics: 'a' });
+    await library.import('Song.TXT', { lyrics: 'b' });
+
+    const entries = await library.listEntries();
+    expect(entries.map((it) => it.name)).toEqual(['Song', 'Song']);
+    expect(new Set(entries.map((it) => it.id)).size).toBe(2);
+  });
+
+  it('exports every lyric into one zip, named after its lyrics', async () => {
+    const one = await library.import('One.txt', { lyrics: 'first' });
+    await library.save('x.lyrics', { lyrics: 'second line' });
+
+    const { data, count } = await library.exportAll();
+
+    expect(count).toBe(2);
+    const zip = await JSZip.loadAsync(data);
+    expect(Object.keys(zip.files).sort()).toEqual([
+      'One.lyrics',
+      'second line.lyrics',
+    ]);
+    // What's in the zip is a normal .lyrics file, so it imports as it is.
+    expect(await zip.file('One.lyrics').async('arraybuffer')).toEqual(
+      await storage.read(one),
+    );
+  });
+
+  it('gives exported lyrics with the same name different file names', async () => {
+    await library.import('Song.txt', { lyrics: 'a' });
+    await library.import('Song.txt', { lyrics: 'b' });
+
+    const { data } = await library.exportAll();
+
+    expect(Object.keys((await JSZip.loadAsync(data)).files).sort()).toEqual([
+      'Song 2.lyrics',
+      'Song.lyrics',
+    ]);
+  });
+
+  it('makes exported file names safe, whatever the name', async () => {
+    await library.save('a.lyrics', { lyrics: '', name: 'a/b:c?' });
+    await library.save('b.lyrics', { lyrics: '', name: '///' });
+
+    const { data } = await library.exportAll();
+
+    expect(Object.keys((await JSZip.loadAsync(data)).files).sort()).toEqual([
+      'Untitled.lyrics',
+      'abc.lyrics',
+    ]);
+  });
+
+  it('exports an empty library as an empty zip', async () => {
+    const { data, count } = await library.exportAll();
+
+    expect(count).toBe(0);
+    expect(Object.keys((await JSZip.loadAsync(data)).files)).toEqual([]);
   });
 
   it('round-trips lyrics and name', async () => {
