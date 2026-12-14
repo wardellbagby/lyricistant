@@ -51,6 +51,13 @@ class LyricistantViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(CloudSyncPlugin())
     }
 
+    override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            return MacWebView(frame: frame, configuration: configuration)
+        }
+        return super.webView(with: frame, configuration: configuration)
+    }
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
 
@@ -60,6 +67,14 @@ class LyricistantViewController: CAPBridgeViewController {
     }
 
     private func adjustForMac(_ webView: WKWebView) {
+        // iOS 26 adds a scroll edge effect along the top of the web view's scroll view, over its top
+        // safe area. A Mac window still has a 20pt one for the iPad's status bar, so the effect showed
+        // as a strip along the top of every screen that lit up under the pointer and swallowed clicks
+        // meant for the page. The page never scrolls that scroll view, so the effect has no use here.
+        if #available(iOS 26.0, *) {
+            webView.scrollView.topEdgeEffect.isHidden = true
+        }
+
         webView.configuration.userContentController.addUserScript(
             WKUserScript(
                 source: Self.viewportScript(scale: 1 / Self.iOSAppOnMacScale),
@@ -82,4 +97,14 @@ class LyricistantViewController: CAPBridgeViewController {
             )
         )
     }
+}
+
+/// The web view used when the app runs on a Mac.
+///
+/// There, UIKit still gives the window a 20pt top safe area for the iPad's status bar, though a Mac
+/// has none and the window's title bar sits outside of the app's views. WebKit passes it on to the
+/// page as `env(safe-area-inset-top)`, which the page pads itself by, leaving an empty bar along the
+/// top of every screen. Nothing covers any part of the web view on a Mac, so report no safe area.
+private class MacWebView: WKWebView {
+    override var safeAreaInsets: UIEdgeInsets { .zero }
 }
