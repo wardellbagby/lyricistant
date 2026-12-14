@@ -80,6 +80,24 @@ export class DOMFiles implements Files {
     }
   };
 
+  public openFiles = async (): Promise<PlatformFile[]> => {
+    const { result } = await runIgnoringAbortErrors(this.logger, () =>
+      this.fs.openFile({
+        mimeTypes: SUPPORTED_MIME_TYPES,
+        extensions: SUPPORTED_EXTENSIONS,
+        multiple: true,
+      }),
+    );
+
+    return Promise.all(
+      (result ?? []).map(async (file): Promise<PlatformFile> => ({
+        metadata: { path: file.name, name: file.name },
+        data: await file.arrayBuffer(),
+        type: file.type,
+      })),
+    );
+  };
+
   public saveFile = async (
     data: ArrayBuffer,
     defaultFilename: string,

@@ -7,6 +7,8 @@ export interface UiConfig {
    * save them anywhere else.
    */
   showNotebook: boolean;
+  /** Whether lyrics can be imported into the notebook from several files. */
+  showImport: boolean;
   showBrowserWarning: boolean;
   promptOnUrlChange: boolean;
 }

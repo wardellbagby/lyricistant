@@ -51,6 +51,7 @@ describe('Library Manager', () => {
     preferences = mock();
     uiConfig = {
       showNotebook: true,
+      showImport: true,
       showOpen: true,
       showDownload: false,
       showBrowserWarning: false,

@@ -7,6 +7,7 @@ export const provideUiConfig: UiConfigProvider = () => ({
   showDownload: false,
   showOpen: true,
   showNotebook: true,
+  showImport: false,
   showBrowserWarning: false,
   promptOnUrlChange: false,
 });

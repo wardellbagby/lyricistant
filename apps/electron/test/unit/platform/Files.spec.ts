@@ -61,6 +61,33 @@ describe('Files', () => {
     expect<unknown>(fs.readFile).toHaveBeenCalledWith('mycoollyrics.txt');
   });
 
+  it('shows a dialog to choose several files to import', async () => {
+    dialogs.showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: ['a.txt', 'b.lyrics'],
+    });
+    fs.readFile.mockResolvedValue(Buffer.from(encode('Here are lyrics!')));
+
+    const actual = await files.openFiles();
+
+    expect(actual.map((it) => it.metadata.path)).toEqual(['a.txt', 'b.lyrics']);
+    expect<unknown>(dialogs.showOpenDialog).toHaveBeenCalledWith(
+      window,
+      expect.objectContaining({
+        properties: ['openFile', 'multiSelections'],
+      }),
+    );
+  });
+
+  it('imports nothing when the file dialog is cancelled', async () => {
+    dialogs.showOpenDialog.mockResolvedValue({
+      canceled: true,
+      filePaths: [],
+    });
+
+    expect(await files.openFiles()).toEqual([]);
+  });
+
   it('loads a droppable file', async () => {
     const expected: PlatformFile = {
       metadata: { path: 'mycoollyrics.txt' },

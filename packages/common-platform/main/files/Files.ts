@@ -72,6 +72,14 @@ export interface Files {
     path?: string,
   ) => Promise<FileMetadata>;
   /**
+   * Optional functionality that lets the user pick any number of files at once
+   * to import into the notebook. Platforms that can't do this leave it out, and
+   * must report that in their UI config.
+   *
+   * @returns The chosen files, or an empty list if the user cancelled.
+   */
+  openFiles?: () => Promise<PlatformFile[]>;
+  /**
    * Optional functionality that platforms are not required to implement that
    * allows reading a file directly without opening a file picker based on a
    * path. The path given here will always be a path that was previously

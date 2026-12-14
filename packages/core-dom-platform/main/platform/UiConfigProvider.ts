@@ -9,6 +9,7 @@ export const provideUiConfig: UiConfigProvider = () => ({
   // Browsers can clear a site's storage whenever they like, so lyrics in the
   // notebook wouldn't be safe. Web keeps using files.
   showNotebook: false,
+  showImport: false,
   showBrowserWarning: true,
   promptOnUrlChange: true,
 });

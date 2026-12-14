@@ -26,6 +26,7 @@ describe('Ui Config Manager', () => {
       showDownload: true,
       showOpen: true,
       showNotebook: true,
+      showImport: true,
     });
     formatTitle = jest.fn().mockReturnValue('Wow!');
 
@@ -58,6 +59,7 @@ describe('Ui Config Manager', () => {
       showDownload: true,
       showOpen: true,
       showNotebook: true,
+      showImport: true,
     });
   });
 
