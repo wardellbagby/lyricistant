@@ -25,6 +25,7 @@ describe('Ui Config Manager', () => {
     uiConfigProvider = jest.fn().mockReturnValue({
       showDownload: true,
       showOpen: true,
+      showNotebook: true,
     });
     formatTitle = jest.fn().mockReturnValue('Wow!');
 
@@ -56,6 +57,7 @@ describe('Ui Config Manager', () => {
     expect(rendererDelegate.send).toHaveBeenCalledWith('ui-config', {
       showDownload: true,
       showOpen: true,
+      showNotebook: true,
     });
   });
 

@@ -46,6 +46,7 @@ describe('Menu component', () => {
 
     await platformDelegate.invoke('ui-config', {
       showOpen: true,
+      showNotebook: true,
       showDownload: false,
       showBrowserWarning: false,
       promptOnUrlChange: true,
@@ -84,6 +85,7 @@ describe('Menu component', () => {
 
     await platformDelegate.invoke('ui-config', {
       showOpen: false,
+      showNotebook: true,
       showDownload: true,
       showBrowserWarning: false,
       promptOnUrlChange: true,

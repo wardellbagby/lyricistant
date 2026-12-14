@@ -4,6 +4,7 @@ import {
   ColorScheme,
   DefaultFileType,
   DetailPaneVisibility,
+  StorageMode,
   Font,
   PreferencesData,
   RhymeSource,
@@ -44,6 +45,7 @@ describe('File Manager', () => {
     textSize: 16,
     rhymeSource: RhymeSource.Offline,
     detailPaneVisibility: DetailPaneVisibility.Always_Show,
+    storageMode: StorageMode.Notebook,
   };
 
   beforeEach(() => {

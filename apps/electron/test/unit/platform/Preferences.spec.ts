@@ -5,6 +5,7 @@ import {
   ColorScheme,
   DefaultFileType,
   DetailPaneVisibility,
+  StorageMode,
   Font,
   PreferencesData,
   RhymeSource,
@@ -31,6 +32,7 @@ describe('Preferences', () => {
       font: Font.Roboto,
       defaultFileType: DefaultFileType.Always_Ask,
       detailPaneVisibility: DetailPaneVisibility.Toggleable,
+      storageMode: StorageMode.Notebook,
     };
     fs.existsSync.mockReturnValue(true);
     fs.readFileSync.mockReturnValue(JSON.stringify(expected));
@@ -77,6 +79,7 @@ describe('Preferences', () => {
       font: Font.Roboto,
       defaultFileType: DefaultFileType.Always_Ask,
       detailPaneVisibility: DetailPaneVisibility.Toggleable,
+      storageMode: StorageMode.Notebook,
     };
 
     await preferences.setPreferences(preferencesData);
@@ -97,6 +100,7 @@ describe('Preferences', () => {
       font: Font.Roboto,
       defaultFileType: DefaultFileType.Always_Ask,
       detailPaneVisibility: DetailPaneVisibility.Toggleable,
+      storageMode: StorageMode.Notebook,
     });
     await preferences.getPreferences();
 

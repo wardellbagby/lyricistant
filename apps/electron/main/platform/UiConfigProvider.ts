@@ -3,6 +3,7 @@ import { UiConfigProvider } from '@lyricistant/common-platform/ui/UiConfigProvid
 export const provideUiConfig: UiConfigProvider = () => ({
   showDownload: false,
   showOpen: true,
+  showNotebook: true,
   showBrowserWarning: false,
   promptOnUrlChange: false,
 });

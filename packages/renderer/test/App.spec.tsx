@@ -3,6 +3,7 @@ import {
   ColorScheme,
   DefaultFileType,
   DetailPaneVisibility,
+  StorageMode,
   Font,
   RhymeSource,
 } from '@lyricistant/common/preferences/PreferencesData';
@@ -191,6 +192,7 @@ describe('App component', () => {
       textSize: 16,
       defaultFileType: DefaultFileType.Always_Ask,
       detailPaneVisibility: DetailPaneVisibility.Always_Show,
+      storageMode: StorageMode.Notebook,
     });
 
     const editor = await screen.findByRole('textbox');

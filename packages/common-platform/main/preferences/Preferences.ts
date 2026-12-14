@@ -5,6 +5,7 @@ import {
   Font,
   PreferencesData,
   RhymeSource,
+  StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 
 export interface Preferences {
@@ -25,6 +26,7 @@ export const getPreferencesDataOrDefault = async (
     font: Font.Roboto,
     defaultFileType: DefaultFileType.Always_Ask,
     detailPaneVisibility: DetailPaneVisibility.Always_Show,
+    storageMode: StorageMode.Notebook,
     ...(await preferences.getDefaultPreferences?.()),
     ...savedPreferencesData,
   };
