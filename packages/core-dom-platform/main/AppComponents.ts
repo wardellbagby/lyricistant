@@ -24,8 +24,15 @@ import { DIContainer } from '@wessberg/di';
 
 export const registerCoreDOMManagers = registerCommonManagers;
 
+/**
+ * Registers the platform dependencies that every DOM platform shares.
+ *
+ * It doesn't provide any lyrics storage, because there's no storage that suits
+ * every DOM platform, so each has to supply its own.
+ */
 export const registerCoreDOMPlatform = (
-  platformDependenciesOverrides: Partial<PlatformDependencies> = {},
+  platformDependenciesOverrides: Partial<PlatformDependencies> &
+    Pick<PlatformDependencies, 'lyricsStorage'>,
   component: DIContainer,
 ): DIContainer => {
   component.registerSingleton<DOMRendererDelegate>();

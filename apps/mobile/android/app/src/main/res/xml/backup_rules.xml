@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and below (android:fullBackupContent). Explicitly includes the
+  lyrics library (Capacitor's Directory.Data == getFilesDir()) so it is always
+  part of Auto Backup and restored on new installs/devices.
+-->
+<full-backup-content>
+    <include domain="file" path="lyrics/" />
+</full-backup-content>

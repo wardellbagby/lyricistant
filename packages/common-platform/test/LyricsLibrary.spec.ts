@@ -1,0 +1,172 @@
+import expect from 'expect';
+import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
+import {
+  generateUuid,
+  LyricsLibrary,
+} from '@lyricistant/common-platform/files/LyricsLibrary';
+import {
+  LyricsStorage,
+  StoredLyrics,
+} from '@lyricistant/common-platform/files/LyricsStorage';
+
+class InMemoryStorage implements LyricsStorage {
+  public files = new Map<string, { data: ArrayBuffer; lastModified: number }>();
+  public clock = 1;
+
+  public list = async (): Promise<StoredLyrics[]> =>
+    [...this.files.entries()].map(([id, { lastModified }]) => ({
+      id,
+      lastModified,
+    }));
+  public read = async (id: string) => this.files.get(id).data;
+  public write = async (id: string, data: ArrayBuffer) => {
+    this.files.set(id, { data, lastModified: this.clock++ });
+  };
+  public delete = async (id: string) => {
+    this.files.delete(id);
+  };
+}
+
+describe('generateUuid', () => {
+  it('makes version 4 UUIDs', () => {
+    expect(generateUuid()).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  });
+
+  it('makes a different one each time', () => {
+    expect(new Set(Array.from({ length: 100 }, generateUuid)).size).toBe(100);
+  });
+
+  it('does not need crypto.randomUUID, which insecure contexts lack', () => {
+    const original = crypto.randomUUID;
+    // Simulates a browser on a plain http:// page.
+    crypto.randomUUID = undefined;
+    try {
+      expect(generateUuid()).toHaveLength(36);
+    } finally {
+      crypto.randomUUID = original;
+    }
+  });
+});
+
+describe('LyricsLibrary', () => {
+  let storage: InMemoryStorage;
+  let library: LyricsLibrary;
+
+  beforeEach(() => {
+    process.env.APP_VERSION = '0.0.0';
+    storage = new InMemoryStorage();
+    library = new LyricsLibrary(storage, new LyricistantFileHandler());
+  });
+
+  it('stores lyrics under random ids, not names', async () => {
+    const first = await library.create();
+    const second = await library.create();
+
+    expect(first).toMatch(/^[0-9a-f-]{36}\.lyrics$/);
+    expect(second).not.toBe(first);
+    expect(await library.listEntries()).toHaveLength(2);
+  });
+
+  it('titles new, empty lyrics Untitled, even when there are several', async () => {
+    await library.create();
+    await library.create();
+
+    expect((await library.listEntries()).map((it) => it.name)).toEqual([
+      'Untitled',
+      'Untitled',
+    ]);
+  });
+
+  it('round-trips lyrics and name', async () => {
+    await library.save('Song.lyrics', { lyrics: 'hello', name: 'My Song' });
+
+    expect(await library.load('Song.lyrics')).toMatchObject({
+      lyrics: 'hello',
+      name: 'My Song',
+    });
+  });
+
+  it('titles lyrics by their first line when there is no name', async () => {
+    await library.save('Song.lyrics', {
+      lyrics: '\n\n  first line \n\nsecond line\nthird',
+    });
+
+    expect(await library.listEntries()).toEqual([
+      {
+        id: 'Song.lyrics',
+        name: 'first line',
+        hasCustomName: false,
+        lastModified: 1,
+        // The first line is the title, so the preview moves on to the next.
+        firstLine: 'second line',
+      },
+    ]);
+  });
+
+  it('previews the first line when the user chose the name', async () => {
+    await library.save('Song.lyrics', {
+      lyrics: 'first line\nsecond line',
+      name: 'Mine',
+    });
+
+    expect(await library.listEntries()).toEqual([
+      {
+        id: 'Song.lyrics',
+        name: 'Mine',
+        hasCustomName: true,
+        lastModified: 1,
+        firstLine: 'first line',
+      },
+    ]);
+  });
+
+  it('titles empty, unnamed lyrics Untitled, whatever their id is', async () => {
+    await library.save('Song.lyrics', { lyrics: '  \n' });
+
+    expect((await library.listEntries())[0].name).toBe('Untitled');
+  });
+
+  it('derives the title again when renamed to empty', async () => {
+    await library.save('Song.lyrics', { lyrics: 'a line', name: 'Named' });
+    await library.rename('Song.lyrics', '   ');
+
+    const [entry] = await library.listEntries();
+    expect(entry.name).toBe('a line');
+    expect(entry.hasCustomName).toBe(false);
+  });
+
+  it('sorts most recently modified first and refreshes after saves', async () => {
+    await library.save('a.lyrics', { lyrics: 'a' });
+    await library.save('b.lyrics', { lyrics: 'b' });
+    expect((await library.listEntries()).map((e) => e.id)).toEqual([
+      'b.lyrics',
+      'a.lyrics',
+    ]);
+
+    await library.save('a.lyrics', { lyrics: 'a2' });
+    const entries = await library.listEntries();
+    expect(entries.map((e) => e.id)).toEqual(['a.lyrics', 'b.lyrics']);
+    expect(entries[0].name).toBe('a2');
+  });
+
+  it('still lists corrupt files so they can be deleted', async () => {
+    storage.files.set('bad.lyrics', {
+      data: new ArrayBuffer(3),
+      lastModified: 5,
+    });
+
+    expect(await library.listEntries()).toEqual([
+      {
+        id: 'bad.lyrics',
+        name: 'Untitled',
+        hasCustomName: false,
+        lastModified: 5,
+        firstLine: '',
+      },
+    ]);
+    await library.delete('bad.lyrics');
+    expect(await library.listEntries()).toEqual([]);
+  });
+});

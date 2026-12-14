@@ -10,6 +10,12 @@ export type SerializedExtensions = {
 export interface FileData {
   /** The data contained with this file. * */
   lyrics: string;
+  /**
+   * An optional display name for these lyrics: what the user chose, or the name
+   * of the file they were imported from. Only meaningful for lyrics that live in
+   * the library; empty/absent means the title comes from the lyrics themselves.
+   */
+  name?: string;
   /** Potential extensions that exist on this file data. */
   extensions?: SerializedExtensions;
 }

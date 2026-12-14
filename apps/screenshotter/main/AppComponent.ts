@@ -5,6 +5,7 @@ import { LogManager } from '@lyricistant/common-platform/logging/LogManager';
 import { Managers } from '@lyricistant/common-platform/Managers';
 import { PreferenceManager } from '@lyricistant/common-platform/preferences/PreferenceManager';
 import { UiConfigManager } from '@lyricistant/common-platform/ui/UiConfigManager';
+import { UnsupportedLyricsStorage } from '@lyricistant/common-platform/files/UnsupportedLyricsStorage';
 import { registerCoreDOMPlatform } from '@lyricistant/core-dom-platform/AppComponents';
 import { ScreenshotterPreferences } from '@screenshotter-app/platform/Preferences';
 import { provideUiConfig } from '@screenshotter-app/platform/UiConfigProvider';
@@ -14,9 +15,11 @@ const createComponent = (): DIContainer => {
   const component = new DIContainer();
 
   component.registerSingleton<ScreenshotterPreferences>();
+  component.registerSingleton<UnsupportedLyricsStorage>();
 
   registerCoreDOMPlatform(
     {
+      lyricsStorage: () => component.get<UnsupportedLyricsStorage>(),
       preferences: () => component.get<ScreenshotterPreferences>(),
       uiConfigProvider: () => provideUiConfig,
     },

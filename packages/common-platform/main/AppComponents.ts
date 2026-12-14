@@ -6,6 +6,8 @@ import { Buffers } from '@lyricistant/common-platform/files/Buffers';
 import { FileDataExtensions } from '@lyricistant/common-platform/files/extensions/FileDataExtension';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
+import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
 import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
 import { TextFileHandler } from '@lyricistant/common-platform/files/handlers/TextFileHandler';
@@ -39,6 +41,7 @@ export type Provider<T> = () => T;
 export interface PlatformDependencies {
   rendererDelegate: Provider<RendererDelegate>;
   files: Provider<Files>;
+  lyricsStorage: Provider<LyricsStorage>;
   logger: Provider<PlatformLogger>;
   preferences: Provider<Preferences>;
   recentFiles: Provider<RecentFiles>;
@@ -88,6 +91,7 @@ export const registerCommonPlatform = (
   component: DIContainer,
 ): DIContainer => {
   component.registerTransient<Files>(dependencies.files);
+  component.registerTransient<LyricsStorage>(dependencies.lyricsStorage);
   component.registerTransient<Logger>(dependencies.logger);
   component.registerTransient<PlatformLogger>(dependencies.logger);
   component.registerTransient<Preferences>(dependencies.preferences);
@@ -116,6 +120,7 @@ export const registerCommonPlatform = (
     component.registerSingleton<Clock, RealClock>();
   }
 
+  component.registerSingleton<LyricsLibrary>();
   component.registerSingleton<LyricistantFileHandler>();
   component.registerSingleton<TextFileHandler>();
 

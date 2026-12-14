@@ -17,6 +17,10 @@ export interface FileSystem {
   readFileSync: typeof readFileSync;
   existsSync: typeof existsSync;
   unlink: typeof fspromises.unlink;
+  readdir: typeof fspromises.readdir;
+  stat: typeof fspromises.stat;
+  mkdir: typeof fspromises.mkdir;
+  rename: typeof fspromises.rename;
   isReadable: (path: string) => Promise<boolean>;
 
   isText: typeof isText;
@@ -31,6 +35,10 @@ export class NodeFileSystem implements FileSystem {
   public readFileSync = readFileSync;
   public existsSync = existsSync;
   public unlink = fspromises.unlink;
+  public readdir = fspromises.readdir;
+  public stat = fspromises.stat;
+  public mkdir = fspromises.mkdir;
+  public rename = fspromises.rename;
   public resolve = path.resolve;
   public isText = isText;
 
