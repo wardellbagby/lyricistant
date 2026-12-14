@@ -79,6 +79,25 @@ describe('LyricsLibrary', () => {
     ]);
   });
 
+  it('names imported lyrics after their file, without its extension', async () => {
+    const id = await library.import('My Song.txt', { lyrics: 'hello' });
+
+    expect(id).not.toContain('My Song');
+    expect(await library.load(id)).toMatchObject({
+      lyrics: 'hello',
+      name: 'My Song',
+    });
+  });
+
+  it('keeps the name an imported file already has', async () => {
+    const id = await library.import('Downloads copy.lyrics', {
+      lyrics: 'hello',
+      name: 'Real Name',
+    });
+
+    expect((await library.load(id)).name).toBe('Real Name');
+  });
+
   it('round-trips lyrics and name', async () => {
     await library.save('Song.lyrics', { lyrics: 'hello', name: 'My Song' });
 

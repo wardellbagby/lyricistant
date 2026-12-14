@@ -135,6 +135,13 @@ export interface RendererToPlatformListener {
    */
   'library-delete-attempt': (id: string) => void;
   /**
+   * Fired when the user wants to import lyrics from files into the library. The
+   * platform asks them to pick any number of files, adds each one to the
+   * library, then responds with {@link library-listed} and
+   * {@link library-import-ended}. Nothing happens if they cancel.
+   */
+  'library-import-attempt': () => void;
+  /**
    * Saves the text into the library file being edited, if any. Sent shortly
    * after the user stops typing, and when the app is hidden. Unlike
    * {@link editor-idle}, this is meant to be prompt so edits aren't lost if the
@@ -256,6 +263,14 @@ export interface PlatformToRendererListener {
    * @param entries Every set of lyrics in the library.
    */
   'library-listed': (entries: LibraryEntry[]) => void;
+  /**
+   * Fired when an import into the library has finished.
+   *
+   * @param imported How many files were added to the library.
+   * @param failed How many files couldn't be added, e.g., because they aren't
+   * lyrics.
+   */
+  'library-import-ended': (imported: number, failed: number) => void;
   /**
    * Fired whenever the file open in the editor changes, or is renamed.
    *

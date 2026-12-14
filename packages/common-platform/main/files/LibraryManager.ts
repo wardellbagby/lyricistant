@@ -5,6 +5,8 @@ import {
 } from '@lyricistant/common/preferences/PreferencesData';
 import { Logger } from '@lyricistant/common/Logger';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { Files } from '@lyricistant/common-platform/files/Files';
+import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
 import { getEditorText, Manager } from '@lyricistant/common-platform/Manager';
 import {
@@ -18,11 +20,15 @@ import { UiConfigProvider } from '@lyricistant/common-platform/ui/UiConfigProvid
  * autosaves the library file that's currently being edited.
  */
 export class LibraryManager implements Manager {
+  private static readonly IMPORT_DIALOG_TAG = 'import-lyrics';
+
   public constructor(
     private rendererDelegate: RendererDelegate,
     private fileManager: FileManager,
     private lyricsLibrary: LyricsLibrary,
     private preferences: Preferences,
+    private files: Files,
+    private fileHandlers: FileHandlers,
     private provideUiConfig: UiConfigProvider,
     private logger: Logger,
   ) {}
@@ -44,6 +50,7 @@ export class LibraryManager implements Manager {
     this.rendererDelegate.on('save-prefs', this.onPreferencesSaved);
     this.rendererDelegate.on('library-list-attempt', this.showLibrary);
     this.rendererDelegate.on('library-new-attempt', this.onNew);
+    this.rendererDelegate.on('library-import-attempt', this.onImport);
     this.rendererDelegate.on('library-open-attempt', this.onOpen);
     this.rendererDelegate.on('library-rename-attempt', this.onRename);
     this.rendererDelegate.on('library-delete-attempt', this.onDelete);
@@ -172,6 +179,65 @@ export class LibraryManager implements Manager {
       this.logger.error('Failed to create library file', e);
       this.rendererDelegate.send('file-opened', e, undefined, true);
     }
+  };
+
+  /** Lets the user pick files, and adds each of them to the library. */
+  private onImport = async () => {
+    if (!this.files.openFiles) {
+      this.logger.warn('Asked to import lyrics, but this platform cannot');
+      return;
+    }
+
+    let imported = 0;
+    let failed = 0;
+    let isDialogShowing = false;
+    try {
+      const files = await this.files.openFiles();
+      if (!files?.length) {
+        return;
+      }
+
+      this.rendererDelegate.send('show-dialog', {
+        tag: LibraryManager.IMPORT_DIALOG_TAG,
+        type: 'fullscreen',
+        message: 'Importing lyrics',
+        progress: 'indeterminate',
+      });
+      isDialogShowing = true;
+
+      // One at a time, so that files with the same name get different ids.
+      for (const file of files) {
+        try {
+          const handler = this.fileHandlers.find((it) => it.canHandle(file));
+          if (!handler) {
+            failed++;
+            continue;
+          }
+          const data = await handler.load(file);
+          await this.lyricsLibrary.import(
+            file.metadata.name ?? file.metadata.path,
+            data,
+          );
+          imported++;
+        } catch (e) {
+          this.logger.error('Failed to import lyrics', file.metadata, e);
+          failed++;
+        }
+      }
+    } catch (e) {
+      this.logger.error('Failed to import lyrics', e);
+      failed++;
+    } finally {
+      if (isDialogShowing) {
+        this.rendererDelegate.send(
+          'close-dialog',
+          LibraryManager.IMPORT_DIALOG_TAG,
+        );
+      }
+    }
+
+    await this.sendLibrary();
+    this.rendererDelegate.send('library-import-ended', imported, failed);
   };
 
   private onOpen = async (id: string) => {

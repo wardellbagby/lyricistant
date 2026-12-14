@@ -12,6 +12,8 @@ import {
   StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 import { UiConfig } from '@lyricistant/common/ui/UiConfig';
+import { Files } from '@lyricistant/common-platform/files/Files';
+import { FileHandler } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { Preferences } from '@lyricistant/common-platform/preferences/Preferences';
 import { MockRendererDelegate } from '@testing/utilities/MockRendererDelegate';
 import { mock, MockProxy } from 'jest-mock-extended';
@@ -31,6 +33,8 @@ describe('Library Manager', () => {
   let fileManager: MockProxy<FileManager>;
   let library: MockProxy<LyricsLibrary>;
   let preferences: MockProxy<Preferences>;
+  let files: MockProxy<Files>;
+  let textHandler: MockProxy<FileHandler>;
   let onLaunch: () => Promise<void> | void;
   let uiConfig: UiConfig;
   const entries = [
@@ -57,6 +61,11 @@ describe('Library Manager', () => {
       showBrowserWarning: false,
       promptOnUrlChange: false,
     };
+    files = mock();
+    textHandler = mock();
+    textHandler.canHandle.mockImplementation((file) =>
+      file.metadata.path.endsWith('.txt'),
+    );
     preferences.getPreferences.mockResolvedValue({});
     library.listEntries.mockResolvedValue(entries);
     fileManager.addRendererReadyListener.mockImplementation((listener) => {
@@ -67,6 +76,8 @@ describe('Library Manager', () => {
       fileManager,
       library,
       preferences,
+      files,
+      [textHandler],
       () => uiConfig,
       mock(),
     ).register();
@@ -242,5 +253,88 @@ describe('Library Manager', () => {
     await rendererDelegate.invoke('library-save-attempt', 'text');
 
     expect(fileManager.saveLibraryFile).toHaveBeenCalledWith('text');
+  });
+
+  describe('importing', () => {
+    const file = (path: string) => ({
+      metadata: { path },
+      data: new ArrayBuffer(0),
+    });
+
+    beforeEach(() => {
+      textHandler.load.mockResolvedValue({ lyrics: 'words' });
+    });
+
+    it('adds every picked file to the library and reports it', async () => {
+      files.openFiles.mockResolvedValue([file('a.txt'), file('b.txt')]);
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledWith('a.txt', { lyrics: 'words' });
+      expect(library.import).toHaveBeenCalledWith('b.txt', { lyrics: 'words' });
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-listed',
+        entries,
+      );
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-import-ended',
+        2,
+        0,
+      );
+    });
+
+    it('skips files it cannot handle or read, and keeps going', async () => {
+      files.openFiles.mockResolvedValue([
+        file('a.png'),
+        file('bad.txt'),
+        file('ok.txt'),
+      ]);
+      textHandler.load.mockRejectedValueOnce(new Error('corrupt'));
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledTimes(1);
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-import-ended',
+        1,
+        2,
+      );
+    });
+
+    it('does nothing when the user cancels', async () => {
+      files.openFiles.mockResolvedValue([]);
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).not.toHaveBeenCalled();
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'library-import-ended',
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it('closes its progress dialog when done', async () => {
+      files.openFiles.mockResolvedValue([file('a.txt')]);
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'show-dialog',
+        expect.objectContaining({ tag: 'import-lyrics' }),
+      );
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'close-dialog',
+        'import-lyrics',
+      );
+    });
+
+    it('ignores the request on platforms that cannot import', async () => {
+      files.openFiles = undefined;
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).not.toHaveBeenCalled();
+    });
   });
 });

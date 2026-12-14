@@ -100,6 +100,22 @@ export class LyricsLibrary {
   };
 
   /**
+   * Adds lyrics that came from a file, e.g., a `.txt` or `.lyrics` file the user
+   * picked, to the library.
+   *
+   * @param fileName The name of the file the lyrics came from. It becomes the
+   * name of the lyrics, unless they already have one.
+   * @returns The id of the new lyrics.
+   */
+  public import = async (fileName: string, data: FileData): Promise<string> => {
+    const id = this.generateId();
+    const name =
+      data.name?.trim() || fileName.replace(/\.(lyrics|txt)$/i, '').trim();
+    await this.save(id, { ...data, name: name || undefined });
+    return id;
+  };
+
+  /**
    * Sets the name. An empty name clears it, so the title is derived from the
    * lyrics again.
    */
