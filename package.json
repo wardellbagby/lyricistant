@@ -116,7 +116,6 @@
     "url-loader": "^4.1.1",
     "webpack": "^5.113.0",
     "webpack-dev-server": "^6.2.1",
-    "webpack-env": "^0.8.0",
     "webpack-merge": "^6.0.1"
   },
   "dependencies": {
