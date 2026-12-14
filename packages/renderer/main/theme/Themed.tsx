@@ -74,6 +74,19 @@ export const Themed: FunctionComponent<
       <ThemeProvider theme={theme}>
         <GlobalStyles
           styles={{
+            // Only the editor's text (and text inputs) should be selectable.
+            // Otherwise a drag or select-all can highlight the whole app UI.
+            body: {
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+            },
+            // Explicit, since read-only mode makes .cm-content non-editable,
+            // which would otherwise inherit "none" from the body and block
+            // copying.
+            '.cm-content, input, textarea': {
+              userSelect: 'text',
+              WebkitUserSelect: 'text',
+            },
             '.random-button': {
               color: theme.palette.primary.main,
               backgroundColor: theme.palette.background.default,
