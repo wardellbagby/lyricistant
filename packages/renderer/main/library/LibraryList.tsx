@@ -1,35 +1,32 @@
 import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
-import { formatLastModified } from '@lyricistant/renderer/library/formatLastModified';
+import { LibrarySearchField } from '@lyricistant/renderer/library/LibrarySearchField';
+import { useLibrarySearch } from '@lyricistant/renderer/library/useLibrarySearch';
+import { PressPosition } from '@lyricistant/renderer/library/useLongPress';
 import {
-  PressPosition,
-  useLongPress,
-} from '@lyricistant/renderer/library/useLongPress';
+  LibraryListRow,
+  VirtualLibraryList,
+} from '@lyricistant/renderer/library/VirtualLibraryList';
 import {
   Add,
-  Clear,
   Delete,
   Edit,
   FileDownload,
   FileUpload,
   MoreVert,
-  Search,
   Settings,
 } from '@mui/icons-material';
 import {
-  alpha,
   Box,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
   Fab,
+  Fade,
   IconButton,
-  InputAdornment,
-  List,
-  ListItem,
-  ListItemButton,
   ListItemIcon,
   ListItemText,
   Menu,
@@ -37,9 +34,10 @@ import {
   TextField,
   Toolbar,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 /** The props needed to render {@link LibraryList}. */
 export interface LibraryListProps {
@@ -57,103 +55,45 @@ export interface LibraryListProps {
 }
 
 /**
- * Whether an entry matches what the user searched for, ignoring case. Matches
- * against the name and the first line.
+ * @returns A function that always calls the latest `callback`, but is itself
+ * the same between renders, so it can be handed to memoized components.
  */
-const matchesSearch = (entry: LibraryEntry, search: string): boolean => {
-  const query = search.trim().toLowerCase();
-  return (
-    !query ||
-    entry.name.toLowerCase().includes(query) ||
-    entry.firstLine.toLowerCase().includes(query)
-  );
-};
-
-interface LibraryRowProps {
-  entry: LibraryEntry;
-  onOpen: () => void;
-  /** Called when the user long presses the row, to ask for its menu. */
-  onMenu: (position: PressPosition) => void;
-}
-
-/** A single card-like lyrics row. Long pressing it opens its menu. */
-const LibraryRow: React.FC<LibraryRowProps> = ({ entry, onOpen, onMenu }) => {
-  const { handlers, consumeLongPress } = useLongPress(onMenu);
-
-  return (
-    <ListItem
-      disablePadding
-      sx={{
-        backgroundColor: 'background.paper',
-        borderRadius: 1,
-        overflow: 'hidden',
-        flexShrink: 0,
-      }}
-    >
-      <ListItemButton
-        {...handlers}
-        onClick={() => {
-          if (!consumeLongPress()) {
-            onOpen();
-          }
-        }}
-        aria-haspopup={'menu'}
-        sx={(theme) => ({
-          // Long pressing shouldn't select text or show iOS' callout.
-          userSelect: 'none',
-          WebkitTouchCallout: 'none',
-          // The theme's hover color is the primary color, which is too loud for
-          // a whole row. Use a subtle shade of the text color instead.
-          '&:hover, &.Mui-focusVisible': {
-            backgroundColor: alpha(theme.palette.text.primary, 0.06),
-          },
-          '&:active': {
-            backgroundColor: alpha(theme.palette.text.primary, 0.1),
-          },
-        })}
-      >
-        <ListItemText
-          primary={entry.name}
-          secondary={
-            <>
-              <Typography
-                component={'span'}
-                variant={'caption'}
-                sx={{ marginRight: 1 }}
-              >
-                {formatLastModified(entry.lastModified)}
-              </Typography>
-              <Typography
-                component={'span'}
-                variant={'body2'}
-                color={'text.secondary'}
-              >
-                {entry.firstLine}
-              </Typography>
-            </>
-          }
-          slotProps={{
-            primary: { noWrap: true, sx: { fontWeight: 'bold' } },
-            secondary: { noWrap: true },
-          }}
-        />
-      </ListItemButton>
-    </ListItem>
-  );
+const useStableCallback = <Args extends unknown[]>(
+  callback: (...args: Args) => void,
+): ((...args: Args) => void) => {
+  const latest = useRef(callback);
+  latest.current = callback;
+  return useCallback((...args: Args) => latest.current(...args), []);
 };
 
 /**
  * A full-height, vertical list of all of the lyrics in the library, showing
  * each one's name, when it was last updated, and its first line as rounded
  * cards. Long pressing a card opens its rename and delete menu. Has a search
- * bar and a new lyrics button along the bottom, and an overflow menu for
- * settings and importing lyrics from files.
+ * bar (which searches the full text of the lyrics, showing where each matched)
+ * and a new lyrics button along the bottom, and an overflow menu for settings
+ * and importing lyrics from files. Only the cards on screen are rendered, so
+ * it stays fast with thousands of lyrics.
  */
 export const LibraryList: React.FC<LibraryListProps> = (props) => {
   const [renaming, setRenaming] = useState<LibraryEntry>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleting, setDeleting] = useState<LibraryEntry>(null);
-  const [search, setSearch] = useState('');
+  const {
+    query: search,
+    setQuery: setSearch,
+    results,
+    isLoading,
+  } = useLibrarySearch(props.entries);
+  const onOpen = useStableCallback(props.onOpenClicked);
+  const onMenu = useCallback(
+    (entry: LibraryEntry, position: PressPosition) =>
+      setRowMenu({ position, entry }),
+    [],
+  );
+  const prefersReducedMotion = useMediaQuery(
+    '(prefers-reduced-motion: reduce)',
+  );
   const isSmallLayout = useSmallLayout();
   const [overflowAnchor, setOverflowAnchor] = useState<HTMLElement>(null);
   const [rowMenu, setRowMenu] = useState<{
@@ -161,9 +101,12 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
     entry: LibraryEntry;
   }>(null);
 
-  const entries = useMemo(
-    () => props.entries.filter((entry) => matchesSearch(entry, search)),
-    [props.entries, search],
+  // Until the first results come back, keep showing everything.
+  const rows: LibraryListRow[] = useMemo(
+    () =>
+      results?.map((match) => ({ entry: match.entry, match })) ??
+      props.entries.map((entry) => ({ entry })),
+    [results, props.entries],
   );
 
   return (
@@ -237,43 +180,59 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
         </Menu>
       </Toolbar>
 
-      {entries.length === 0 ? (
-        <Box sx={{ padding: 4, textAlign: 'center', flexGrow: 1 }}>
-          <Typography color={'text.secondary'}>
-            {props.entries.length === 0
-              ? 'No lyrics yet. Tap + to write your first.'
-              : `No lyrics match "${search.trim()}".`}
-          </Typography>
-        </Box>
-      ) : (
-        <List
-          sx={{
-            overflowY: 'auto',
-            flexGrow: 1,
-            paddingX: 2,
-            paddingY: 0,
-            gap: 1,
-            // Cards stack in one column in the small layout, and fill the
-            // width with as many columns as fit in the large layout.
-            ...(isSmallLayout
-              ? { display: 'flex', flexDirection: 'column' }
-              : {
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-                  alignContent: 'start',
-                }),
-          }}
+      {/* Holds the list, so that the loading screen covers only it. */}
+      <Box
+        sx={{
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: '1 1 auto',
+          minHeight: 0,
+        }}
+      >
+        {rows.length === 0 ? (
+          <Box sx={{ padding: 4, textAlign: 'center', flexGrow: 1 }}>
+            <Typography color={'text.secondary'}>
+              {props.entries.length === 0
+                ? 'No lyrics yet. Tap + to write your first.'
+                : `No lyrics match "${search.trim()}".`}
+            </Typography>
+          </Box>
+        ) : (
+          <VirtualLibraryList
+            rows={rows}
+            isSingleColumn={isSmallLayout}
+            scrollResetKey={search.trim()}
+            onOpen={onOpen}
+            onMenu={onMenu}
+          />
+        )}
+        <Fade
+          in={isLoading}
+          // Fade's default timing, unless the user wants less motion.
+          {...(prefersReducedMotion ? { timeout: 0 } : {})}
+          unmountOnExit
         >
-          {entries.map((entry) => (
-            <LibraryRow
-              key={entry.id}
-              entry={entry}
-              onOpen={() => props.onOpenClicked(entry.id)}
-              onMenu={(position) => setRowMenu({ position, entry })}
-            />
-          ))}
-        </List>
-      )}
+          <Box
+            role={'status'}
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 2,
+              backgroundColor: 'background.default',
+            }}
+          >
+            <CircularProgress aria-label={'Searching'} />
+            <Typography color={'text.secondary'}>
+              Searching your lyrics…
+            </Typography>
+          </Box>
+        </Fade>
+      </Box>
 
       <Box
         sx={{
@@ -284,35 +243,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
           flexShrink: 0,
         }}
       >
-        <TextField
-          type={'search'}
-          size={'small'}
-          fullWidth
-          placeholder={'Search'}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          slotProps={{
-            htmlInput: { 'aria-label': 'Search lyrics' },
-            input: {
-              startAdornment: (
-                <InputAdornment position={'start'}>
-                  <Search />
-                </InputAdornment>
-              ),
-              endAdornment: search ? (
-                <InputAdornment position={'end'}>
-                  <IconButton
-                    size={'small'}
-                    aria-label={'Clear search'}
-                    onClick={() => setSearch('')}
-                  >
-                    <Clear fontSize={'small'} />
-                  </IconButton>
-                </InputAdornment>
-              ) : undefined,
-            },
-          }}
-        />
+        <LibrarySearchField onQueryChange={setSearch} />
         <Fab
           color={'primary'}
           size={'medium'}

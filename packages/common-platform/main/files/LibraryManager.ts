@@ -65,6 +65,7 @@ export class LibraryManager implements Manager {
     this.rendererDelegate.on('library-rename-attempt', this.onRename);
     this.rendererDelegate.on('library-delete-attempt', this.onDelete);
     this.rendererDelegate.on('library-delete-all-attempt', this.onDeleteAll);
+    this.rendererDelegate.on('library-search-attempt', this.onSearch);
     this.rendererDelegate.on(
       'library-rename-current-attempt',
       this.onRenameCurrent,
@@ -423,6 +424,19 @@ export class LibraryManager implements Manager {
     }
     await this.refreshLibrary();
     this.rendererDelegate.send('library-delete-all-ended', deleted);
+  };
+
+  private onSearch = async (query: string) => {
+    try {
+      this.rendererDelegate.send(
+        'library-searched',
+        query,
+        await this.lyricsLibrary.search(query),
+      );
+    } catch (e) {
+      this.logger.error('Failed to search the library', e);
+      this.rendererDelegate.send('library-searched', query, []);
+    }
   };
 
   private onSave = async (text: string) => {

@@ -104,6 +104,58 @@ describe('LyricsLibrary', () => {
     });
   });
 
+  it('searches the full text of the lyrics', async () => {
+    library.save('a.lyrics', {
+      lyrics: 'First line\nsecond line\nthe needle is here',
+    });
+    await library.save('b.lyrics', { lyrics: 'nothing to see' });
+
+    const results = await library.search('needle');
+
+    expect(results.map(({ entry }) => entry.id)).toEqual(['a.lyrics']);
+    expect(results[0].snippet.text).toBe('the needle is here');
+  });
+
+  it('searches the latest version of lyrics that were changed', async () => {
+    await library.save('a.lyrics', { lyrics: 'old words' });
+    expect(await library.search('new')).toHaveLength(0);
+
+    await library.save('a.lyrics', { lyrics: 'new words' });
+
+    expect(await library.search('new')).toHaveLength(1);
+    expect(await library.search('old')).toHaveLength(0);
+  });
+
+  it('does not search lyrics that were deleted', async () => {
+    await library.save('a.lyrics', { lyrics: 'words' });
+    await library.listEntries();
+    await library.delete('a.lyrics');
+
+    expect(await library.search('words')).toEqual([]);
+  });
+
+  it('searches what was last listed, without listing the storage again', async () => {
+    await library.save('a.lyrics', { lyrics: 'words' });
+    await library.listEntries();
+    const list = jest.spyOn(storage, 'list');
+
+    expect(await library.search('words')).toHaveLength(1);
+    expect(await library.search('other')).toHaveLength(0);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it('lists the storage again before searching once lyrics changed', async () => {
+    await library.save('a.lyrics', { lyrics: 'words' });
+    await library.listEntries();
+    await library.save('b.lyrics', { lyrics: 'more words' });
+    const list = jest.spyOn(storage, 'list');
+
+    expect(await library.search('words')).toHaveLength(2);
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(await library.search('words')).toHaveLength(2);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
   it('deletes every lyric', async () => {
     await library.create('one');
     await library.create('two');
