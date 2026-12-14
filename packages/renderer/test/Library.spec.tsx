@@ -30,8 +30,52 @@ describe('formatLastModified', () => {
   });
 });
 
+/**
+ * jsdom doesn't lay anything out, so every element is 0px by 0px, and the
+ * notebook's list would think there's no room to show any lyrics. Gives every
+ * element a size instead.
+ */
+const fakeLayout = (
+  sizes: Partial<
+    Record<'clientWidth' | 'clientHeight' | 'offsetHeight', number>
+  >,
+) => {
+  const originals = Object.keys(sizes).map(
+    (key) =>
+      [
+        key,
+        Object.getOwnPropertyDescriptor(HTMLElement.prototype, key),
+      ] as const,
+  );
+  Object.entries(sizes).forEach(([key, value]) =>
+    Object.defineProperty(HTMLElement.prototype, key, {
+      configurable: true,
+      get: () => value,
+    }),
+  );
+  return () =>
+    originals.forEach(([key, descriptor]) => {
+      if (descriptor) {
+        Object.defineProperty(HTMLElement.prototype, key, descriptor);
+      } else {
+        // It came from further up the prototype chain (e.g., Element).
+        delete HTMLElement.prototype[key as keyof HTMLElement];
+      }
+    });
+};
+
 describe('Library screen', () => {
   let platformDelegate: MockPlatformDelegate;
+  let restoreLayout: () => void;
+
+  beforeAll(() => {
+    restoreLayout = fakeLayout({ clientWidth: 1000, clientHeight: 800 });
+  });
+
+  afterAll(() => {
+    restoreLayout();
+  });
+
   // MockPlatformDelegate.send is loosely typed, so assert through a plain mock.
   const sent = () => platformDelegate.send as unknown as jest.Mock;
   const entries = [
@@ -264,7 +308,7 @@ describe('Library screen', () => {
     const field = screen.getByLabelText('Name');
     await userEvent.clear(field);
     await userEvent.type(field, 'Renamed');
-    await userEvent.click(screen.getByText('Rename'));
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
     expect(sent()).toHaveBeenCalledWith(
       'library-rename-attempt',
@@ -339,30 +383,178 @@ describe('Library screen', () => {
       expect.anything(),
     );
 
-    await userEvent.click(screen.getByText('Delete'));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(sent()).toHaveBeenCalledWith('library-delete-attempt', 'a.lyrics');
   });
 
-  it('filters by name and first line when searching', async () => {
-    const search = screen.getByLabelText('Search lyrics');
+  describe('searching', () => {
+    const typeSearch = async (text: string) => {
+      const search = screen.getByLabelText('Search lyrics');
+      await userEvent.clear(search);
+      await userEvent.type(search, text);
+    };
+    const waitForSearch = (query: string) =>
+      waitFor(() =>
+        expect(sent()).toHaveBeenLastCalledWith(
+          'library-search-attempt',
+          query,
+        ),
+      );
+    const darknessResult = {
+      entry: entries[1],
+      titleHighlights: [] as Array<{ start: number; end: number }>,
+      snippet: {
+        text: 'old friend in the darkness',
+        highlights: [{ start: 18, end: 26 }],
+      },
+    };
 
-    await userEvent.type(search, 'darkness');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('First')).toBeTruthy();
+    it('asks the platform to search, once the user stops typing', async () => {
+      await typeSearch('  darkness ');
 
-    await userEvent.clear(search);
-    await userEvent.type(search, 'SECOND');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('Second')).toBeTruthy();
+      await waitForSearch('darkness');
+      expect(
+        sent().mock.calls.filter(
+          ([channel]) => channel === 'library-search-attempt',
+        ),
+      ).toHaveLength(1);
+    });
 
-    await userEvent.clear(search);
-    await userEvent.type(search, 'nothing like this');
-    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
-    expect(screen.getByText(/No lyrics match/)).toBeTruthy();
+    it('shows the results, with where they matched', async () => {
+      await typeSearch('darkness');
+      await waitForSearch('darkness');
 
-    await userEvent.click(screen.getByLabelText('Clear search'));
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+      await platformDelegate.invoke('library-searched', 'darkness', [
+        darknessResult,
+      ]);
+
+      const items = screen.getAllByRole('listitem');
+      expect(items).toHaveLength(1);
+      expect(within(items[0]).getByText('First')).toBeTruthy();
+      expect(items[0].querySelector('mark').textContent).toBe('darkness');
+      expect(items[0].textContent).toContain('old friend in the darkness');
+      expect(items[0].textContent).not.toContain('Hello darkness');
+    });
+
+    it('highlights matches in the title', async () => {
+      await typeSearch('sec');
+      await waitForSearch('sec');
+
+      await platformDelegate.invoke('library-searched', 'sec', [
+        {
+          entry: entries[0],
+          titleHighlights: [{ start: 0, end: 3 }],
+          snippet: null,
+        },
+      ]);
+
+      const item = screen.getByRole('listitem');
+      expect(item.querySelector('mark').textContent).toBe('Sec');
+      expect(within(item).getByText('Another line')).toBeTruthy();
+    });
+
+    it('ignores results for anything other than the current search', async () => {
+      await typeSearch('darkness');
+      await waitForSearch('darkness');
+
+      await platformDelegate.invoke('library-searched', 'dark', []);
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('says when nothing matched', async () => {
+      await typeSearch('nothing like this');
+      await waitForSearch('nothing like this');
+
+      await platformDelegate.invoke(
+        'library-searched',
+        'nothing like this',
+        [],
+      );
+
+      expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+      expect(screen.getByText(/No lyrics match/)).toBeTruthy();
+    });
+
+    it('searches again when the library changes', async () => {
+      await typeSearch('darkness');
+      await waitForSearch('darkness');
+      sent().mockClear();
+
+      await platformDelegate.invoke('library-listed', [entries[1]]);
+
+      await waitForSearch('darkness');
+    });
+
+    it('shows a loading screen while a slow search is running', async () => {
+      await typeSearch('darkness');
+      await waitForSearch('darkness');
+
+      await waitFor(() =>
+        expect(screen.getByText('Searching your lyrics…')).toBeTruthy(),
+      );
+      expect(screen.getByRole('status')).toBeTruthy();
+
+      await platformDelegate.invoke('library-searched', 'darkness', [
+        darknessResult,
+      ]);
+      // It stays up for a little while, so it doesn't flicker.
+      expect(screen.getByText('Searching your lyrics…')).toBeTruthy();
+
+      await waitFor(() =>
+        expect(screen.queryByText('Searching your lyrics…')).toBeNull(),
+      );
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    it('does not show a loading screen for a quick search', async () => {
+      await typeSearch('darkness');
+      await waitForSearch('darkness');
+      await platformDelegate.invoke('library-searched', 'darkness', [
+        darknessResult,
+      ]);
+
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      expect(screen.queryByText('Searching your lyrics…')).toBeNull();
+    });
+
+    it('shows everything again when the search is cleared', async () => {
+      await typeSearch('darkness');
+      await waitForSearch('darkness');
+      await platformDelegate.invoke('library-searched', 'darkness', [
+        darknessResult,
+      ]);
+
+      await userEvent.click(screen.getByLabelText('Clear search'));
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+      expect(screen.getByText('Hello darkness')).toBeTruthy();
+    });
+  });
+
+  it('only renders the lyrics that fit on screen', async () => {
+    const many = Array.from({ length: 500 }, (_, index) => ({
+      id: `${index}.lyrics`,
+      name: `Lyrics ${index}`,
+      hasCustomName: true,
+      lastModified: 500 - index,
+      firstLine: '',
+    }));
+    // Every card is 72px tall, so only about a dozen rows fit in the 800px list.
+    const restoreCardLayout = fakeLayout({ offsetHeight: 72 });
+    try {
+      await platformDelegate.invoke('library-listed', many);
+
+      const items = screen.getAllByRole('listitem');
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.length).toBeLessThan(50);
+      expect(screen.getByText('Lyrics 0')).toBeTruthy();
+      expect(screen.queryByText('Lyrics 499')).toBeNull();
+    } finally {
+      restoreCardLayout();
+    }
   });
 
   it('does not offer importing files', () => {

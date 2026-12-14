@@ -141,6 +141,7 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@octokit/rest": "^22.0.0",
+    "@tanstack/react-virtual": "^3.15.0",
     "@wessberg/di": "^3.0.2",
     "@xstate/react": "^5.0.5",
     "axios": "^1.9.0",

@@ -1,3 +1,4 @@
+import { toLoggableArguments } from '@lyricistant/common/LogArguments';
 import {
   PlatformChannel,
   PlatformToRendererListener,
@@ -44,7 +45,10 @@ export class WebRendererDelegate implements RendererDelegate {
     channel: Channel,
     ...args: Parameters<PlatformToRendererListener[Channel]>
   ): void {
-    this.logger.info('Sending data to renderer', { channel, args });
+    this.logger.info('Sending data to renderer', {
+      channel,
+      args: toLoggableArguments(args),
+    });
     renderer.receive(channel, args);
   }
 

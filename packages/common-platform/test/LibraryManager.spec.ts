@@ -12,6 +12,7 @@ import {
   StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 import { UiConfig } from '@lyricistant/common/ui/UiConfig';
+import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { FileHandler } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { Preferences } from '@lyricistant/common-platform/preferences/Preferences';
@@ -652,6 +653,40 @@ describe('Library Manager', () => {
       await rendererDelegate.invoke('library-import-attempt');
 
       expect(library.import).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('searching', () => {
+    it('sends back the results along with the query', async () => {
+      const results: LibrarySearchResult[] = [
+        {
+          entry: entries[0],
+          titleHighlights: [{ start: 0, end: 1 }],
+          snippet: null,
+        },
+      ];
+      library.search.mockResolvedValue(results);
+
+      await rendererDelegate.invoke('library-search-attempt', 'a');
+
+      expect(library.search).toHaveBeenCalledWith('a');
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-searched',
+        'a',
+        results,
+      );
+    });
+
+    it('sends back no results when searching fails', async () => {
+      library.search.mockRejectedValue(new Error('unreadable'));
+
+      await rendererDelegate.invoke('library-search-attempt', 'a');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-searched',
+        'a',
+        [],
+      );
     });
   });
 

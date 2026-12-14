@@ -6,6 +6,7 @@ import {
   LibraryEntry,
   LibraryFileInfo,
 } from '@lyricistant/common/files/LibraryEntry';
+import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { ParsedHistoryData } from '@lyricistant/common/history/ParsedHistoryData';
 import {
@@ -141,6 +142,14 @@ export interface RendererToPlatformListener {
    */
   'library-delete-all-attempt': () => void;
   /**
+   * Fired when the user searches the library. The platform matches the query
+   * against the title and the full text of every lyric, then responds with
+   * {@link library-searched}.
+   *
+   * @param query What the user searched for. Never empty.
+   */
+  'library-search-attempt': (query: string) => void;
+  /**
    * Fired when the user wants to import lyrics from files into the library. The
    * platform asks them to pick any number of files, adds each one to the
    * library, then responds with {@link library-listed} and
@@ -275,6 +284,14 @@ export interface PlatformToRendererListener {
    * @param entries Every set of lyrics in the library.
    */
   'library-listed': (entries: LibraryEntry[]) => void;
+  /**
+   * Fired in response to {@link library-search-attempt}.
+   *
+   * @param query The query that was searched for, so that the renderer can
+   * ignore results for anything other than what's in the search bar now.
+   * @param results The lyrics that matched, best match first.
+   */
+  'library-searched': (query: string, results: LibrarySearchResult[]) => void;
   /**
    * Fired when an import into the library has finished.
    *

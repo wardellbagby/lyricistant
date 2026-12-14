@@ -1,3 +1,4 @@
+import { toLoggableArguments } from '@lyricistant/common/LogArguments';
 import {
   PlatformDelegate,
   RendererDelegate,
@@ -77,7 +78,7 @@ export class ElectronRendererDelegate implements RendererDelegate {
   }
 
   public send(channel: string, ...args: unknown[]): void {
-    logger.info('Sending data to renderer', channel, args);
+    logger.info('Sending data to renderer', channel, toLoggableArguments(args));
     args.forEach((arg) => {
       if (isError(arg)) {
         logger.error(arg.message, arg);
@@ -128,7 +129,7 @@ class ElectronPlatformDelegate implements PlatformDelegate {
   }
 
   public send(channel: string, ...args: unknown[]): void {
-    logger.info('Sending data to platform', channel, args);
+    logger.info('Sending data to platform', channel, toLoggableArguments(args));
     args.forEach((arg) => {
       if (isError(arg)) {
         logger.error(arg.message, arg);

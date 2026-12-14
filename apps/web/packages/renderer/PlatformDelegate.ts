@@ -1,3 +1,4 @@
+import { toLoggableArguments } from '@lyricistant/common/LogArguments';
 import {
   PlatformChannel,
   PlatformDelegate,
@@ -41,7 +42,10 @@ class WebPlatformDelegate implements PlatformDelegate {
     channel: Channel,
     ...args: Parameters<RendererToPlatformListener[Channel]>
   ): void {
-    logger.info('Sending data to platform', { channel, args });
+    logger.info('Sending data to platform', {
+      channel,
+      args: toLoggableArguments(args),
+    });
     platform.receive(channel, args);
   }
 }
