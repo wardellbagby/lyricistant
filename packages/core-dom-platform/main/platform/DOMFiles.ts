@@ -95,6 +95,7 @@ export class DOMFiles implements Files {
         metadata: { path: file.name, name: file.name },
         data: await file.arrayBuffer(),
         type: file.type,
+        lastModified: file.lastModified,
       })),
     );
     return {

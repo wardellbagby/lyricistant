@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
 import android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSArray
@@ -13,6 +14,7 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import java.io.File
 
 @CapacitorPlugin(name = "Files")
 @OptIn(ExperimentalUnsignedTypes::class)
@@ -38,6 +40,28 @@ class FilesPlugin : Plugin() {
     }
 
     startActivityForResult(call, intent, "openFilesResult")
+  }
+
+  /**
+   * Sets the modified time of the lyrics file `id` to `lastModified` (in ms).
+   * Capacitor's file plugin can't, and imported lyrics should keep the time
+   * they were really last edited, not when they were imported.
+   */
+  @PluginMethod
+  fun setModified(call: PluginCall) {
+    val id = call.getString("id")
+    val modified = call.getDouble("lastModified")
+    if (id == null || modified == null || id.contains('/') || id.contains("..")) {
+      call.reject("id and lastModified are required")
+      return
+    }
+    // Capacitor's Directory.Data, and where MobileLyricsStorage keeps lyrics.
+    val file = File(File(context.filesDir, "lyrics"), id)
+    if (file.setLastModified(modified.toLong())) {
+      call.resolve()
+    } else {
+      call.reject("Unable to set the modified time of $id")
+    }
   }
 
   @PluginMethod
@@ -103,7 +127,10 @@ class FilesPlugin : Plugin() {
     var unreadable = 0
     uris.forEach { uri ->
       runCatching {
-        files.put(PlatformFile(uri.toString(), uri.displayName, uri.read()))
+        files.put(PlatformFile(uri.toString(), uri.displayName, uri.read()).apply {
+          // Kept so that imported lyrics don't look newly written.
+          uri.lastModified?.let { put("lastModified", it) }
+        })
       }.onFailure { unreadable++ }
     }
     call.resolve(JSObject().apply {
@@ -148,6 +175,21 @@ class FilesPlugin : Plugin() {
         reject(it.message)
       }
   }
+
+  /** When the document was last modified, in ms, if its provider says. */
+  private val Uri.lastModified: Long?
+    get() = runCatching {
+      context.contentResolver.query(
+        this, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null
+      )?.use {
+        val index = it.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+        if (!it.moveToFirst() || index < 0 || it.isNull(index)) {
+          null
+        } else {
+          it.getLong(index).takeIf { modified -> modified > 0 }
+        }
+      }
+    }.getOrNull()
 
   private val Uri.displayName: String?
     get() = context.contentResolver.query(

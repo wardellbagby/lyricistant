@@ -409,8 +409,16 @@ describe('Library Manager', () => {
 
       await rendererDelegate.invoke('library-import-attempt');
 
-      expect(library.import).toHaveBeenCalledWith('a.txt', { lyrics: 'words' });
-      expect(library.import).toHaveBeenCalledWith('b.txt', { lyrics: 'words' });
+      expect(library.import).toHaveBeenCalledWith(
+        'a.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
+      expect(library.import).toHaveBeenCalledWith(
+        'b.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
       expect(rendererDelegate.send).toHaveBeenCalledWith(
         'library-listed',
         entries,
@@ -419,6 +427,21 @@ describe('Library Manager', () => {
         'library-import-ended',
         2,
         0,
+      );
+    });
+
+    it('keeps the modified time of each picked file', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [{ ...file('a.txt'), lastModified: 1234 }],
+        unreadable: 0,
+      });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledWith(
+        'a.txt',
+        { lyrics: 'words' },
+        1234,
       );
     });
 
@@ -478,12 +501,16 @@ describe('Library Manager', () => {
 
       await rendererDelegate.invoke('library-import-attempt');
 
-      expect(library.import).toHaveBeenCalledWith('My Song.txt', {
-        lyrics: 'words',
-      });
-      expect(library.import).toHaveBeenCalledWith('Other.txt', {
-        lyrics: 'words',
-      });
+      expect(library.import).toHaveBeenCalledWith(
+        'My Song.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
+      expect(library.import).toHaveBeenCalledWith(
+        'Other.txt',
+        { lyrics: 'words' },
+        undefined,
+      );
     });
 
     it('does nothing when the user cancels', async () => {

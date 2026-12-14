@@ -273,6 +273,7 @@ export class LibraryManager implements Manager {
             // lyrics after the folders they were in.
             file.metadata.name ?? file.metadata.path.split(/[\\/]/).pop(),
             data,
+            file.lastModified,
           );
           imported++;
         } catch (e) {

@@ -39,6 +39,22 @@ describe('Electron lyrics storage', () => {
     );
   });
 
+  it('sets the modified time when given one', async () => {
+    await storage.write('a.lyrics', new ArrayBuffer(2), 1234);
+
+    expect<unknown>(fs.utimes).toHaveBeenCalledWith(
+      '/user/lyrics/a.lyrics.tmp',
+      new Date(1234),
+      new Date(1234),
+    );
+  });
+
+  it('leaves the modified time alone when not given one', async () => {
+    await storage.write('a.lyrics', new ArrayBuffer(2));
+
+    expect<unknown>(fs.utimes).not.toHaveBeenCalled();
+  });
+
   it('ignores deleting a file that does not exist', async () => {
     fs.unlink.mockRejectedValue({ code: 'ENOENT' });
 

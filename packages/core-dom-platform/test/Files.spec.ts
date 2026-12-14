@@ -54,7 +54,7 @@ describe('Files', () => {
   it('shows a dialog to choose several files to import', async () => {
     fs.openFile.mockResolvedValue([
       new File(['One'], 'one.txt', { type: 'text/plain' }),
-      new File(['Two'], 'two.txt', { type: 'text/plain' }),
+      new File(['Two'], 'two.txt', { type: 'text/plain', lastModified: 1234 }),
     ] as never);
 
     const actual = await files.openFiles();
@@ -64,6 +64,7 @@ describe('Files', () => {
       'two.txt',
     ]);
     expect(new TextDecoder().decode(actual.files[1].data)).toBe('Two');
+    expect(actual.files[1].lastModified).toBe(1234);
     expect(fs.openFile).toHaveBeenCalledWith(
       expect.objectContaining({ multiple: true }),
     );
