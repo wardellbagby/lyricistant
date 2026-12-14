@@ -7,6 +7,7 @@ import {
   test as base,
 } from '@playwright/test';
 import {
+  enterEditor,
   useMockDefinitions,
   useMockRhymes,
   waitForAppReady,
@@ -110,6 +111,9 @@ export const test = base.extend<ElectronOptions & ElectronFixtures>({
           ),
       );
     }
+
+    // The app launches into the lyrics library; the shared tests need the editor.
+    await enterEditor(appWindow);
 
     await use(appWindow);
   },

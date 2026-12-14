@@ -1,4 +1,10 @@
-import addCommonUiTests from '@lyricistant/common-ui-tests';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import addCommonUiTests, {
+  clickMenuButton,
+  getEditor,
+} from '@lyricistant/common-ui-tests';
 import { expect, test, WindowSize } from './fixtures';
 
 const windowSizes: { label: string; size: WindowSize | null }[] = [
@@ -18,6 +24,72 @@ for (const { label, size } of windowSizes) {
 
     test('has a title of untitled', async ({ page }) => {
       await expect(page).toHaveTitle('Untitled');
+    });
+
+    test('imports lyrics from several files', async ({ electronApp, page }) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyricistant-import-'));
+      const files = [
+        ['first.txt', 'Imported first line'],
+        ['second.txt', 'Imported second line'],
+      ].map(([name, text]) => {
+        const file = path.join(dir, name);
+        fs.writeFileSync(file, text);
+        return file;
+      });
+      try {
+        // The native file dialog can't be driven, so answer it directly.
+        await electronApp.evaluate(({ dialog }, filePaths) => {
+          dialog.showOpenDialog = async () => ({ canceled: false, filePaths });
+        }, files);
+
+        await clickMenuButton(page, 'Back to library');
+        await page.getByRole('button', { name: 'More options' }).click();
+        await page.getByRole('menuitem', { name: 'Import lyrics' }).click();
+
+        await expect(page.getByText('Imported 2 lyrics.')).toBeVisible();
+        const entries = page.getByRole('listitem');
+        await expect(entries).toHaveCount(2);
+        // Imported lyrics are named after the files they came from.
+        await expect(entries.filter({ hasText: 'first' })).toHaveCount(1);
+        await expect(entries.filter({ hasText: 'second' })).toHaveCount(1);
+        await expect(
+          entries.filter({ hasText: 'Imported first line' }),
+        ).toHaveCount(1);
+        await expect(
+          entries.filter({ hasText: 'Imported second line' }),
+        ).toHaveCount(1);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    test('exports all lyrics as a zip', async ({ electronApp, page }) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyricistant-export-'));
+      const zipPath = path.join(dir, 'notebook.zip');
+      try {
+        const editor = getEditor(page);
+        await editor.click();
+        await editor.pressSequentially('Exported line');
+        await expect(editor).toHaveText('Exported line');
+
+        // The native save dialog can't be driven, so answer it directly.
+        await electronApp.evaluate(({ dialog }, filePath) => {
+          dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+        }, zipPath);
+
+        await clickMenuButton(page, 'Back to library');
+        await page.getByRole('button', { name: 'More options' }).click();
+        await page.getByRole('menuitem', { name: 'Export all lyrics' }).click();
+
+        await expect(page.getByText('Exported 1 lyric.')).toBeVisible();
+        // A zip of .lyrics files, which are zips themselves.
+        const bytes = fs.readFileSync(zipPath);
+        expect([...bytes.subarray(0, 4)]).toEqual([80, 75, 3, 4]);
+        // Named after the lyrics, not the file they're stored in.
+        expect(bytes.includes(Buffer.from('Exported line.lyrics'))).toBe(true);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
     });
 
     addCommonUiTests(test);

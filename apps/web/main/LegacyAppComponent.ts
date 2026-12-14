@@ -2,6 +2,7 @@ import {
   registerCoreDOMManagers,
   registerCoreDOMPlatform,
 } from '@lyricistant/core-dom-platform/AppComponents';
+import { UnsupportedLyricsStorage } from '@lyricistant/common-platform/files/UnsupportedLyricsStorage';
 import { UnloadManager } from '@lyricistant/core-dom-platform/platform/UnloadManager';
 import { DIContainer } from '@wessberg/di';
 
@@ -12,7 +13,12 @@ import { DIContainer } from '@wessberg/di';
 export const createComponent = (): DIContainer => {
   const component = new DIContainer();
 
-  registerCoreDOMPlatform({}, component);
+  component.registerSingleton<UnsupportedLyricsStorage>();
+
+  registerCoreDOMPlatform(
+    { lyricsStorage: () => component.get<UnsupportedLyricsStorage>() },
+    component,
+  );
   component.registerSingleton<UnloadManager>();
 
   registerCoreDOMManagers(component, component.get<UnloadManager>());

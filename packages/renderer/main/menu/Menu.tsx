@@ -3,6 +3,7 @@ import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import {
   AddCircle,
+  ArrowBack,
   Edit,
   EditOff,
   FolderOpen,
@@ -28,6 +29,7 @@ import {
 import React, {
   MouseEvent,
   PropsWithChildren,
+  ReactNode,
   useEffect,
   useMemo,
   useState,
@@ -73,6 +75,8 @@ interface AppBarProps {
   direction: 'horizontal' | 'vertical';
   leading: MenuItemData[];
   trailing: MenuItemData[];
+  /** Shown between the leading and trailing buttons. Horizontal only. */
+  center?: ReactNode;
 }
 
 const toMenuIcon = (item: MenuItemData) => (
@@ -117,7 +121,15 @@ const MenuBar = (props: AppBarProps) => {
       flexDirection={isHorizontal ? 'row' : 'column'}
     >
       {leading.map(toMenuIcon)}
-      <Box flexGrow={'1'} />
+      <Box
+        flexGrow={'1'}
+        flexShrink={'1'}
+        minWidth={0}
+        display={'flex'}
+        alignItems={'center'}
+      >
+        {isHorizontal ? props.center : null}
+      </Box>
       <MenuIcon
         sx={{ display: isHorizontal ? undefined : 'none' }}
         ariaLabel={'Additional Menu Buttons'}
@@ -166,6 +178,16 @@ const MenuBar = (props: AppBarProps) => {
 
 /** The props needed to render {@link Menu}. */
 export interface MenuProps {
+  /** Invoked when the back to library button is clicked. Omit to hide it. */
+  onLibraryClicked?: () => void;
+  /**
+   * Whether the lyrics being edited live in the library. They save on their
+   * own and new lyrics are made from the library, so the new, open, and save
+   * buttons are hidden.
+   */
+  isLibraryFile?: boolean;
+  /** Shown inline in the bar when it's horizontal, e.g., the lyrics' title. */
+  title?: ReactNode;
   onReadOnlyToggled: (readOnly: boolean) => void;
   /** Invoked when the new button is clicked */
   onNewClicked: () => void;
@@ -202,27 +224,35 @@ export const Menu: React.FC<MenuProps> = (props) => {
   const leadingIcons = useMemo(
     () =>
       [
-        !isReadOnly && {
-          label: 'New file',
-          icon: AddCircle,
-          onClick: props.onNewClicked,
+        props.onLibraryClicked && {
+          label: 'Back to library',
+          icon: ArrowBack,
+          onClick: props.onLibraryClicked,
         },
-        !isReadOnly &&
+        !props.isLibraryFile &&
+          !isReadOnly && {
+            label: 'New file',
+            icon: AddCircle,
+            onClick: props.onNewClicked,
+          },
+        !props.isLibraryFile &&
+          !isReadOnly &&
           uiConfig?.showOpen && {
             label: 'Open file',
             icon: FolderOpen,
             onClick: props.onOpenClicked,
           },
-        {
+        !props.isLibraryFile && {
           label: 'Save file',
           icon: Save,
           onClick: props.onSaveClicked,
         },
-        uiConfig?.showOpen && {
-          label: 'View file history',
-          icon: History,
-          onClick: props.onFileHistoryClicked,
-        },
+        !props.isLibraryFile &&
+          uiConfig?.showOpen && {
+            label: 'View file history',
+            icon: History,
+            onClick: props.onFileHistoryClicked,
+          },
       ].filter((node) => node),
     [uiConfig, props],
   );
@@ -270,6 +300,7 @@ export const Menu: React.FC<MenuProps> = (props) => {
           direction={direction}
           leading={leadingIcons}
           trailing={trailingIcons}
+          center={props.title}
         />
       </Paper>
     </Box>

@@ -5,6 +5,7 @@ import {
   DetailPaneVisibility,
   Font,
   RhymeSource,
+  StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import {
@@ -102,6 +103,7 @@ interface PreferencesProps {
  */
 export const Preferences = (props: PreferencesProps) => {
   const [originalPreferenceData] = useChannelData('prefs-updated', props.open);
+  const [uiConfig] = useChannelData('ui-config');
   const [preferencesData, setPreferencesData] = useState(
     originalPreferenceData,
   );
@@ -151,6 +153,13 @@ export const Preferences = (props: PreferencesProps) => {
     setPreferencesData({
       ...preferencesData,
       detailPaneVisibility,
+    });
+  };
+
+  const onStorageModeChanged = (storageMode: StorageMode) => {
+    setPreferencesData({
+      ...preferencesData,
+      storageMode,
     });
   };
 
@@ -268,6 +277,24 @@ export const Preferences = (props: PreferencesProps) => {
             />
 
             <Header label={'Other'} />
+
+            {uiConfig?.showNotebook !== false && (
+              <SelectBox
+                value={preferencesData.storageMode}
+                onChange={onStorageModeChanged}
+                items={[
+                  {
+                    value: StorageMode.Notebook,
+                    label: 'Notebook (saved in the app)',
+                  },
+                  {
+                    value: StorageMode.Files,
+                    label: 'Files (open and save)',
+                  },
+                ]}
+                label={'Where lyrics are kept'}
+              />
+            )}
 
             <SelectBox
               value={preferencesData.rhymeSource}

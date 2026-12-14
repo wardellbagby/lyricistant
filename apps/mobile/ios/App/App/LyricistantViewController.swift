@@ -31,6 +31,7 @@ class LyricistantViewController: CAPBridgeViewController {
         super.viewDidLoad()
 
         bridge?.registerPluginInstance(FilesPlugin())
+        bridge?.registerPluginInstance(CloudSyncPlugin())
     }
 
     override func capacitorDidLoad() {

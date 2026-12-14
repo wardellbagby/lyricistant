@@ -4,6 +4,7 @@ import {
   ColorScheme,
   DefaultFileType,
   DetailPaneVisibility,
+  StorageMode,
   Font,
   PreferencesData,
   RhymeSource,
@@ -14,6 +15,7 @@ import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { FileHandler } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
+import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
 import { RecentFiles } from '@lyricistant/common-platform/files/RecentFiles';
 import { Preferences } from '@lyricistant/common-platform/preferences/Preferences';
 import { MockRendererDelegate } from '@testing/utilities/MockRendererDelegate';
@@ -34,6 +36,7 @@ describe('File Manager', () => {
   let lyricsFileHandler: MockProxy<FileHandler>;
   let textFileHandler: MockProxy<FileHandler>;
   let preferences: MockProxy<Preferences>;
+  let lyricsLibrary: MockProxy<LyricsLibrary>;
   let buffers: MockProxy<Buffers>;
   let mockExtension: MockProxy<Writable<FileDataExtension>>;
   let rendererDelegate: MockRendererDelegate;
@@ -44,6 +47,7 @@ describe('File Manager', () => {
     textSize: 16,
     rhymeSource: RhymeSource.Offline,
     detailPaneVisibility: DetailPaneVisibility.Always_Show,
+    storageMode: StorageMode.Notebook,
   };
 
   beforeEach(() => {
@@ -84,6 +88,7 @@ describe('File Manager', () => {
       defaultFileType: DefaultFileType.Lyricistant_Lyrics,
     });
 
+    lyricsLibrary = mock();
     buffers = mock();
     buffers.stringToBuffer.mockImplementation(encode);
     buffers.bufferToString.mockImplementation(decode);
@@ -114,6 +119,7 @@ describe('File Manager', () => {
       [mockExtension],
       preferences,
       mock(),
+      lyricsLibrary,
     );
   });
 
@@ -740,5 +746,189 @@ describe('File Manager', () => {
     await rendererDelegate.invoke('save-file-attempt', 'Peekaboo');
 
     expect(files.saveFile).not.toHaveBeenCalled();
+  });
+
+  describe('library files', () => {
+    beforeEach(() => {
+      lyricsLibrary.load.mockResolvedValue({
+        lyrics: 'Hello',
+        name: 'My Song',
+      });
+      manager.register();
+    });
+
+    it('opens library files without touching recents', async () => {
+      const listener = jest.fn();
+      manager.addOnFileChangedListener(listener);
+
+      await manager.openLibraryFile('Song.lyrics');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'file-opened',
+        undefined,
+        'Hello',
+        true,
+      );
+      expect(listener).toHaveBeenCalledWith('My Song', ['1', '2', '3']);
+      expect(recentFiles.setRecentFiles).not.toHaveBeenCalled();
+      expect(manager.getCurrentLibraryId()).toBe('Song.lyrics');
+    });
+
+    it('titles unnamed lyrics by their first line', async () => {
+      lyricsLibrary.load.mockResolvedValue({ lyrics: '\nHello\nthere' });
+      const listener = jest.fn();
+      manager.addOnFileChangedListener(listener);
+
+      await manager.openLibraryFile('Song.lyrics');
+
+      expect(listener).toHaveBeenCalledWith('Hello', expect.anything());
+    });
+
+    it('titles empty, unnamed lyrics Untitled, whatever the id is', async () => {
+      lyricsLibrary.load.mockResolvedValue({ lyrics: '' });
+      const listener = jest.fn();
+      manager.addOnFileChangedListener(listener);
+
+      await manager.openLibraryFile('Song.lyrics');
+
+      expect(listener).toHaveBeenCalledWith('Untitled', expect.anything());
+    });
+
+    it('tells the renderer which library file is open', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-file-changed',
+        { id: 'Song.lyrics', name: 'My Song' },
+      );
+
+      await manager.closeLibraryFile('Hello');
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-file-changed',
+        null,
+      );
+    });
+
+    it('renames the open library file and saves its latest text', async () => {
+      const listener = jest.fn();
+      manager.addOnFileChangedListener(listener);
+      await manager.openLibraryFile('Song.lyrics');
+
+      await manager.renameCurrentLibraryFile('  New Name ', 'Edited');
+
+      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Edited', name: 'New Name' }),
+      );
+      expect(rendererDelegate.send).toHaveBeenLastCalledWith(
+        'library-file-changed',
+        { id: 'Song.lyrics', name: 'New Name' },
+      );
+      expect(listener).toHaveBeenLastCalledWith('New Name', expect.anything());
+      // Later saves keep the new name.
+      await manager.saveLibraryFile('Edited more');
+      expect(lyricsLibrary.save).toHaveBeenLastCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Edited more', name: 'New Name' }),
+      );
+    });
+
+    it('derives the title again when renamed to empty', async () => {
+      const listener = jest.fn();
+      manager.addOnFileChangedListener(listener);
+      await manager.openLibraryFile('Song.lyrics');
+
+      await manager.renameCurrentLibraryFile('  ', 'First line\nSecond');
+
+      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ name: undefined }),
+      );
+      expect(rendererDelegate.send).toHaveBeenLastCalledWith(
+        'library-file-changed',
+        { id: 'Song.lyrics', name: undefined },
+      );
+      expect(listener).toHaveBeenLastCalledWith(
+        'First line',
+        expect.anything(),
+      );
+    });
+
+    it('does not rename files that are not in the library', async () => {
+      await manager.renameCurrentLibraryFile('Name', 'Text');
+
+      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    });
+
+    it('creates and opens new library files', async () => {
+      lyricsLibrary.create.mockResolvedValue('Untitled.lyrics');
+
+      await manager.createLibraryFile();
+
+      expect(lyricsLibrary.load).toHaveBeenCalledWith('Untitled.lyrics');
+      expect(manager.getCurrentLibraryId()).toBe('Untitled.lyrics');
+    });
+
+    it('saves into the library, preserving the name, when saving', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+
+      await rendererDelegate.invoke('save-file-attempt', 'Edited');
+
+      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Edited', name: 'My Song' }),
+      );
+      expect(files.saveFile).not.toHaveBeenCalled();
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'file-save-ended',
+        null,
+        'My Song',
+      );
+    });
+
+    it('skips saving text that has not changed', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+
+      await manager.saveLibraryFile('Hello');
+      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+
+      await manager.saveLibraryFile('Hello again');
+      await manager.saveLibraryFile('Hello again');
+      expect(lyricsLibrary.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing when saving a non-library file to the library', async () => {
+      await manager.saveLibraryFile('Edited');
+
+      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    });
+
+    it('saves then resets when closing a library file', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+
+      await manager.closeLibraryFile('Edited');
+
+      expect(lyricsLibrary.save).toHaveBeenCalled();
+      expect(manager.getCurrentLibraryId()).toBeNull();
+      expect(rendererDelegate.send).toHaveBeenCalledWith('new-file-created');
+    });
+
+    it('leaves non-library files alone when closing', async () => {
+      await manager.closeLibraryFile('Edited');
+
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'new-file-created',
+      );
+      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    });
+
+    it('deletes blank unnamed library files when closing', async () => {
+      lyricsLibrary.load.mockResolvedValue({ lyrics: '' });
+      await manager.openLibraryFile('Untitled.lyrics');
+
+      await manager.closeLibraryFile('  \n');
+
+      expect(lyricsLibrary.delete).toHaveBeenCalledWith('Untitled.lyrics');
+      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    });
   });
 });

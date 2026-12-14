@@ -40,6 +40,19 @@ export class ElectronFiles implements Files {
     }
   };
 
+  public openFiles = async (): Promise<PlatformFile[]> => {
+    const result = await this.dialog.showOpenDialog(this.window, {
+      title: 'Import lyrics',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { extensions: [DOTLESS_LYRICS_EXTENSIONS, 'txt'], name: 'Lyrics' },
+        { extensions: ['*'], name: 'All files' },
+      ],
+    });
+
+    return Promise.all(result.filePaths.map(this.readFile));
+  };
+
   public saveFile = async (
     data: ArrayBuffer,
     defaultFileName: string,

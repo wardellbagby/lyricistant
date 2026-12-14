@@ -27,6 +27,25 @@ public class FilesPlugin: CAPPlugin, UIDocumentPickerDelegate, UINavigationContr
         }
     }
 
+    /// Lets the user pick any number of files, resolving with `{ files: [...] }`.
+    @objc func openFiles(_ call: CAPPluginCall) {
+        guard let viewController = self.bridge?.viewController else {
+            return
+        }
+
+        DispatchQueue.main.async {
+            let documentPickerController = UIDocumentPickerViewController(
+                forOpeningContentTypes: [UTType.data]
+            )
+            documentPickerController.allowsMultipleSelection = true
+
+            self.delegate = OpenFilesDelegate(call)
+            documentPickerController.delegate = self.delegate
+
+            viewController.present(documentPickerController, animated: true, completion: nil)
+        }
+    }
+
     @objc func saveFile(_ call: CAPPluginCall) {
         guard let dataBytes = call.getArray("data")?.map({ value in
             (value as! NSNumber).uint8Value
@@ -150,6 +169,38 @@ private class OpenFileDelegate: NSObject, UIDocumentPickerDelegate {
 
     public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         self.call.resolve();
+    }
+}
+
+private class OpenFilesDelegate: NSObject, UIDocumentPickerDelegate {
+    private let call: CAPPluginCall
+
+    init(_ call: CAPPluginCall) {
+        self.call = call
+    }
+
+    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        var files: [[String: Any]] = []
+        // A file that can't be read is left out, so that the rest still import.
+        for url in urls {
+            guard url.startAccessingSecurityScopedResource() else {
+                continue
+            }
+            defer { url.stopAccessingSecurityScopedResource() }
+
+            let error: NSErrorPointer = nil
+            let coordinator = NSFileCoordinator(filePresenter: nil)
+            coordinator.coordinate(readingItemAt: url, error: error) { readableUrl in
+                if let data = try? Data(contentsOf: readableUrl) {
+                    files.append(PlatformFile(url, [UInt8](data)))
+                }
+            }
+        }
+        call.resolve(["files": files])
+    }
+
+    public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        self.call.resolve(["files": []])
     }
 }
 

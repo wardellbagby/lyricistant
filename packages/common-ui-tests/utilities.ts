@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { FileMetadata } from '@lyricistant/common/files/PlatformFile';
-import { expect, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 
 interface DroppableFile {
   metadata: FileMetadata;
@@ -54,14 +54,45 @@ export const DECENT_LYRICS = "Maybe I'm still grieving.";
 
 export const getEditor = (page: Page) => page.getByRole('textbox');
 
+const getNewLyricsButton = (page: Page) =>
+  page.getByRole('button', { name: 'New lyrics' });
+
 /**
- * Waits until the app has finished booting: the preload overlay is gone and the
- * editor is interactive. Prefer this to waiting on network idleness, which says
- * nothing about whether the UI is actually ready.
+ * Waits until the app has finished booting: the preload overlay is gone and
+ * either the editor or the notebook is interactive. Prefer this to waiting on
+ * network idleness, which says nothing about whether the UI is actually ready.
  */
 export const waitForAppReady = async (page: Page) => {
   await expect(page.locator('#preload-overlay')).toBeHidden();
+  await expect(
+    getEditor(page).or(getNewLyricsButton(page)).first(),
+  ).toBeVisible();
+};
+
+/**
+ * Makes sure the editor is showing. With no lyrics saved, Lyricistant launches
+ * straight into new lyrics; otherwise it launches into the notebook, and this
+ * creates new lyrics from there.
+ */
+export const enterEditor = async (page: Page) => {
+  const newLyricsButton = getNewLyricsButton(page);
+  // The app can start on the notebook for a moment before it opens new lyrics.
+  await expect(getEditor(page).or(newLyricsButton).first()).toBeVisible();
+  if (await newLyricsButton.isVisible()) {
+    await newLyricsButton.click();
+  }
   await expect(getEditor(page)).toBeVisible();
+};
+
+/** Presses and holds the middle of the locator, then lets go. */
+export const longPress = async (locator: Locator, durationMs = 800) => {
+  const page = locator.page();
+  // Hovering waits until the element is stable and actually receives pointer
+  // events, e.g., after the screen transition that revealed it has finished.
+  await locator.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(durationMs);
+  await page.mouse.up();
 };
 
 /**

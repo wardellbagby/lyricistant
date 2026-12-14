@@ -23,15 +23,20 @@ const testAndroidOutputDir = path.resolve(outputDir, 'test-android');
 const cleanMobile = () => del(outputDir);
 const cleanTestMobile = () => del([testOutputDir, testAndroidOutputDir]);
 
+const defaultEntry = './apps/mobile/main/index.ts';
+/** The iOS UI tests' own entry, which keeps lyrics in memory. */
+const testIOSEntry = './apps/mobile/test/ios/entry.ts';
+
 const createWebpackConfig = async (
   mode: Mode,
   platform: Platform,
   output: string = outputDir,
+  entry: string = defaultEntry,
 ) =>
   merge<Configuration>(
     {
       entry: {
-        renderer: './apps/mobile/main/index.ts',
+        renderer: entry,
       },
       output: {
         path: output,
@@ -52,9 +57,14 @@ const copyHtmlFileTo = (output: string) => async () => {
 const copyMobileHtmlFile = copyHtmlFileTo(outputDir);
 
 const bundleMobile =
-  (platform: Platform, mode: Mode = 'production', output: string = outputDir) =>
+  (
+    platform: Platform,
+    mode: Mode = 'production',
+    output: string = outputDir,
+    entry: string = defaultEntry,
+  ) =>
   async () => {
-    const config = await createWebpackConfig(mode, platform, output);
+    const config = await createWebpackConfig(mode, platform, output, entry);
 
     return new Promise<undefined>((resolve, reject) => {
       webpack(config, (error, stats) => {
@@ -206,7 +216,7 @@ export const buildTestIOS = series(
   cleanBuildDirectory,
   cleanTestMobile,
   copyHtmlFileTo(testOutputDir),
-  bundleMobile('Test', 'test', testOutputDir),
+  bundleMobile('Test', 'test', testOutputDir, testIOSEntry),
 );
 
 /**

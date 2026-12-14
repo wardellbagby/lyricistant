@@ -9,6 +9,9 @@ import { Files } from '@lyricistant/common-platform/files/Files';
 
 interface MobileFilesPlugin {
   openFile: () => Promise<{ path: string; name?: string; data: number[] }>;
+  openFiles: () => Promise<{
+    files: { path: string; name?: string; data: number[] }[];
+  }>;
   saveFile: (call: {
     data: number[];
     defaultFileName: string;
@@ -40,6 +43,14 @@ export class MobileFiles implements Files {
     } else {
       this.logger.debug('File open cancelled.');
     }
+  };
+
+  public openFiles = async (): Promise<PlatformFile[]> => {
+    const result = await mobileFilesPlugin.openFiles();
+    return (result?.files ?? []).map(({ data, path, name }) => ({
+      metadata: { path, name },
+      data: new Uint8Array(data).buffer,
+    }));
   };
 
   public saveFile = async (

@@ -3,6 +3,7 @@ import {
   ColorScheme,
   DefaultFileType,
   DetailPaneVisibility,
+  StorageMode,
   Font,
   PreferencesData,
   RhymeSource,
@@ -74,6 +75,7 @@ describe('Preference Manager', () => {
       font: Font.Roboto,
       defaultFileType: DefaultFileType.Always_Ask,
       detailPaneVisibility: DetailPaneVisibility.Always_Show,
+      storageMode: StorageMode.Notebook,
     });
   });
 
@@ -85,6 +87,7 @@ describe('Preference Manager', () => {
       font: Font.Roboto_Mono,
       defaultFileType: DefaultFileType.Plain_Text,
       detailPaneVisibility: DetailPaneVisibility.Toggleable,
+      storageMode: StorageMode.Notebook,
     };
     preferences.getPreferences.mockResolvedValue(prefs);
 
@@ -103,6 +106,7 @@ describe('Preference Manager', () => {
       font: Font.Roboto_Mono,
       defaultFileType: DefaultFileType.Lyricistant_Lyrics,
       detailPaneVisibility: DetailPaneVisibility.Toggleable,
+      storageMode: StorageMode.Notebook,
     };
     const theme: ThemeData = {
       ...prefs,

@@ -5,6 +5,7 @@ import {
   Font,
   PreferencesData,
   RhymeSource,
+  StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 import { Preferences } from '@lyricistant/common-platform/preferences/Preferences';
 
@@ -26,6 +27,7 @@ export class ScreenshotterPreferences implements Preferences {
       textSize: 16,
       defaultFileType: DefaultFileType.Lyricistant_Lyrics,
       detailPaneVisibility: DetailPaneVisibility.Always_Show,
+      storageMode: StorageMode.Files,
     });
   }
 

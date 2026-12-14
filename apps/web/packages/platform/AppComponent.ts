@@ -3,6 +3,7 @@ import {
   registerCommonPlatform,
 } from '@lyricistant/common-platform/AppComponents';
 import { DOMBuffers } from '@lyricistant/core-dom-platform/platform/DOMBuffers';
+import { UnsupportedLyricsStorage } from '@lyricistant/common-platform/files/UnsupportedLyricsStorage';
 import { DOMSystemThemeProvider } from '@lyricistant/core-dom-platform/platform/DOMSystemThemeProvider';
 import { DOMTimes } from '@lyricistant/core-dom-platform/platform/DOMTimes';
 import {
@@ -27,6 +28,7 @@ const createComponent = (): DIContainer => {
   component.registerSingleton<WebRecentFiles>();
   component.registerSingleton<WebAppData>();
   component.registerSingleton<WebFiles>();
+  component.registerSingleton<UnsupportedLyricsStorage>();
   component.registerSingleton<DOMSystemThemeProvider>();
   component.registerSingleton<DOMBuffers>();
   component.registerSingleton<DOMTimes>();
@@ -36,6 +38,7 @@ const createComponent = (): DIContainer => {
       rendererDelegate: () => component.get<WebRendererDelegate>(),
       logger: () => component.get<WebLogger>(),
       files: () => component.get<WebFiles>(),
+      lyricsStorage: () => component.get<UnsupportedLyricsStorage>(),
       preferences: () => component.get<WebPreferences>(),
       titleFormatter: () => formatTitle,
       buffers: () => component.get<DOMBuffers>(),

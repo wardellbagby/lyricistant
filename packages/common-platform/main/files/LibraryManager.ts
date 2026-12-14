@@ -1,0 +1,322 @@
+import { RendererDelegate } from '@lyricistant/common/Delegates';
+import {
+  PreferencesData,
+  StorageMode,
+} from '@lyricistant/common/preferences/PreferencesData';
+import { Logger } from '@lyricistant/common/Logger';
+import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { Files } from '@lyricistant/common-platform/files/Files';
+import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
+import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { getEditorText, Manager } from '@lyricistant/common-platform/Manager';
+import {
+  getPreferencesDataOrDefault,
+  Preferences,
+} from '@lyricistant/common-platform/preferences/Preferences';
+import { UiConfigProvider } from '@lyricistant/common-platform/ui/UiConfigProviders';
+
+/**
+ * Connects the renderer's library list to the {@link LyricsLibrary}, and
+ * autosaves the library file that's currently being edited.
+ */
+export class LibraryManager implements Manager {
+  private static readonly IMPORT_DIALOG_TAG = 'import-lyrics';
+  private static readonly EXPORT_DIALOG_TAG = 'export-lyrics';
+  private static readonly EXPORT_FILE_NAME = 'Lyricistant Notebook.zip';
+
+  public constructor(
+    private rendererDelegate: RendererDelegate,
+    private fileManager: FileManager,
+    private lyricsLibrary: LyricsLibrary,
+    private preferences: Preferences,
+    private files: Files,
+    private fileHandlers: FileHandlers,
+    private provideUiConfig: UiConfigProvider,
+    private logger: Logger,
+  ) {}
+
+  /**
+   * Whether the app has finished launching, i.e., decided between showing the
+   * notebook and going straight into new lyrics. Until then, the renderer isn't
+   * sent the list so that it doesn't flash the notebook before the editor.
+   */
+  private hasLaunched = false;
+  private storageMode: StorageMode = undefined;
+
+  public register(): void {
+    this.rendererDelegate.addRendererListenerSetListener(
+      'library-listed',
+      () => (this.hasLaunched ? this.sendLibrary() : undefined),
+    );
+    this.fileManager.addRendererReadyListener(this.onLaunch);
+    this.rendererDelegate.on('save-prefs', this.onPreferencesSaved);
+    this.rendererDelegate.on('library-list-attempt', this.showLibrary);
+    this.rendererDelegate.on('library-new-attempt', this.onNew);
+    this.rendererDelegate.on('library-import-attempt', this.onImport);
+    this.rendererDelegate.on('library-export-attempt', this.onExport);
+    this.rendererDelegate.on('library-open-attempt', this.onOpen);
+    this.rendererDelegate.on('library-rename-attempt', this.onRename);
+    this.rendererDelegate.on('library-delete-attempt', this.onDelete);
+    this.rendererDelegate.on(
+      'library-rename-current-attempt',
+      this.onRenameCurrent,
+    );
+    this.rendererDelegate.on('library-save-attempt', this.onSave);
+    this.rendererDelegate.on('editor-idle', this.onSave);
+  }
+
+  private isNotebook = async (): Promise<boolean> => {
+    if (this.storageMode === undefined) {
+      this.storageMode = (
+        await getPreferencesDataOrDefault(this.preferences)
+      ).storageMode;
+    }
+    // Platforms that can't store lyrics durably never use the notebook.
+    return (
+      this.provideUiConfig().showNotebook &&
+      this.storageMode === StorageMode.Notebook
+    );
+  };
+
+  /**
+   * Decides what the user sees on launch. In the notebook, that's the list of
+   * lyrics, or, when there are none yet, brand new lyrics to start writing in.
+   */
+  private onLaunch = async () => {
+    // A file the app was launched with is already in the editor.
+    let isInEditor = this.fileManager.hasCurrentFile();
+    try {
+      if (
+        !isInEditor &&
+        (await this.isNotebook()) &&
+        (await this.lyricsLibrary.listEntries()).length === 0
+      ) {
+        await this.fileManager.createLibraryFile();
+        isInEditor = true;
+      }
+    } catch (e) {
+      this.logger.error('Failed to start new lyrics on launch', e);
+    }
+    this.hasLaunched = true;
+    if (!isInEditor) {
+      // Sending the library would bring the notebook over the new lyrics.
+      await this.sendLibrary();
+    }
+  };
+
+  /** Switches between the notebook and plain files when the user changes it. */
+  private onPreferencesSaved = async (data: PreferencesData) => {
+    if (
+      !data ||
+      data.storageMode === undefined ||
+      !this.provideUiConfig().showNotebook
+    ) {
+      return;
+    }
+    const previous = this.storageMode;
+    this.storageMode = data.storageMode;
+    if (previous === undefined || previous === data.storageMode) {
+      return;
+    }
+
+    try {
+      if (data.storageMode === StorageMode.Files) {
+        // Leave the notebook: save what's being written, and start fresh.
+        await this.fileManager.closeLibraryFile(
+          this.fileManager.getCurrentLibraryId()
+            ? await getEditorText(this.rendererDelegate)
+            : undefined,
+        );
+      } else if ((await this.lyricsLibrary.listEntries()).length === 0) {
+        await this.fileManager.createLibraryFile();
+      } else {
+        await this.showLibrary();
+      }
+    } catch (e) {
+      this.logger.error('Failed to switch storage modes', e);
+    }
+  };
+
+  private shownListeners: (() => void)[] = [];
+
+  /** Calls the listener each time the library has been shown to the user. */
+  public addLibraryShownListener = (listener: () => void) => {
+    this.shownListeners.push(listener);
+  };
+
+  /** Sends the current list of lyrics to the renderer. */
+  public refreshLibrary = async () => this.sendLibrary();
+
+  private sendLibrary = async () => {
+    try {
+      this.rendererDelegate.send(
+        'library-listed',
+        await this.lyricsLibrary.listEntries(),
+      );
+    } catch (e) {
+      this.logger.error('Failed to list the library', e);
+      this.rendererDelegate.send('library-listed', []);
+    }
+  };
+
+  /**
+   * Saves and closes the current library file (if any), then tells the renderer
+   * to show the library.
+   *
+   * @param editorText The current editor text, if known.
+   */
+  public showLibrary = async (editorText?: string) => {
+    try {
+      await this.fileManager.closeLibraryFile(editorText);
+    } catch (e) {
+      this.logger.error('Failed to close the current library file', e);
+    }
+    await this.sendLibrary();
+    this.shownListeners.forEach((listener) => listener());
+  };
+
+  private onNew = async () => {
+    try {
+      await this.fileManager.createLibraryFile();
+    } catch (e) {
+      this.logger.error('Failed to create library file', e);
+      this.rendererDelegate.send('file-opened', e, undefined, true);
+    }
+  };
+
+  /** Lets the user pick files, and adds each of them to the library. */
+  private onImport = async () => {
+    if (!this.files.openFiles) {
+      this.logger.warn('Asked to import lyrics, but this platform cannot');
+      return;
+    }
+
+    let imported = 0;
+    let failed = 0;
+    let isDialogShowing = false;
+    try {
+      const files = await this.files.openFiles();
+      if (!files?.length) {
+        return;
+      }
+
+      this.rendererDelegate.send('show-dialog', {
+        tag: LibraryManager.IMPORT_DIALOG_TAG,
+        type: 'fullscreen',
+        message: 'Importing lyrics',
+        progress: 'indeterminate',
+      });
+      isDialogShowing = true;
+
+      // One at a time, so that files with the same name get different ids.
+      for (const file of files) {
+        try {
+          const handler = this.fileHandlers.find((it) => it.canHandle(file));
+          if (!handler) {
+            failed++;
+            continue;
+          }
+          const data = await handler.load(file);
+          await this.lyricsLibrary.import(
+            file.metadata.name ?? file.metadata.path,
+            data,
+          );
+          imported++;
+        } catch (e) {
+          this.logger.error('Failed to import lyrics', file.metadata, e);
+          failed++;
+        }
+      }
+    } catch (e) {
+      this.logger.error('Failed to import lyrics', e);
+      failed++;
+    } finally {
+      if (isDialogShowing) {
+        this.rendererDelegate.send(
+          'close-dialog',
+          LibraryManager.IMPORT_DIALOG_TAG,
+        );
+      }
+    }
+
+    await this.sendLibrary();
+    this.rendererDelegate.send('library-import-ended', imported, failed);
+  };
+
+  /** Bundles the whole library into a zip, and lets the user save it. */
+  private onExport = async () => {
+    let exported: number | null = null;
+    let isCancelled = false;
+    this.rendererDelegate.send('show-dialog', {
+      tag: LibraryManager.EXPORT_DIALOG_TAG,
+      type: 'fullscreen',
+      message: 'Exporting lyrics',
+      progress: 'indeterminate',
+    });
+    try {
+      const { data, count } = await this.lyricsLibrary.exportAll();
+      if (count > 0) {
+        const saved = await this.files.saveFile(
+          data,
+          LibraryManager.EXPORT_FILE_NAME,
+        );
+        if (saved) {
+          exported = count;
+        } else {
+          isCancelled = true;
+        }
+      } else {
+        isCancelled = true;
+      }
+    } catch (e) {
+      this.logger.error('Failed to export the library', e);
+    } finally {
+      this.rendererDelegate.send(
+        'close-dialog',
+        LibraryManager.EXPORT_DIALOG_TAG,
+      );
+    }
+
+    if (!isCancelled) {
+      this.rendererDelegate.send('library-export-ended', exported);
+    }
+  };
+
+  private onOpen = async (id: string) => {
+    await this.fileManager.openLibraryFile(id);
+  };
+
+  private onRename = async (id: string, name: string) => {
+    try {
+      await this.lyricsLibrary.rename(id, name);
+    } catch (e) {
+      this.logger.error('Failed to rename library file', e);
+    }
+    await this.sendLibrary();
+  };
+
+  private onRenameCurrent = async (name: string, text: string) => {
+    try {
+      await this.fileManager.renameCurrentLibraryFile(name, text);
+    } catch (e) {
+      this.logger.error('Failed to rename the current library file', e);
+    }
+  };
+
+  private onDelete = async (id: string) => {
+    try {
+      await this.lyricsLibrary.delete(id);
+    } catch (e) {
+      this.logger.error('Failed to delete library file', e);
+    }
+    await this.sendLibrary();
+  };
+
+  private onSave = async (text: string) => {
+    try {
+      await this.fileManager.saveLibraryFile(text);
+    } catch (e) {
+      this.logger.error('Failed to autosave library file', e);
+    }
+  };
+}

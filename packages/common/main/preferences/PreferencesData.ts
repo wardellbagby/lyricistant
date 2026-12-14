@@ -22,6 +22,18 @@ export enum DetailPaneVisibility {
   Toggleable,
   Always_Show,
 }
+/**
+ * How the user keeps their lyrics.
+ *
+ * - Notebook: lyrics live in a library inside the app, listed on a Notebook
+ *   page, and save on their own.
+ * - Files: the app opens on a blank editor, and lyrics are opened from and
+ *   saved to files the user chooses.
+ */
+export enum StorageMode {
+  Notebook,
+  Files,
+}
 export type DisplayableColorScheme = ColorScheme.Light | ColorScheme.Dark;
 
 export interface ThemeData {
@@ -37,4 +49,5 @@ export interface PreferencesData {
   rhymeSource: RhymeSource;
   defaultFileType: DefaultFileType;
   detailPaneVisibility: DetailPaneVisibility;
+  storageMode: StorageMode;
 }

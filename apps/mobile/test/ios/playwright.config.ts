@@ -8,7 +8,8 @@ const rootDirectory = path.resolve(__dirname, '..', '..', '..', '..');
  * Playwright can't drive a real iOS WebView, so this emulates an iPhone by
  * running the Mobile test bundle in WebKit with an iPhone device profile. The
  * native Capacitor plugins don't exist in a browser, so the Mobile app falls
- * back to the DOM platform implementations, just like the Web app.
+ * back to the DOM platform implementations, just like the Web app, and keeps its
+ * lyrics in memory (see `entry.ts`).
  */
 export default defineConfig({
   testDir: __dirname,

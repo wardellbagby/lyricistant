@@ -2,6 +2,7 @@ import { ElectronAppData } from '@electron-app/platform/ElectronAppData';
 import { ElectronBuffers } from '@electron-app/platform/ElectronBuffers';
 import { ElectronFiles } from '@electron-app/platform/ElectronFiles';
 import { ElectronLogger } from '@electron-app/platform/ElectronLogger';
+import { ElectronLyricsStorage } from '@electron-app/platform/ElectronLyricsStorage';
 import { ElectronPreferences } from '@electron-app/platform/ElectronPreferences';
 import { ElectronRecentFiles } from '@electron-app/platform/ElectronRecentFiles';
 import { ElectronSystemThemeProvider } from '@electron-app/platform/ElectronSystemThemeProvider';
@@ -53,6 +54,7 @@ const registerElectronFunctionality = (
 
 const registerPlatformFunctionality = (component: DIContainer) => {
   component.registerSingleton<ElectronFiles>();
+  component.registerSingleton<ElectronLyricsStorage>();
   component.registerSingleton<ElectronLogger>();
   component.registerSingleton<ElectronPreferences>();
   component.registerSingleton<ElectronRecentFiles>();
@@ -65,6 +67,7 @@ const registerPlatformFunctionality = (component: DIContainer) => {
       rendererDelegate: () =>
         new ElectronRendererDelegate(ipcMain, component.get<BrowserWindow>()),
       files: () => component.get<ElectronFiles>(),
+      lyricsStorage: () => component.get<ElectronLyricsStorage>(),
       logger: () => component.get<ElectronLogger>(),
       buffers: () => component.get<ElectronBuffers>(),
       preferences: () => component.get<ElectronPreferences>(),

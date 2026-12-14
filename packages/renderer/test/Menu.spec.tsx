@@ -46,6 +46,8 @@ describe('Menu component', () => {
 
     await platformDelegate.invoke('ui-config', {
       showOpen: true,
+      showNotebook: true,
+      showImport: true,
       showDownload: false,
       showBrowserWarning: false,
       promptOnUrlChange: true,
@@ -84,6 +86,8 @@ describe('Menu component', () => {
 
     await platformDelegate.invoke('ui-config', {
       showOpen: false,
+      showNotebook: true,
+      showImport: false,
       showDownload: true,
       showBrowserWarning: false,
       promptOnUrlChange: true,
@@ -95,6 +99,88 @@ describe('Menu component', () => {
     await userEvent.click(element);
 
     expect(onDownloadClicked).toHaveBeenCalled();
+  });
+
+  it('shows file history for files outside the library', async () => {
+    render(<Menu />);
+    await platformDelegate.invoke('ui-config', {
+      showOpen: true,
+      showNotebook: true,
+      showImport: true,
+      showDownload: false,
+      showBrowserWarning: false,
+      promptOnUrlChange: true,
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'View file history' }),
+    ).toBeTruthy();
+  });
+
+  it('goes back to the library with a back button', async () => {
+    const onLibraryClicked = jest.fn();
+
+    render(<Menu onLibraryClicked={onLibraryClicked} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Back to library' }),
+    );
+
+    expect(onLibraryClicked).toHaveBeenCalled();
+  });
+
+  it('hides new, open, save, and file history for lyrics in the library', async () => {
+    render(<Menu onLibraryClicked={jest.fn()} isLibraryFile />);
+    await platformDelegate.invoke('ui-config', {
+      showOpen: true,
+      showNotebook: true,
+      showImport: true,
+      showDownload: false,
+      showBrowserWarning: false,
+      promptOnUrlChange: true,
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Back to library' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'New file' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open file' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save file' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'View file history' }),
+    ).toBeNull();
+  });
+
+  describe('title', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(window, 'matchMedia');
+    });
+
+    const useSmallLayout = (isSmall: boolean) => {
+      window.matchMedia = ((query: string) => ({
+        matches: isSmall,
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
+      })) as unknown as typeof window.matchMedia;
+    };
+
+    it('shows inline in the bar when using the small layout', () => {
+      useSmallLayout(true);
+
+      render(<Menu title={<span>My Song</span>} />);
+
+      expect(screen.getByText('My Song')).toBeTruthy();
+    });
+
+    it('is left to the caller when using the large layout', () => {
+      useSmallLayout(false);
+
+      render(<Menu title={<span>My Song</span>} />);
+
+      expect(screen.queryByText('My Song')).toBeNull();
+    });
   });
 
   const Menu = (props: Partial<MenuProps>) => (

@@ -2,6 +2,7 @@ import {
   ColorScheme,
   DefaultFileType,
   DetailPaneVisibility,
+  StorageMode,
   Font,
   PreferencesData,
   RhymeSource,
@@ -24,6 +25,7 @@ describe('Preferences', () => {
       font: Font.Roboto,
       defaultFileType: DefaultFileType.Lyricistant_Lyrics,
       detailPaneVisibility: DetailPaneVisibility.Toggleable,
+      storageMode: StorageMode.Notebook,
     };
 
     preferences.setPreferences(expected);
@@ -41,6 +43,7 @@ describe('Preferences', () => {
       font: Font.Roboto,
       defaultFileType: DefaultFileType.Always_Ask,
       detailPaneVisibility: DetailPaneVisibility.Toggleable,
+      storageMode: StorageMode.Notebook,
     };
     const expected: PreferencesData = {
       textSize: 2,
@@ -49,6 +52,7 @@ describe('Preferences', () => {
       font: Font.Roboto,
       defaultFileType: DefaultFileType.Lyricistant_Lyrics,
       detailPaneVisibility: DetailPaneVisibility.Always_Show,
+      storageMode: StorageMode.Notebook,
     };
 
     preferences.setPreferences(initial);

@@ -1,5 +1,6 @@
 import { test as base } from '@playwright/test';
 import {
+  enterEditor,
   useMockDefinitions,
   useMockRhymes,
   waitForAppReady,
@@ -12,6 +13,8 @@ export const test = base.extend({
 
     await page.goto('/');
     await waitForAppReady(page);
+    // The app launches into the lyrics library; the shared tests need the editor.
+    await enterEditor(page);
 
     await use(page);
   },

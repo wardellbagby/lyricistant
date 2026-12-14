@@ -19,6 +19,7 @@ const LYRICISTANT_FILE_VERSION = 1;
 const LYRICS_V1_FILE = 'lyrics.txt';
 const EXTENSIONS_FOLDER = 'extensions';
 const VERSION_FILE = 'version.json';
+const NAME_FILE = 'name.txt';
 
 interface VersioningData {
   version: number;
@@ -64,8 +65,12 @@ export class LyricistantFileHandler implements FileHandler {
       .file(LYRICS_V1_FILE, file.lyrics)
       .file('version.json', JSON.stringify(this.createVersion()));
 
+    if (file.name) {
+      archive.file(NAME_FILE, file.name);
+    }
+
     const extensions = archive.folder('extensions');
-    Object.keys(file.extensions)
+    Object.keys(file.extensions ?? {})
       .filter((value) => value !== 'lyrics')
       .forEach((key: keyof ExtensionData) => {
         extensions.file(`${key}.dat`, file.extensions?.[key]);
@@ -101,8 +106,11 @@ const loadV1 = async (archive: LyricsArchive): Promise<FileData> => {
     extensions[name] = await file.async('arraybuffer');
   }
 
+  const name = (await archive.file(NAME_FILE)?.async('string'))?.trim();
+
   return {
     extensions,
+    ...(name ? { name } : {}),
     ...fileData,
   };
 };

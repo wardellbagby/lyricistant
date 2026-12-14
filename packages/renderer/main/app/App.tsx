@@ -1,4 +1,7 @@
 import { Text } from '@lyricistant/codemirror/CodeMirror';
+import { LibraryFileInfo } from '@lyricistant/common/files/LibraryEntry';
+import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
+import { getLyricsTitle } from '@lyricistant/common/files/LibraryTitles';
 import { TextSelectionData } from '@lyricistant/codemirror/textSelection';
 import { AppError } from '@lyricistant/renderer/app/AppError';
 import { Modals } from '@lyricistant/renderer/app/Modals';
@@ -17,22 +20,30 @@ import {
   getRootError,
   isReportableError,
 } from '@lyricistant/renderer/errors/ErrorHandlers';
+import { LyricsTitle } from '@lyricistant/renderer/library/LyricsTitle';
 import { Menu } from '@lyricistant/renderer/menu/Menu';
 import {
   useChannel,
   useChannelData,
 } from '@lyricistant/renderer/platform/useChannel';
 import { Rhyme } from '@lyricistant/renderer/rhymes/rhyme';
-import { useEventCallback } from '@mui/material';
+import { Box, useEventCallback } from '@mui/material';
 import { sample, startCase } from 'lodash-es';
 import { useSnackbar } from 'notistack';
-import React, { useCallback, useEffect, useReducer, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+} from 'react';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { ResponsiveMainDetailLayout } from './ResponsiveMainDetailLayout';
 import { ReadOnlyModeContext } from './useReadOnlyMode';
 import { useBeforeUnload } from '@lyricistant/renderer/app/useBeforeUnload';
 
 const MINIMUM_IDLE_TIME = 15_000;
+const LIBRARY_SAVE_DELAY = 1_000;
 
 /**
  * The Lyricistant app.
@@ -66,6 +77,19 @@ export function App() {
     0,
   );
   const [isReadOnly, setReadOnly] = useState(false);
+  const [preferences] = useChannelData('prefs-updated');
+  const isNotebook =
+    uiConfig?.showNotebook !== false &&
+    preferences?.storageMode !== StorageMode.Files;
+  const [libraryFile, setLibraryFile] = useState<LibraryFileInfo>(null);
+
+  useChannel('library-file-changed', setLibraryFile);
+  const lyricsTitle = useMemo(
+    () =>
+      libraryFile &&
+      getLyricsTitle(editorTextData.text.toString(), libraryFile.name),
+    [libraryFile, editorTextData.text],
+  );
 
   useEffect(() => {
     setSelectedDiagnostic(null);
@@ -152,6 +176,37 @@ export function App() {
     return () => clearTimeout(timer);
   }, [editorTextData]);
 
+  // Lyrics in the library save continuously, like a notes app, so nothing is
+  // lost if the OS suspends or kills the app (which is common on mobile). The
+  // platform ignores this for files that aren't in the library, and skips
+  // unchanged text.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      platformDelegate.send(
+        'library-save-attempt',
+        editorTextData.text.toString(),
+      );
+    }, LIBRARY_SAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [editorTextData]);
+
+  useEffect(() => {
+    const saveNow = () => {
+      if (document.visibilityState === 'hidden') {
+        platformDelegate.send(
+          'library-save-attempt',
+          editorTextData.text.toString(),
+        );
+      }
+    };
+    document.addEventListener('visibilitychange', saveNow);
+    window.addEventListener('pagehide', saveNow);
+    return () => {
+      document.removeEventListener('visibilitychange', saveNow);
+      window.removeEventListener('pagehide', saveNow);
+    };
+  }, [editorTextData.text]);
+
   const isSmallLayout = useSmallLayout();
   useEffect(() => {
     platformDelegate.send('layout-changed', isSmallLayout);
@@ -172,6 +227,26 @@ export function App() {
     navigate('/file-history'),
   );
   const onPreferencesClicked = useEventCallback(() => navigate('/preferences'));
+  const onLibraryClicked = useEventCallback(() =>
+    platformDelegate.send(
+      'library-list-attempt',
+      editorTextData.text.toString(),
+    ),
+  );
+  const onTitleRenamed = useEventCallback((name: string) =>
+    platformDelegate.send(
+      'library-rename-current-attempt',
+      name,
+      editorTextData.text.toString(),
+    ),
+  );
+  const titleNode = lyricsTitle != null && (
+    <LyricsTitle
+      title={lyricsTitle}
+      isReadOnly={isReadOnly}
+      onRename={onTitleRenamed}
+    />
+  );
   const onNewClicked = useEventCallback(() =>
     platformDelegate.send('new-file-attempt'),
   );
@@ -213,22 +288,33 @@ export function App() {
               onDownloadClicked={onDownloadClicked}
               onFileHistoryClicked={onFileHistoryClicked}
               onPreferencesClicked={onPreferencesClicked}
+              onLibraryClicked={isNotebook ? onLibraryClicked : undefined}
+              isLibraryFile={libraryFile != null}
+              title={isSmallLayout ? titleNode : null}
               onNewClicked={onNewClicked}
               onOpenClicked={onOpenClicked}
               onSaveClicked={onSaveClicked}
             />
           }
           main={
-            <Editor
-              value={editorTextData}
-              selectedText={showQuerySelection ? selectedText : null}
-              diagnostics={diagnostics}
-              selectedDiagnostic={selectedDiagnostic}
-              onSelectedDiagnosticRendered={setSelectedDiagnosticRect}
-              onTextChanged={setEditorTextData}
-              onTextSelected={onTextSelected}
-              onModificationStateChanged={setIsModified}
-            />
+            <Box
+              flex={'1 1 500px'}
+              minWidth={0}
+              minHeight={'50px'}
+              display={'flex'}
+              flexDirection={'column'}
+            >
+              <Editor
+                value={editorTextData}
+                selectedText={showQuerySelection ? selectedText : null}
+                diagnostics={diagnostics}
+                selectedDiagnostic={selectedDiagnostic}
+                onSelectedDiagnosticRendered={setSelectedDiagnosticRect}
+                onTextChanged={setEditorTextData}
+                onTextSelected={onTextSelected}
+                onModificationStateChanged={setIsModified}
+              />
+            </Box>
           }
           detail={
             <DetailPane

@@ -10,6 +10,12 @@ export type SerializedExtensions = {
 export interface FileData {
   /** The data contained with this file. * */
   lyrics: string;
+  /**
+   * An optional display name for these lyrics: what the user chose, or the name
+   * of the file they were imported from. Only meaningful for lyrics that live in
+   * the library; empty/absent means the title comes from the lyrics themselves.
+   */
+  name?: string;
   /** Potential extensions that exist on this file data. */
   extensions?: SerializedExtensions;
 }
@@ -65,6 +71,14 @@ export interface Files {
     defaultFileName: string,
     path?: string,
   ) => Promise<FileMetadata>;
+  /**
+   * Optional functionality that lets the user pick any number of files at once
+   * to import into the notebook. Platforms that can't do this leave it out, and
+   * must report that in their UI config.
+   *
+   * @returns The chosen files, or an empty list if the user cancelled.
+   */
+  openFiles?: () => Promise<PlatformFile[]>;
   /**
    * Optional functionality that platforms are not required to implement that
    * allows reading a file directly without opening a file picker based on a

@@ -6,6 +6,7 @@ import android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -25,6 +26,18 @@ class FilesPlugin : Plugin() {
     }
 
     startActivityForResult(call, intent, "openFileResult")
+  }
+
+  /** Lets the user pick any number of files, resolving with `{ files: [...] }`. */
+  @PluginMethod
+  fun openFiles(call: PluginCall) {
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      type = "*/*"
+      putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+    }
+
+    startActivityForResult(call, intent, "openFilesResult")
   }
 
   @PluginMethod
@@ -63,6 +76,35 @@ class FilesPlugin : Plugin() {
       val data = uri.read()
       call.resolve(PlatformFile(uri.toString(), uri.displayName, data))
     }
+  }
+
+  @ActivityCallback
+  private fun openFilesResult(
+    call: PluginCall?,
+    result: ActivityResult
+  ) {
+    if (call == null) {
+      return
+    }
+
+    // One pick comes back as `data`, several as `clipData`.
+    val data = result.data
+    val clipData = data?.clipData
+    val uris = if (clipData != null) {
+      (0 until clipData.itemCount).map { clipData.getItemAt(it).uri }
+    } else {
+      listOfNotNull(data?.data)
+    }
+
+    // A file that can't be read is left out, so that the rest still import.
+    val files = JSArray()
+    uris.forEach { uri ->
+      runCatching {
+        uri.persist()
+        files.put(PlatformFile(uri.toString(), uri.displayName, uri.read()))
+      }
+    }
+    call.resolve(JSObject().apply { put("files", files) })
   }
 
   @ActivityCallback

@@ -4,17 +4,26 @@ PODS:
     - Capacitor
   - CapacitorDevice (9.0.2):
     - Capacitor
+  - CapacitorFilesystem (9.0.0):
+    - Capacitor
+    - IONFilesystemLib (= 2.0.1)
   - CapacitorKeyboard (9.0.0):
     - Capacitor
   - CapacitorStatusBar (9.0.2):
     - Capacitor
+  - IONFilesystemLib (2.0.1)
 
 DEPENDENCIES:
   - "Capacitor (from `../../../../node_modules/@capacitor/ios`)"
   - "CapacitorApp (from `../../../../node_modules/@capacitor/app`)"
   - "CapacitorDevice (from `../../../../node_modules/@capacitor/device`)"
+  - "CapacitorFilesystem (from `../../../../node_modules/@capacitor/filesystem`)"
   - "CapacitorKeyboard (from `../../../../node_modules/@capacitor/keyboard`)"
   - "CapacitorStatusBar (from `../../../../node_modules/@capacitor/status-bar`)"
+
+SPEC REPOS:
+  trunk:
+    - IONFilesystemLib
 
 EXTERNAL SOURCES:
   Capacitor:
@@ -23,6 +32,8 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capacitor/app"
   CapacitorDevice:
     :path: "../../../../node_modules/@capacitor/device"
+  CapacitorFilesystem:
+    :path: "../../../../node_modules/@capacitor/filesystem"
   CapacitorKeyboard:
     :path: "../../../../node_modules/@capacitor/keyboard"
   CapacitorStatusBar:
@@ -32,9 +43,11 @@ SPEC CHECKSUMS:
   Capacitor: 6affe93abfb3564dcf46873da037b79c8c9aa841
   CapacitorApp: 7a7b06d9bb54e629b82bc00257dc4ff129c6763e
   CapacitorDevice: fe3816deb5bb46369d244d49f049bc990e2b248c
+  CapacitorFilesystem: a8855b604ae1228e6a2239a7e362e9327d58e51f
   CapacitorKeyboard: e83f70475eba1ad40d04ea1bc91789a844058d76
   CapacitorStatusBar: d5438de431bd3b98883d4a465f28c44b801c83f4
+  IONFilesystemLib: 306469e4c563f61de82d7bca2bbfed9e64d1b2d2
 
-PODFILE CHECKSUM: 2bb49bff4773657b2feba15f3ccdfd9416a033dd
+PODFILE CHECKSUM: c330d9115a6072c90d32f96fc6b663537fc7b730
 
 COCOAPODS: 1.17.0

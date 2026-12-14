@@ -51,6 +51,24 @@ describe('Files', () => {
     });
   });
 
+  it('shows a dialog to choose several files to import', async () => {
+    fs.openFile.mockResolvedValue([
+      new File(['One'], 'one.txt', { type: 'text/plain' }),
+      new File(['Two'], 'two.txt', { type: 'text/plain' }),
+    ] as never);
+
+    const actual = await files.openFiles();
+
+    expect(actual.map((it) => it.metadata.name)).toEqual([
+      'one.txt',
+      'two.txt',
+    ]);
+    expect(new TextDecoder().decode(actual[1].data)).toBe('Two');
+    expect(fs.openFile).toHaveBeenCalledWith(
+      expect.objectContaining({ multiple: true }),
+    );
+  });
+
   it('loads a droppable file', async () => {
     const expected: PlatformFile = {
       metadata: { path: 'mycoollyrics.txt' },
