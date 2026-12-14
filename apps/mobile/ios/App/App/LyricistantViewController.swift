@@ -27,6 +27,23 @@ class LyricistantViewController: CAPBridgeViewController {
         })();
         """
 
+    // Zooms the page through its viewport rather than WKWebView.pageZoom. On iOS, pageZoom draws the
+    // page larger without shrinking the layout viewport, so a page sized to the window (as this one
+    // is) overflows it and scrolls, and media queries see a different width than the page is laid
+    // out in. Leaving out the viewport's width makes WebKit lay the page out at the window's width
+    // divided by the scale instead, so the zoomed page fits the window exactly.
+    private static func viewportScript(scale: CGFloat) -> String {
+        """
+        (() => {
+          const viewport = document.querySelector('meta[name="viewport"]');
+          if (viewport) {
+            viewport.content = 'initial-scale=\(scale), minimum-scale=\(scale), '
+              + 'maximum-scale=\(scale), user-scalable=no, viewport-fit=cover';
+          }
+        })();
+        """
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -43,7 +60,13 @@ class LyricistantViewController: CAPBridgeViewController {
     }
 
     private func adjustForMac(_ webView: WKWebView) {
-        webView.pageZoom = 1 / Self.iOSAppOnMacScale
+        webView.configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: Self.viewportScript(scale: 1 / Self.iOSAppOnMacScale),
+                injectionTime: .atDocumentEnd,
+                forMainFrameOnly: true
+            )
+        )
 
         // iPadOS shows a shortcut bar along the bottom of the window whenever text is edited with a
         // hardware keyboard, which on a Mac is always. Without buttons or predictions, it has nothing
