@@ -76,8 +76,12 @@ for (const { label, size } of windowSizes) {
         const entries = page.getByRole('listitem');
         await expect(entries).toHaveCount(2);
         // Imported lyrics are named after the files they came from.
-        await expect(entries.filter({ hasText: 'first' })).toHaveCount(1);
-        await expect(entries.filter({ hasText: 'second' })).toHaveCount(1);
+        await expect(entries.getByText('first', { exact: true })).toHaveCount(
+          1,
+        );
+        await expect(entries.getByText('second', { exact: true })).toHaveCount(
+          1,
+        );
         await expect(
           entries.filter({ hasText: 'Imported first line' }),
         ).toHaveCount(1);

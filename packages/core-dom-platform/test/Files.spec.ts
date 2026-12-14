@@ -59,14 +59,28 @@ describe('Files', () => {
 
     const actual = await files.openFiles();
 
-    expect(actual.map((it) => it.metadata.name)).toEqual([
+    expect(actual.files.map((it) => it.metadata.name)).toEqual([
       'one.txt',
       'two.txt',
     ]);
-    expect(new TextDecoder().decode(actual[1].data)).toBe('Two');
+    expect(new TextDecoder().decode(actual.files[1].data)).toBe('Two');
     expect(fs.openFile).toHaveBeenCalledWith(
       expect.objectContaining({ multiple: true }),
     );
+  });
+
+  it('skips a file that cannot be read, and counts it', async () => {
+    const broken = new File(['x'], 'broken.txt', { type: 'text/plain' });
+    broken.arrayBuffer = () => Promise.reject(new Error('gone'));
+    fs.openFile.mockResolvedValue([
+      new File(['One'], 'one.txt', { type: 'text/plain' }),
+      broken,
+    ] as never);
+
+    const actual = await files.openFiles();
+
+    expect(actual.files.map((it) => it.metadata.name)).toEqual(['one.txt']);
+    expect(actual.unreadable).toBe(1);
   });
 
   it('loads a droppable file', async () => {

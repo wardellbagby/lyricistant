@@ -244,10 +244,12 @@ export class LibraryManager implements Manager {
     let failed = 0;
     let isDialogShowing = false;
     try {
-      const files = await this.files.openFiles();
-      if (!files?.length) {
+      const opened = await this.files.openFiles();
+      if (!opened?.files.length && !opened?.unreadable) {
         return;
       }
+      const files = opened.files;
+      failed += opened.unreadable;
 
       this.rendererDelegate.send('show-dialog', {
         tag: LibraryManager.IMPORT_DIALOG_TAG,
@@ -267,7 +269,9 @@ export class LibraryManager implements Manager {
           }
           const data = await handler.load(file);
           await this.lyricsLibrary.import(
-            file.metadata.name ?? file.metadata.path,
+            // Not every platform names its files, and a path would name the
+            // lyrics after the folders they were in.
+            file.metadata.name ?? file.metadata.path.split(/[\\/]/).pop(),
             data,
           );
           imported++;

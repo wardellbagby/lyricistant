@@ -402,7 +402,10 @@ describe('Library Manager', () => {
     });
 
     it('adds every picked file to the library and reports it', async () => {
-      files.openFiles.mockResolvedValue([file('a.txt'), file('b.txt')]);
+      files.openFiles.mockResolvedValue({
+        files: [file('a.txt'), file('b.txt')],
+        unreadable: 0,
+      });
 
       await rendererDelegate.invoke('library-import-attempt');
 
@@ -420,11 +423,10 @@ describe('Library Manager', () => {
     });
 
     it('skips files it cannot handle or read, and keeps going', async () => {
-      files.openFiles.mockResolvedValue([
-        file('a.png'),
-        file('bad.txt'),
-        file('ok.txt'),
-      ]);
+      files.openFiles.mockResolvedValue({
+        files: [file('a.png'), file('bad.txt'), file('ok.txt')],
+        unreadable: 0,
+      });
       textHandler.load.mockRejectedValueOnce(new Error('corrupt'));
 
       await rendererDelegate.invoke('library-import-attempt');
@@ -437,8 +439,55 @@ describe('Library Manager', () => {
       );
     });
 
+    it('counts files that could not be read, and imports the rest', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [file('ok.txt')],
+        unreadable: 2,
+      });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledTimes(1);
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-import-ended',
+        1,
+        2,
+      );
+    });
+
+    it('reports it when every file was unreadable', async () => {
+      files.openFiles.mockResolvedValue({ files: [], unreadable: 3 });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'library-import-ended',
+        0,
+        3,
+      );
+    });
+
+    it('names lyrics after the file, not the folders it was in', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [
+          file('/Users/me/Desktop/My Song.txt'),
+          file('C:\\Songs\\Other.txt'),
+        ],
+        unreadable: 0,
+      });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(library.import).toHaveBeenCalledWith('My Song.txt', {
+        lyrics: 'words',
+      });
+      expect(library.import).toHaveBeenCalledWith('Other.txt', {
+        lyrics: 'words',
+      });
+    });
+
     it('does nothing when the user cancels', async () => {
-      files.openFiles.mockResolvedValue([]);
+      files.openFiles.mockResolvedValue({ files: [], unreadable: 0 });
 
       await rendererDelegate.invoke('library-import-attempt');
 
@@ -451,7 +500,10 @@ describe('Library Manager', () => {
     });
 
     it('closes its progress dialog when done', async () => {
-      files.openFiles.mockResolvedValue([file('a.txt')]);
+      files.openFiles.mockResolvedValue({
+        files: [file('a.txt')],
+        unreadable: 0,
+      });
 
       await rendererDelegate.invoke('library-import-attempt');
 
