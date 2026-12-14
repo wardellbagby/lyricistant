@@ -43,7 +43,7 @@ const PlatformDownloadOptions = (props: {
       props.releases.map((release) => (
         <Grid
           key={`${release.platform}/${release.asset}/${release.url}`}
-          sx={{ xs: 6 }}
+          size={{ xs: 12, sm: 6 }}
         >
           <DownloadButton
             release={release}
@@ -58,38 +58,32 @@ const PlatformDownloadOptions = (props: {
 
   if (props.releases.length > 1) {
     return (
-      <Grid
-        container
-        sx={{ alignItems: 'center', justifyContent: 'center', xs: 12 }}
-        spacing={1}
-      >
-        <Grid sx={{ xs: 12 }}>
-          <Accordion
-            key={props.platform + 'accordion'}
-            sx={{ padding: '0px', boxShadow: 'unset' }}
-          >
-            <AccordionSummary sx={{ padding: '0px' }}>
-              <Box sx={{ padding: '8px', width: '100%' }}>
-                <Button
-                  sx={{
-                    background: releaseColor(props.releases[0]),
-                    color: releaseTextColor(props.releases[0]),
-                    textTransform: 'none',
-                  }}
-                  variant={'contained'}
-                  fullWidth
-                  startIcon={<ReleaseIcon platform={props.platform} />}
-                  size={'large'}
-                >
-                  {props.platform}
-                </Button>
-              </Box>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Grid container>{children}</Grid>
-            </AccordionDetails>
-          </Accordion>
-        </Grid>
+      <Grid size={{ xs: 12 }}>
+        <Accordion
+          key={props.platform + 'accordion'}
+          sx={{ padding: '0px', boxShadow: 'unset' }}
+        >
+          <AccordionSummary sx={{ padding: '0px' }}>
+            <Box sx={{ padding: '8px', width: '100%' }}>
+              <Button
+                sx={{
+                  background: releaseColor(props.releases[0]),
+                  color: releaseTextColor(props.releases[0]),
+                  textTransform: 'none',
+                }}
+                variant={'contained'}
+                fullWidth
+                startIcon={<ReleaseIcon platform={props.platform} />}
+                size={'large'}
+              >
+                {props.platform}
+              </Button>
+            </Box>
+          </AccordionSummary>
+          <AccordionDetails>
+            <Grid container>{children}</Grid>
+          </AccordionDetails>
+        </Accordion>
       </Grid>
     );
   } else {
