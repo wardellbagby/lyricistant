@@ -1,0 +1,361 @@
+import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
+import { formatLastModified } from '@lyricistant/renderer/library/formatLastModified';
+import {
+  PressPosition,
+  useLongPress,
+} from '@lyricistant/renderer/library/useLongPress';
+import {
+  Add,
+  Clear,
+  Delete,
+  Edit,
+  MoreVert,
+  Search,
+  Settings,
+} from '@mui/icons-material';
+import {
+  alpha,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Fab,
+  IconButton,
+  InputAdornment,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  TextField,
+  Toolbar,
+  Typography,
+} from '@mui/material';
+import React, { useMemo, useState } from 'react';
+
+/** The props needed to render {@link LibraryList}. */
+export interface LibraryListProps {
+  /** The entries to show, in the order they should be shown. */
+  entries: LibraryEntry[];
+  onNewClicked: () => void;
+  onOpenClicked: (id: string) => void;
+  onRenameConfirmed: (id: string, name: string) => void;
+  onDeleteConfirmed: (id: string) => void;
+  onPreferencesClicked: () => void;
+}
+
+/**
+ * Whether an entry matches what the user searched for, ignoring case. Matches
+ * against the name and the first line.
+ */
+const matchesSearch = (entry: LibraryEntry, search: string): boolean => {
+  const query = search.trim().toLowerCase();
+  return (
+    !query ||
+    entry.name.toLowerCase().includes(query) ||
+    entry.firstLine.toLowerCase().includes(query)
+  );
+};
+
+interface LibraryRowProps {
+  entry: LibraryEntry;
+  onOpen: () => void;
+  /** Called when the user long presses the row, to ask for its menu. */
+  onMenu: (position: PressPosition) => void;
+}
+
+/** A single card-like lyrics row. Long pressing it opens its menu. */
+const LibraryRow: React.FC<LibraryRowProps> = ({ entry, onOpen, onMenu }) => {
+  const { handlers, consumeLongPress } = useLongPress(onMenu);
+
+  return (
+    <ListItem
+      disablePadding
+      sx={{
+        backgroundColor: 'background.paper',
+        borderRadius: 3,
+        overflow: 'hidden',
+        flexShrink: 0,
+      }}
+    >
+      <ListItemButton
+        {...handlers}
+        onClick={() => {
+          if (!consumeLongPress()) {
+            onOpen();
+          }
+        }}
+        aria-haspopup={'menu'}
+        sx={(theme) => ({
+          // Long pressing shouldn't select text or show iOS' callout.
+          userSelect: 'none',
+          WebkitTouchCallout: 'none',
+          // The theme's hover color is the primary color, which is too loud for
+          // a whole row. Use a subtle shade of the text color instead.
+          '&:hover, &.Mui-focusVisible': {
+            backgroundColor: alpha(theme.palette.text.primary, 0.06),
+          },
+          '&:active': {
+            backgroundColor: alpha(theme.palette.text.primary, 0.1),
+          },
+        })}
+      >
+        <ListItemText
+          primary={entry.name}
+          secondary={
+            <>
+              <Typography
+                component={'span'}
+                variant={'caption'}
+                marginRight={1}
+              >
+                {formatLastModified(entry.lastModified)}
+              </Typography>
+              <Typography
+                component={'span'}
+                variant={'body2'}
+                color={'text.secondary'}
+              >
+                {entry.firstLine}
+              </Typography>
+            </>
+          }
+          slotProps={{
+            primary: { noWrap: true, fontWeight: 'bold' },
+            secondary: { noWrap: true },
+          }}
+        />
+      </ListItemButton>
+    </ListItem>
+  );
+};
+
+/**
+ * A full-height, vertical list of all of the lyrics in the library, showing
+ * each one's name, when it was last updated, and its first line as rounded
+ * cards. Long pressing a card opens its rename and delete menu. Has a search
+ * bar and a new lyrics button along the bottom, and an overflow menu for
+ * settings.
+ */
+export const LibraryList: React.FC<LibraryListProps> = (props) => {
+  const [renaming, setRenaming] = useState<LibraryEntry>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [deleting, setDeleting] = useState<LibraryEntry>(null);
+  const [search, setSearch] = useState('');
+  const [overflowAnchor, setOverflowAnchor] = useState<HTMLElement>(null);
+  const [rowMenu, setRowMenu] = useState<{
+    position: PressPosition;
+    entry: LibraryEntry;
+  }>(null);
+
+  const entries = useMemo(
+    () => props.entries.filter((entry) => matchesSearch(entry, search)),
+    [props.entries, search],
+  );
+
+  return (
+    <Box
+      display={'flex'}
+      flexDirection={'column'}
+      flex={'1 1 auto'}
+      minHeight={0}
+      role={'region'}
+      aria-label={'Notebook'}
+    >
+      <Toolbar>
+        <Typography variant={'h6'} component={'h1'} flexGrow={1}>
+          Notebook
+        </Typography>
+        <IconButton
+          aria-label={'More options'}
+          aria-haspopup={'menu'}
+          onClick={(event) => setOverflowAnchor(event.currentTarget)}
+        >
+          <MoreVert />
+        </IconButton>
+        <Menu
+          anchorEl={overflowAnchor}
+          open={!!overflowAnchor}
+          onClose={() => setOverflowAnchor(null)}
+        >
+          <MenuItem
+            onClick={() => {
+              setOverflowAnchor(null);
+              props.onPreferencesClicked();
+            }}
+          >
+            <ListItemIcon>
+              <Settings fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>Settings</ListItemText>
+          </MenuItem>
+        </Menu>
+      </Toolbar>
+
+      {entries.length === 0 ? (
+        <Box padding={4} textAlign={'center'} flexGrow={1}>
+          <Typography color={'text.secondary'}>
+            {props.entries.length === 0
+              ? 'No lyrics yet. Tap + to write your first.'
+              : `No lyrics match "${search.trim()}".`}
+          </Typography>
+        </Box>
+      ) : (
+        <List
+          sx={{
+            overflowY: 'auto',
+            flexGrow: 1,
+            paddingX: 2,
+            paddingY: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1,
+          }}
+        >
+          {entries.map((entry) => (
+            <LibraryRow
+              key={entry.id}
+              entry={entry}
+              onOpen={() => props.onOpenClicked(entry.id)}
+              onMenu={(position) => setRowMenu({ position, entry })}
+            />
+          ))}
+        </List>
+      )}
+
+      <Box
+        display={'flex'}
+        alignItems={'center'}
+        gap={2}
+        padding={2}
+        flexShrink={0}
+      >
+        <TextField
+          type={'search'}
+          size={'small'}
+          fullWidth
+          placeholder={'Search'}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          slotProps={{
+            htmlInput: { 'aria-label': 'Search lyrics' },
+            input: {
+              startAdornment: (
+                <InputAdornment position={'start'}>
+                  <Search />
+                </InputAdornment>
+              ),
+              endAdornment: search ? (
+                <InputAdornment position={'end'}>
+                  <IconButton
+                    size={'small'}
+                    aria-label={'Clear search'}
+                    onClick={() => setSearch('')}
+                  >
+                    <Clear fontSize={'small'} />
+                  </IconButton>
+                </InputAdornment>
+              ) : undefined,
+            },
+          }}
+        />
+        <Fab
+          color={'primary'}
+          size={'medium'}
+          aria-label={'New lyrics'}
+          onClick={props.onNewClicked}
+          // Don't let the search field squeeze the button below its width.
+          sx={{ flexShrink: 0 }}
+        >
+          <Add />
+        </Fab>
+      </Box>
+
+      <Menu
+        anchorReference={'anchorPosition'}
+        anchorPosition={rowMenu?.position}
+        open={!!rowMenu}
+        onClose={() => setRowMenu(null)}
+      >
+        <MenuItem
+          onClick={() => {
+            const entry = rowMenu.entry;
+            setRowMenu(null);
+            setRenameValue(entry.hasCustomName ? entry.name : '');
+            setRenaming(entry);
+          }}
+        >
+          <ListItemIcon>
+            <Edit fontSize={'small'} />
+          </ListItemIcon>
+          <ListItemText>Rename</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            const entry = rowMenu.entry;
+            setRowMenu(null);
+            setDeleting(entry);
+          }}
+        >
+          <ListItemIcon>
+            <Delete fontSize={'small'} />
+          </ListItemIcon>
+          <ListItemText>Delete</ListItemText>
+        </MenuItem>
+      </Menu>
+
+      <Dialog open={!!renaming} onClose={() => setRenaming(null)}>
+        <DialogTitle>Rename lyrics</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            fullWidth
+            margin={'dense'}
+            label={'Name'}
+            placeholder={renaming?.name}
+            helperText={'Leave empty to use the first line of the lyrics.'}
+            value={renameValue}
+            onChange={(event) => setRenameValue(event.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRenaming(null)}>Cancel</Button>
+          <Button
+            onClick={() => {
+              props.onRenameConfirmed(renaming.id, renameValue);
+              setRenaming(null);
+            }}
+          >
+            Rename
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={!!deleting} onClose={() => setDeleting(null)}>
+        <DialogTitle>Delete lyrics?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            &quot;{deleting?.name}&quot; will be permanently deleted.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleting(null)}>Cancel</Button>
+          <Button
+            color={'error'}
+            onClick={() => {
+              props.onDeleteConfirmed(deleting.id);
+              setDeleting(null);
+            }}
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+};

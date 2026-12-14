@@ -1,0 +1,111 @@
+import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
+import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
+import { useNavigation } from '@lyricistant/renderer/app/Navigation';
+import { LibraryList } from '@lyricistant/renderer/library/LibraryList';
+import {
+  useChannel,
+  useChannelData,
+} from '@lyricistant/renderer/platform/useChannel';
+import { Box, Fade, Slide, useMediaQuery } from '@mui/material';
+import React, { useState } from 'react';
+
+interface LibraryScreenProps {
+  /**
+   * The editor, which is shown instead of the library whenever the library
+   * isn't showing. It's kept mounted while hidden so its state is preserved.
+   */
+  children?: React.ReactNode;
+}
+
+const ENTER_MS = 300;
+const EXIT_MS = 250;
+
+/**
+ * Shows the notebook (the library of lyrics) as a full-screen page in place of the editor.
+ *
+ * It's visible at launch (when there are lyrics to list) and whenever the platform sends the library (i.e., in
+ * response to the user going back to the list), and hides as soon as the
+ * platform opens a file into the editor. Only the editor is ever shown when the
+ * user has chosen to keep their lyrics in files instead of the notebook. Switching between the two animates:
+ * the editor slides in over the library, and slides back out to reveal it.
+ */
+export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
+  const [entries, setEntries] = useState<LibraryEntry[]>([]);
+  const [isShowing, setShowing] = useState<boolean | null>(null);
+  const navigate = useNavigation();
+  const [preferences] = useChannelData('prefs-updated');
+  const [uiConfig] = useChannelData('ui-config');
+  // Until the preferences arrive, assume the default.
+  const isNotebook =
+    uiConfig?.showNotebook !== false &&
+    preferences?.storageMode !== StorageMode.Files;
+  const isLibraryShowing = isShowing === true && isNotebook;
+  // Until the platform says which to show, show neither, so that the notebook
+  // doesn't flash by when the app launches straight into new lyrics.
+  const isEditorShowing = isShowing === false || !isNotebook;
+  const prefersReducedMotion = useMediaQuery(
+    '(prefers-reduced-motion: reduce)',
+  );
+  const timeout = prefersReducedMotion ? 0 : { enter: ENTER_MS, exit: EXIT_MS };
+
+  useChannel('library-listed', (newEntries) => {
+    setEntries(newEntries);
+    setShowing(true);
+  });
+  useChannel('file-opened', (error) => {
+    if (!error) {
+      setShowing(false);
+    }
+  });
+
+  const layer = {
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    backgroundColor: 'background.default',
+  } as const;
+
+  return (
+    <Box
+      position={'relative'}
+      flex={'1 1 auto'}
+      minHeight={0}
+      display={'flex'}
+      flexDirection={'column'}
+      overflow={'hidden'}
+    >
+      <Fade
+        in={isLibraryShowing}
+        appear={false}
+        timeout={timeout}
+        unmountOnExit
+      >
+        <Box sx={layer}>
+          <LibraryList
+            entries={entries}
+            onNewClicked={() => platformDelegate.send('library-new-attempt')}
+            onOpenClicked={(id) =>
+              platformDelegate.send('library-open-attempt', id)
+            }
+            onRenameConfirmed={(id, name) =>
+              platformDelegate.send('library-rename-attempt', id, name)
+            }
+            onDeleteConfirmed={(id) =>
+              platformDelegate.send('library-delete-attempt', id)
+            }
+            onPreferencesClicked={() => navigate('/preferences')}
+          />
+        </Box>
+      </Fade>
+      <Slide
+        in={isEditorShowing}
+        direction={'left'}
+        appear={false}
+        timeout={timeout}
+      >
+        <Box sx={layer}>{children}</Box>
+      </Slide>
+    </Box>
+  );
+};
