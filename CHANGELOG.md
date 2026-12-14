@@ -1,3 +1,60 @@
+# [3.5.0](https://github.com/wardellbagby/lyricistant/compare/v3.4.7...v3.5.0) (2026-12-14)
+
+
+### Bug Fixes
+
+* **android:** drop the include-only backup rules ([e36a2db](https://github.com/wardellbagby/lyricistant/commit/e36a2dba1ea0a96013c019c715b7144dc466f445))
+* **build:** keep DI-Compiler's type checker in sync with ts-loader ([1caa5e0](https://github.com/wardellbagby/lyricistant/commit/1caa5e0a1a441e26424e0610cc14fb98f7101d98))
+* disable the save button when entering an empty file name ([af1641a](https://github.com/wardellbagby/lyricistant/commit/af1641a777e2a2010b4d5d826f965c43a9475390))
+* improve slow initial load times due to rhyme/diags loading ([e4c4d7f](https://github.com/wardellbagby/lyricistant/commit/e4c4d7f7341d41f33fdf737dfe17b1c9de848abb))
+* **ios:** fix text size and typing bar when running on a Mac ([c18a385](https://github.com/wardellbagby/lyricistant/commit/c18a385bb6bdbdc27a052cf56dd0b5d381538c01))
+* **ios:** make iCloud sync safe around open lyrics, failures and big notebooks ([32601fc](https://github.com/wardellbagby/lyricistant/commit/32601fcad3c02d2a1578280010f000983392502f))
+* **ios:** resize the web view above the soft keyboard again ([d57f76d](https://github.com/wardellbagby/lyricistant/commit/d57f76d63dbcb375ea073991e3faec2e1991b3ee))
+* keep unsaved text when moving between files and the notebook ([35e7354](https://github.com/wardellbagby/lyricistant/commit/35e735489079aba069fb78eb776fdcb1b73cee42))
+* **mobile:** honor dropped files and run without native plugins in a browser ([95db8fc](https://github.com/wardellbagby/lyricistant/commit/95db8fc13edd5026a7e73a67df37b0a85a180411))
+* name imported lyrics after the file, and survive an unreadable one ([70a12fd](https://github.com/wardellbagby/lyricistant/commit/70a12fda3c9762fd4659e7adc08047e2ef679212))
+* notebook lyrics are autosaved, so never ask about saving them ([9520969](https://github.com/wardellbagby/lyricistant/commit/9520969e073bc25781719514337c902603fd38b8))
+* **renderer:** lay out the download buttons in columns ([e2be2ac](https://github.com/wardellbagby/lyricistant/commit/e2be2accfd296ec82ed7d1a3144c271907965a71))
+* **renderer:** only allow selecting text in the editor ([1fd21cd](https://github.com/wardellbagby/lyricistant/commit/1fd21cdc6ee4462c67b2491e3f202341a1ec27a4))
+* **screenshotter:** make the runner work under mocha again ([d73a728](https://github.com/wardellbagby/lyricistant/commit/d73a728ed4b1cb10277ff1386f48c4618b1a9015))
+
+
+### Build System
+
+* upgrade Capacitor to 9 ([f516532](https://github.com/wardellbagby/lyricistant/commit/f51653256a5fe71300da7891c5d7c1141490876d))
+* upgrade Electron, Webpack and related tooling ([f3200e6](https://github.com/wardellbagby/lyricistant/commit/f3200e6c0cd94e5d8aa25891c2e0af8008c53012))
+
+
+### Features
+
+* add a preference for keeping lyrics in the notebook or in files ([3f1b4a3](https://github.com/wardellbagby/lyricistant/commit/3f1b4a30308deb8cd7d99157ba0ac06015f2be26))
+* add app-private lyrics storage and library ([41cccbd](https://github.com/wardellbagby/lyricistant/commit/41cccbd21f3300767f10f6efbe95d84c663025bf))
+* add Export all lyrics to the Notebook menu ([5568e0d](https://github.com/wardellbagby/lyricistant/commit/5568e0d3ca40ba2d4a681976c072363ec3a8c823))
+* add Import lyrics to the Notebook menu ([2dfa69d](https://github.com/wardellbagby/lyricistant/commit/2dfa69dbc19f851a5684b1f1c29513b641f53d0d))
+* add the Notebook page and an editable lyrics title ([04519c1](https://github.com/wardellbagby/lyricistant/commit/04519c1433db5e4f147db2f9eb421b7ee457a287))
+* export the whole notebook as a zip ([4cf812f](https://github.com/wardellbagby/lyricistant/commit/4cf812f8b3afdd7a014932b71b211db5fb1d68f6))
+* import lyrics into the notebook from files ([c1f5a0e](https://github.com/wardellbagby/lyricistant/commit/c1f5a0e346172e935a969cfea03961ee5ec56822))
+* **ios:** sync the notebook with iCloud via CloudKit ([0f84a52](https://github.com/wardellbagby/lyricistant/commit/0f84a52e0607a9ed023ad5cfd22913cb6b4e92fa))
+* let platforms pick several files at once to import ([2c6be75](https://github.com/wardellbagby/lyricistant/commit/2c6be754a4a05ad87782812b30c81a71b2088a9b))
+* manage the lyrics library from the platform ([eeed9e5](https://github.com/wardellbagby/lyricistant/commit/eeed9e5a33a581fece686e0ee3ec3cd7c0a29192))
+* **mobile:** pick several files natively on iOS and Android ([db6490b](https://github.com/wardellbagby/lyricistant/commit/db6490be045120b7492469d8748c3bcf4a833cdb))
+* **mobile:** return to the notebook with the back button ([b55b772](https://github.com/wardellbagby/lyricistant/commit/b55b772de77be519d4d86ab79940b763d8365a5a))
+* only show the lyrics title in the editor in the small layout ([9a2cc5f](https://github.com/wardellbagby/lyricistant/commit/9a2cc5fbc616f4f00e27ed6fb3ac73c0a2951bed))
+* pad the notebook sides and lay its cards out in columns on large layouts ([ed26da3](https://github.com/wardellbagby/lyricistant/commit/ed26da3c218024786de01fc29b68ea82556e5920))
+* **renderer:** round the app's corners ([a209a1f](https://github.com/wardellbagby/lyricistant/commit/a209a1f3fe1189890f79ffaa78ef87c1e2b730ed))
+* **renderer:** round the corners of drawers ([6235cc0](https://github.com/wardellbagby/lyricistant/commit/6235cc00f2f9438ea857021fdce42d70dbdf09d1))
+* replace detail pane toggle FAB with an edge chevron bar ([1b82474](https://github.com/wardellbagby/lyricistant/commit/1b8247476df835d7283b31328870f20a7953a555))
+
+
+### BREAKING CHANGES
+
+* the Android app now requires Android 8 or newer, and the iOS app requires iOS 16
+or newer.
+* the desktop app now requires macOS 13 or newer, and building
+requires Node 22.15 or newer.
+
+
+
 ## [3.4.7](https://github.com/wardellbagby/lyricistant/compare/v3.4.6+ios...v3.4.7) (2025-01-13)
 
 
