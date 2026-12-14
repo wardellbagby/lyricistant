@@ -41,6 +41,12 @@ import {
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import React, { useMemo, useState } from 'react';
 
+/**
+ * The height of the search bar laid over the bottom of the list: the medium
+ * FAB's 48px plus 16px of padding on each side.
+ */
+const SEARCH_BAR_HEIGHT = 80;
+
 /** The props needed to render {@link LibraryList}. */
 export interface LibraryListProps {
   /** The entries to show, in the order they should be shown. */
@@ -174,6 +180,8 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
         flex: '1 1 auto',
         minHeight: 0,
         paddingX: isSmallLayout ? 1 : 6,
+        // The search bar is laid over the bottom of the list.
+        position: 'relative',
       }}
       role={'region'}
       aria-label={'Notebook'}
@@ -251,7 +259,9 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             overflowY: 'auto',
             flexGrow: 1,
             paddingX: 2,
-            paddingY: 0,
+            paddingTop: 0,
+            // Room to scroll the last cards out from under the search bar.
+            paddingBottom: `${SEARCH_BAR_HEIGHT}px`,
             gap: 1,
             // Cards stack in one column in the small layout, and fill the
             // width with as many columns as fit in the large layout.
@@ -279,14 +289,24 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
         </List>
       )}
 
+      {/* Laid over the bottom of the list, which scrolls underneath it. */}
       <Box
-        sx={{
+        sx={(theme) => ({
           display: 'flex',
           alignItems: 'center',
           gap: 2,
           padding: 2,
-          flexShrink: 0,
-        }}
+          height: SEARCH_BAR_HEIGHT,
+          boxSizing: 'border-box',
+          position: 'absolute',
+          bottom: 0,
+          left: theme.spacing(isSmallLayout ? 1 : 6),
+          right: theme.spacing(isSmallLayout ? 1 : 6),
+          // Only the field and button take the pointer, so the list can
+          // still be clicked and scrolled between and around them.
+          pointerEvents: 'none',
+          '& > *': { pointerEvents: 'auto' },
+        })}
       >
         <TextField
           type={'search'}
@@ -295,6 +315,10 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
           placeholder={'Search'}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
+          // Opaque, so the cards scrolling under it don't show through.
+          sx={{
+            '& .MuiInputBase-root': { backgroundColor: 'background.default' },
+          }}
           slotProps={{
             htmlInput: { 'aria-label': 'Search lyrics' },
             input: {
