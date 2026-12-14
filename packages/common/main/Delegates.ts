@@ -2,6 +2,10 @@ import {
   DialogData,
   DialogInteractionData,
 } from '@lyricistant/common/dialogs/Dialog';
+import {
+  LibraryEntry,
+  LibraryFileInfo,
+} from '@lyricistant/common/files/LibraryEntry';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { ParsedHistoryData } from '@lyricistant/common/history/ParsedHistoryData';
 import {
@@ -100,6 +104,49 @@ export interface RendererToPlatformListener {
    * @param text The current editor text content.
    */
   'editor-idle': (text: string) => void;
+  /**
+   * Fired when the renderer wants to show the library list. If a library file
+   * is being edited, the platform saves it first (or discards it if it was left
+   * blank), then responds with {@link library-listed}.
+   *
+   * @param editorText The current editor text, if the editor is showing.
+   */
+  'library-list-attempt': (editorText?: string) => void;
+  /**
+   * Fired when the user wants to create new lyrics in the library. The platform
+   * responds with {@link file-opened}.
+   */
+  'library-new-attempt': () => void;
+  /**
+   * Fired when the user wants to open lyrics from the library. The platform
+   * responds with {@link file-opened}.
+   *
+   * @param id The id of the library entry to open.
+   */
+  'library-open-attempt': (id: string) => void;
+  /**
+   * Fired when the user wants to rename lyrics in the library. An empty name
+   * clears it, so the title comes from the lyrics again. The platform responds with {@link library-listed}.
+   */
+  'library-rename-attempt': (id: string, name: string) => void;
+  /**
+   * Fired when the user wants to delete lyrics from the library. The platform
+   * responds with {@link library-listed}.
+   */
+  'library-delete-attempt': (id: string) => void;
+  /**
+   * Saves the text into the library file being edited, if any. Sent shortly
+   * after the user stops typing, and when the app is hidden. Unlike
+   * {@link editor-idle}, this is meant to be prompt so edits aren't lost if the
+   * OS suspends or kills the app.
+   */
+  'library-save-attempt': (editorText: string) => void;
+  /**
+   * Renames the library lyrics currently open in the editor, without leaving
+   * the editor. An empty name clears the name, so the title is derived from the
+   * lyrics again. Does nothing if the open file isn't in the library.
+   */
+  'library-rename-current-attempt': (name: string, editorText: string) => void;
   /**
    * Fired when the renderer changes from its small layout to its normal layout,
    * and vice-versa.
@@ -201,6 +248,21 @@ export interface PlatformToRendererListener {
    * @param history The most recent file history data.
    */
   'file-history': (history: ParsedHistoryData[]) => void;
+  /**
+   * Fired with the current contents of the library, most recently modified
+   * first. Sent in response to the `library-*-attempt` channels, and when the
+   * renderer starts listening on this channel.
+   *
+   * @param entries Every set of lyrics in the library.
+   */
+  'library-listed': (entries: LibraryEntry[]) => void;
+  /**
+   * Fired whenever the file open in the editor changes, or is renamed.
+   *
+   * @param file The library lyrics now open, or null if the open file isn't in
+   * the library.
+   */
+  'library-file-changed': (file: LibraryFileInfo | null) => void;
   /** Fired when the platform wants to request that the renderer shows the detail pane. */
   'show-detail-pane': () => void;
   /** Fired when the platform wants to request that the renderer hides the detail pane. */

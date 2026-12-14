@@ -5,6 +5,7 @@ import {
   makeCancellable,
 } from '@lyricistant/common/Cancellable';
 import { RendererDelegate } from '@lyricistant/common/Delegates';
+import { getLyricsTitle } from '@lyricistant/common/files/LibraryTitles';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
 import { DefaultFileType } from '@lyricistant/common/preferences/PreferencesData';
@@ -18,6 +19,7 @@ import {
   FileHandler,
   FileHandlers,
 } from '@lyricistant/common-platform/files/handlers/FileHandler';
+import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
 import { RecentFiles } from '@lyricistant/common-platform/files/RecentFiles';
 import {
   Manager,
@@ -32,6 +34,15 @@ import {
 interface CurrentFile {
   path: string;
   handler: FileHandler;
+  /**
+   * If set, this file lives in the {@link LyricsLibrary} under this id and is
+   * saved there automatically instead of through {@link Files}.
+   */
+  libraryId?: string;
+  /** The user-chosen name of a library file, preserved across saves. */
+  libraryName?: string;
+  /** The lyrics last read from or written to the library for this file. */
+  libraryLyrics?: string;
 }
 
 export class FileManager implements Manager {
@@ -49,6 +60,7 @@ export class FileManager implements Manager {
     (currentFilename: string | null, recentFiles: string[]) => void
   > = [];
   private initialFileLoadedListener: () => void = undefined;
+  private rendererReadyListeners: (() => Promise<void> | void)[] = [];
   private isRendererReady = false;
 
   public constructor(
@@ -60,6 +72,7 @@ export class FileManager implements Manager {
     private fileDataExtensions: FileDataExtensions,
     private preferences: Preferences,
     private logger: Logger,
+    private lyricsLibrary: LyricsLibrary,
   ) {}
 
   private static generateDefaultFileName = (fileHandler: FileHandler) =>
@@ -77,6 +90,17 @@ export class FileManager implements Manager {
   ) => {
     this.fileChangedListeners.push(listener);
   };
+
+  /**
+   * Calls the listener once the renderer is ready and any file the app was
+   * launched with has been opened.
+   */
+  public addRendererReadyListener = (listener: () => Promise<void> | void) => {
+    this.rendererReadyListeners.push(listener);
+  };
+
+  /** @returns Whether the renderer has a file open (and not a blank editor). */
+  public hasCurrentFile = (): boolean => this.currentFile != null;
 
   public setInitialFileLoadedListener = (listener: () => void) => {
     this.initialFileLoadedListener = listener;
@@ -136,6 +160,113 @@ export class FileManager implements Manager {
     this.rendererDelegate.send('request-editor-text');
   };
 
+  /** @returns The library id of the file being edited, if it's a library file. */
+  public getCurrentLibraryId = (): string | null =>
+    this.currentFile?.libraryId ?? null;
+
+  /** Creates brand new lyrics in the library and opens them. */
+  public createLibraryFile = async () => {
+    const id = await this.lyricsLibrary.create();
+    await this.openLibraryFile(id);
+  };
+
+  /** Opens lyrics from the library, replacing whatever is in the renderer. */
+  public openLibraryFile = async (id: string) => {
+    try {
+      const fileData = await this.lyricsLibrary.load(id);
+      const handler = this.fileHandlers.find((it) => it.extension === 'lyrics');
+      const name = getLyricsTitle(fileData.lyrics, fileData.name);
+      this.setCurrentFile({
+        path: id,
+        handler,
+        libraryId: id,
+        libraryName: fileData.name,
+        libraryLyrics: fileData.lyrics,
+      });
+      await this.deserializeExtensions(fileData.extensions);
+      this.rendererDelegate.send(
+        'file-opened',
+        undefined,
+        fileData.lyrics,
+        true,
+      );
+      this.fileChangedListeners.forEach((listener) =>
+        listener(name, this.recentFiles.getRecentFiles()),
+      );
+    } catch (e) {
+      this.logger.error('Error opening library file', e);
+      this.rendererDelegate.send('file-opened', e, undefined, true);
+    }
+  };
+
+  /**
+   * Saves the text into the current library file without any prompts. Does
+   * nothing if the current file isn't a library file.
+   */
+  public saveLibraryFile = async (lyrics: string) => {
+    const current = this.currentFile;
+    if (!current?.libraryId || current.libraryLyrics === lyrics) {
+      // Not a library file, or nothing changed. Skipping unchanged text keeps
+      // merely opening lyrics from bumping their last modified date.
+      return;
+    }
+    await this.lyricsLibrary.save(current.libraryId, {
+      lyrics,
+      name: current.libraryName,
+      extensions: await this.serializeExtensions(lyrics),
+    });
+    current.libraryLyrics = lyrics;
+  };
+
+  /**
+   * Renames the current library file and saves it along with its latest text.
+   * An empty name clears the name, so the title is derived from the lyrics.
+   * Does nothing if the current file isn't a library file.
+   */
+  public renameCurrentLibraryFile = async (name: string, lyrics: string) => {
+    const current = this.currentFile;
+    if (!current?.libraryId) {
+      return;
+    }
+    const newName = name.trim() || undefined;
+    await this.lyricsLibrary.save(current.libraryId, {
+      lyrics,
+      name: newName,
+      extensions: await this.serializeExtensions(lyrics),
+    });
+    // Re-set the file (rather than mutating it) so the renderer hears about it.
+    this.setCurrentFile({
+      ...current,
+      libraryName: newName,
+      libraryLyrics: lyrics,
+    });
+    const title = getLyricsTitle(lyrics, newName);
+    this.fileChangedListeners.forEach((listener) =>
+      listener(title, this.recentFiles.getRecentFiles()),
+    );
+  };
+
+  /**
+   * Finishes editing the current library file: saves it (or removes it if it was
+   * left completely empty and unnamed) and resets the editor to a blank state.
+   * Does nothing if the current file isn't a library file, so that a file the
+   * user opened from elsewhere isn't discarded when they look at the library.
+   */
+  public closeLibraryFile = async (lyrics?: string) => {
+    const current = this.currentFile;
+    if (!current?.libraryId) {
+      return;
+    }
+    if (lyrics === undefined) {
+      // Nothing to save; leave the stored file as it is.
+    } else if (lyrics.trim().length === 0 && !current.libraryName) {
+      await this.lyricsLibrary.delete(current.libraryId);
+    } else {
+      await this.saveLibraryFile(lyrics);
+    }
+    this.createNewFile();
+  };
+
   private openFile = async (file?: PlatformFile) => {
     const cancelSignal = this.showLoadingDialog('open', true);
 
@@ -173,6 +304,10 @@ export class FileManager implements Manager {
       );
       await this.onOpenFile(this.initialFile);
       this.initialFile = null;
+    }
+
+    for (const listener of this.rendererReadyListeners) {
+      await listener();
     }
 
     this.initialFileLoadedListener?.();
@@ -215,15 +350,15 @@ export class FileManager implements Manager {
     try {
       this.logger.debug('Saving file with lyrics', { path, lyrics });
 
-      this.fileDataExtensions.forEach((extension) =>
-        extension.onBeforeSerialization?.(lyrics),
-      );
-      const extensions: SerializedExtensions = {};
-      for (const extension of this.fileDataExtensions) {
-        extensions[extension.key] = this.buffers.stringToBuffer(
-          JSON.stringify(await extension.serialize()),
-        );
+      if (this.currentFile?.libraryId && path === this.currentFile.path) {
+        // Library files are saved straight into the library, no dialogs.
+        await this.saveLibraryFile(lyrics);
+        const title = getLyricsTitle(lyrics, this.currentFile.libraryName);
+        this.rendererDelegate.send('file-save-ended', null, title);
+        return;
       }
+
+      const extensions = await this.serializeExtensions(lyrics);
 
       // We check based off the path instead of the current file handler being null
       // for the case where we're doing a "Save As", so the current file handler is
@@ -263,10 +398,10 @@ export class FileManager implements Manager {
       if (newFileMetadata && newFileMetadata.path) {
         this.showLoadingDialog('save');
         const fileTitle = newFileMetadata.name ?? newFileMetadata.path;
-        this.currentFile = {
+        this.setCurrentFile({
           path: newFileMetadata.path,
           handler: fileHandler,
-        };
+        });
         this.rendererDelegate.send('file-opened', undefined, lyrics, true);
         this.addRecentFile(newFileMetadata.path);
         this.fileChangedListeners.forEach((listener) =>
@@ -290,21 +425,12 @@ export class FileManager implements Manager {
     this.showLoadingDialog('open');
     const { handler, fileData } = await this.createFileData(platformFile);
 
-    this.currentFile = {
+    this.setCurrentFile({
       path: platformFile.metadata.path,
       handler,
-    };
+    });
 
-    for (const extension of this.fileDataExtensions) {
-      const data = this.buffers.bufferToString(
-        fileData.extensions?.[extension.key],
-      );
-      if (data?.length > 0) {
-        await extension.deserialize(JSON.parse(data));
-      } else {
-        extension.reset();
-      }
-    }
+    await this.deserializeExtensions(fileData.extensions);
     this.rendererDelegate.send(
       'file-opened',
       undefined,
@@ -321,8 +447,49 @@ export class FileManager implements Manager {
     );
   };
 
-  private createNewFile = () => {
-    this.currentFile = null;
+  private serializeExtensions = async (
+    lyrics: string,
+  ): Promise<SerializedExtensions> => {
+    this.fileDataExtensions.forEach((extension) =>
+      extension.onBeforeSerialization?.(lyrics),
+    );
+    const extensions: SerializedExtensions = {};
+    for (const extension of this.fileDataExtensions) {
+      extensions[extension.key] = this.buffers.stringToBuffer(
+        JSON.stringify(await extension.serialize()),
+      );
+    }
+    return extensions;
+  };
+
+  private deserializeExtensions = async (extensions?: SerializedExtensions) => {
+    for (const extension of this.fileDataExtensions) {
+      const data = this.buffers.bufferToString(extensions?.[extension.key]);
+      if (data?.length > 0) {
+        await extension.deserialize(JSON.parse(data));
+      } else {
+        extension.reset();
+      }
+    }
+  };
+
+  /**
+   * Changes the current file, telling the renderer whether it's in the library
+   * so it can show (and rename) its title.
+   */
+  private setCurrentFile = (file: CurrentFile | null) => {
+    this.currentFile = file;
+    this.rendererDelegate.send(
+      'library-file-changed',
+      file?.libraryId
+        ? { id: file.libraryId, name: file.libraryName?.trim() || undefined }
+        : null,
+    );
+  };
+
+  /** Replaces whatever's in the renderer with a blank, unsaved file. */
+  public createNewFile = () => {
+    this.setCurrentFile(null);
     this.rendererDelegate.send('new-file-created');
     this.fileDataExtensions.forEach((extension) => extension.reset());
     this.fileChangedListeners.forEach((listener) =>
