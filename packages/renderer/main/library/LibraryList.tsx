@@ -260,6 +260,10 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
               : {
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                  // Cards clip their overflow, which lets auto rows shrink
+                  // them to nothing when they don't all fit. Size rows to the
+                  // cards so the list scrolls instead.
+                  gridAutoRows: 'max-content',
                   alignContent: 'start',
                 }),
           }}
