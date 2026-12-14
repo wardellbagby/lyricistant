@@ -20,6 +20,8 @@ export default tslint.config(
       '**/dist/**/*',
       '**/build/**/*',
       '**/node_modules/**/*',
+      '.worktrees/**/*',
+      '.claude/**/*',
       'apps/mobile/android/**/*',
       'apps/mobile/ios/**/*',
     ],
