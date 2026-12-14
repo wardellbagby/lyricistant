@@ -9,6 +9,7 @@ import {
   Clear,
   Delete,
   Edit,
+  FileUpload,
   MoreVert,
   Search,
   Settings,
@@ -47,6 +48,8 @@ export interface LibraryListProps {
   onRenameConfirmed: (id: string, name: string) => void;
   onDeleteConfirmed: (id: string) => void;
   onPreferencesClicked: () => void;
+  /** Called when the user wants to import lyrics from files. Omit to hide it. */
+  onImportClicked?: () => void;
 }
 
 /**
@@ -140,7 +143,7 @@ const LibraryRow: React.FC<LibraryRowProps> = ({ entry, onOpen, onMenu }) => {
  * each one's name, when it was last updated, and its first line as rounded
  * cards. Long pressing a card opens its rename and delete menu. Has a search
  * bar and a new lyrics button along the bottom, and an overflow menu for
- * settings.
+ * settings and importing lyrics from files.
  */
 export const LibraryList: React.FC<LibraryListProps> = (props) => {
   const [renaming, setRenaming] = useState<LibraryEntry>(null);
@@ -183,6 +186,19 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
           open={!!overflowAnchor}
           onClose={() => setOverflowAnchor(null)}
         >
+          {props.onImportClicked && (
+            <MenuItem
+              onClick={() => {
+                setOverflowAnchor(null);
+                props.onImportClicked();
+              }}
+            >
+              <ListItemIcon>
+                <FileUpload fontSize={'small'} />
+              </ListItemIcon>
+              <ListItemText>Import lyrics</ListItemText>
+            </MenuItem>
+          )}
           <MenuItem
             onClick={() => {
               setOverflowAnchor(null);

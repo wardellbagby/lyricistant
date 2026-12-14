@@ -75,6 +75,62 @@ describe('Library screen', () => {
     expect(within(items[1]).getByText('First')).toBeTruthy();
   });
 
+  describe('importing', () => {
+    const uiConfig = (showImport: boolean) =>
+      ({
+        showImport,
+        showNotebook: true,
+        showOpen: true,
+        showDownload: false,
+        showBrowserWarning: false,
+        promptOnUrlChange: false,
+      }) as UiConfig;
+
+    it('offers to import when the platform can', async () => {
+      await platformDelegate.invoke('ui-config', uiConfig(true));
+
+      await userEvent.click(screen.getByLabelText('More options'));
+      await userEvent.click(
+        screen.getByRole('menuitem', { name: 'Import lyrics' }),
+      );
+
+      expect(sent()).toHaveBeenCalledWith('library-import-attempt');
+    });
+
+    it('does not offer to import when the platform cannot', async () => {
+      await platformDelegate.invoke('ui-config', uiConfig(false));
+
+      await userEvent.click(screen.getByLabelText('More options'));
+
+      expect(screen.getByRole('menuitem', { name: 'Settings' })).toBeTruthy();
+      expect(
+        screen.queryByRole('menuitem', { name: 'Import lyrics' }),
+      ).toBeNull();
+    });
+
+    it('says how many lyrics were imported', async () => {
+      await platformDelegate.invoke('library-import-ended', 3, 0);
+
+      expect(await screen.findByText('Imported 3 lyrics.')).toBeTruthy();
+    });
+
+    it('says when some lyrics could not be imported', async () => {
+      await platformDelegate.invoke('library-import-ended', 1, 2);
+
+      expect(
+        await screen.findByText("Imported 1 lyric. 2 couldn't be imported."),
+      ).toBeTruthy();
+    });
+
+    it('says when nothing could be imported', async () => {
+      await platformDelegate.invoke('library-import-ended', 0, 2);
+
+      expect(
+        await screen.findByText("Couldn't import any lyrics."),
+      ).toBeTruthy();
+    });
+  });
+
   it('is titled Notebook', () => {
     expect(screen.getByRole('heading', { name: 'Notebook' })).toBeTruthy();
   });

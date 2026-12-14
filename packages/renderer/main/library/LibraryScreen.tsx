@@ -7,6 +7,7 @@ import {
   useChannelData,
 } from '@lyricistant/renderer/platform/useChannel';
 import { Box, Fade, Slide, useMediaQuery } from '@mui/material';
+import { useSnackbar } from 'notistack';
 import React, { useState } from 'react';
 
 interface LibraryScreenProps {
@@ -35,6 +36,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
   const navigate = useNavigation();
   const [preferences] = useChannelData('prefs-updated');
   const [uiConfig] = useChannelData('ui-config');
+  const { enqueueSnackbar } = useSnackbar();
   // Until the preferences arrive, assume the default.
   const isNotebook =
     uiConfig?.showNotebook !== false &&
@@ -51,6 +53,20 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
   useChannel('library-listed', (newEntries) => {
     setEntries(newEntries);
     setShowing(true);
+  });
+  useChannel('library-import-ended', (imported, failed) => {
+    const lyrics = (count: number) =>
+      `${count} ${count === 1 ? 'lyric' : 'lyrics'}`;
+    if (imported === 0) {
+      enqueueSnackbar("Couldn't import any lyrics.", { variant: 'error' });
+    } else if (failed > 0) {
+      enqueueSnackbar(
+        `Imported ${lyrics(imported)}. ${failed} couldn't be imported.`,
+        { variant: 'warning' },
+      );
+    } else {
+      enqueueSnackbar(`Imported ${lyrics(imported)}.`, { variant: 'success' });
+    }
   });
   useChannel('file-opened', (error) => {
     if (!error) {
@@ -95,6 +111,11 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
               platformDelegate.send('library-delete-attempt', id)
             }
             onPreferencesClicked={() => navigate('/preferences')}
+            onImportClicked={
+              uiConfig?.showImport
+                ? () => platformDelegate.send('library-import-attempt')
+                : undefined
+            }
           />
         </Box>
       </Fade>
