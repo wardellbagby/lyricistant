@@ -26,13 +26,15 @@ const RhymesListItem = ({
 };
 const RhymesList = React.memo(({ rhymes, onRhymeClicked }: RhymesListProps) => (
   <Box
-    display={rhymes.length > 0 ? 'flex' : 'none'}
-    flexWrap={'wrap'}
-    gap={'4px'}
-    alignContent={'start'}
-    flexDirection={'row'}
-    paddingLeft={'16px'}
-    paddingRight={'16px'}
+    sx={{
+      display: rhymes.length > 0 ? 'flex' : 'none',
+      flexWrap: 'wrap',
+      gap: '4px',
+      alignContent: 'start',
+      flexDirection: 'row',
+      paddingLeft: '16px',
+      paddingRight: '16px',
+    }}
   >
     {rhymes.map((rhyme) => (
       <RhymesListItem
@@ -82,11 +84,13 @@ export const Rhymes: React.FC<RhymesProps> = (props) => {
 
   return (
     <Box
-      display={'flex'}
-      flexDirection={'column'}
-      gap={'8px'}
-      height={'100%'}
-      width={'100%'}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+        height: '100%',
+        width: '100%',
+      }}
     >
       <NullStateText
         visible={state.matches('inactive')}
@@ -101,12 +105,14 @@ export const Rhymes: React.FC<RhymesProps> = (props) => {
       <RhymesList rhymes={rhymes} onRhymeClicked={props.onRhymeClicked} />
       {props.isSurpriseButtonEnabled && (
         <>
-          <Box flex={'1 1 auto'} />
+          <Box sx={{ flex: '1 1 auto' }} />
           <Box
-            paddingLeft={'32px'}
-            paddingRight={'32px'}
-            width={'100%'}
-            display={'flex'}
+            sx={{
+              paddingLeft: '32px',
+              paddingRight: '32px',
+              width: '100%',
+              display: 'flex',
+            }}
           >
             <Chip
               sx={{ flex: '1 1 auto' }}

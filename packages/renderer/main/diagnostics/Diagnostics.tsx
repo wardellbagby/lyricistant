@@ -50,11 +50,13 @@ export const Diagnostics = (props: DiagnosticsPanelProps) => {
 
   return (
     <Box
-      display={'flex'}
-      flexDirection={'column'}
-      gap={diagnostics.length > 0 ? '8px' : '0px'}
-      height={'100%'}
-      width={'100%'}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: diagnostics.length > 0 ? '8px' : '0px',
+        height: '100%',
+        width: '100%',
+      }}
     >
       <NullStateText
         visible={state.matches('waiting')}

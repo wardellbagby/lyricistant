@@ -60,10 +60,8 @@ const PlatformDownloadOptions = (props: {
     return (
       <Grid
         container
-        sx={{ xs: 12 }}
+        sx={{ alignItems: 'center', justifyContent: 'center', xs: 12 }}
         spacing={1}
-        alignItems={'center'}
-        justifyContent={'center'}
       >
         <Grid sx={{ xs: 12 }}>
           <Accordion
@@ -71,7 +69,7 @@ const PlatformDownloadOptions = (props: {
             sx={{ padding: '0px', boxShadow: 'unset' }}
           >
             <AccordionSummary sx={{ padding: '0px' }}>
-              <Box padding={'8px'} width={'100%'}>
+              <Box sx={{ padding: '8px', width: '100%' }}>
                 <Button
                   sx={{
                     background: releaseColor(props.releases[0]),
@@ -132,7 +130,7 @@ const DownloadButton = (props: { release: Release; onClick?: () => void }) => {
   const { release, onClick } = props;
 
   return (
-    <Box padding={'8px'}>
+    <Box sx={{ padding: '8px' }}>
       <Button
         sx={{
           background: releaseColor(release),
@@ -199,7 +197,13 @@ export const ChooseDownloadDialog = (props: ChooseDownloadDialogProps) => {
       </DialogTitle>
       <DialogContent>
         {state.matches('loading') && (
-          <Box display={'flex'} alignItems={'center'} justifyContent={'center'}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <CircularProgress size={'64px'} variant={'indeterminate'} />
           </Box>
         )}
@@ -231,7 +235,11 @@ const DownloadButtons = (props: {
   releases: Map<string, Release[]>;
   onReleaseClicked: (release: Release) => void;
 }) => (
-  <Grid container spacing={1} alignItems={'center'} justifyContent={'center'}>
+  <Grid
+    container
+    spacing={1}
+    sx={{ alignItems: 'center', justifyContent: 'center' }}
+  >
     {[...props.releases.keys()].map((platform) => (
       <PlatformDownloadOptions
         key={platform}

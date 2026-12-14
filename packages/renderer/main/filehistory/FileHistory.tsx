@@ -78,9 +78,9 @@ const VisualChunkLine = (props: { line: ChunkLine }) => {
 };
 const VisualChunk = (props: { chunk: Chunk }) => (
   <Box
-    marginBottom={'12px'}
-    padding={'12px'}
     sx={{
+      marginBottom: '12px',
+      padding: '12px',
       border: 2,
       borderRadius: 1,
       borderColor: (theme: Theme) => theme.palette.divider,
@@ -102,10 +102,12 @@ const FileHistoryList = (props: {
   if (!props.historyData) {
     return (
       <Box
-        width={'100%'}
-        display={'flex'}
-        justifyContent={'center'}
-        alignItems={'center'}
+        sx={{
+          width: '100%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
       >
         <CircularProgress size={'48px'} variant={'indeterminate'} />
       </Box>
@@ -184,7 +186,7 @@ export function FileHistory(props: FileHistoryProps) {
         onClose={onClose}
         open={props.open}
         anchor={anchor}
-        PaperProps={{ sx: paperBounds }}
+        slotProps={{ paper: { sx: paperBounds } }}
       >
         <DialogTitle>File history</DialogTitle>
         <Divider />

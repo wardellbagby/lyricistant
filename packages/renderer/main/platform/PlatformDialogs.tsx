@@ -368,17 +368,19 @@ const LinearProgressWithLabel = (
   props: LinearProgressProps & { value: number },
 ) => (
   <Box
-    display="flex"
-    alignItems="center"
-    paddingTop={'16px'}
-    paddingBottom={'16px'}
-    paddingLeft={'8px'}
-    paddingRight={'8px'}
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      paddingTop: '16px',
+      paddingBottom: '16px',
+      paddingLeft: '8px',
+      paddingRight: '8px',
+    }}
   >
-    <Box width="100%" mr={1}>
+    <Box sx={{ width: '100%', mr: 1 }}>
       <LinearProgress variant="determinate" {...props} />
     </Box>
-    <Box minWidth={35}>
+    <Box sx={{ minWidth: 35 }}>
       <Typography variant="body2" color="textSecondary">{`${Math.round(
         props.value,
       )}%`}</Typography>

@@ -37,7 +37,13 @@ export function AppError({ error, editorText }: AppErrorProps) {
   return (
     <Dialog onClose={onClose} open>
       <DialogTitle>Application error</DialogTitle>
-      <Box paddingLeft={'32px'} paddingRight={'32px'} paddingBottom={'24px'}>
+      <Box
+        sx={{
+          paddingLeft: '32px',
+          paddingRight: '32px',
+          paddingBottom: '24px',
+        }}
+      >
         <Typography component="p">
           Sorry, an error has occurred in Lyricistant. Press reload to continue,
           but any unsaved data may be lost. You can also copy your current

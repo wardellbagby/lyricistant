@@ -179,9 +179,11 @@ export const Preferences = (props: PreferencesProps) => {
         color: (theme) => theme.palette.primary.contrastText,
       }}
       open={props.open}
-      TransitionComponent={DialogTransition}
-      PaperProps={{
-        sx: { background: (theme) => theme.palette.background.default },
+      slots={{ transition: DialogTransition }}
+      slotProps={{
+        paper: {
+          sx: { background: (theme) => theme.palette.background.default },
+        },
       }}
     >
       <AppBar color={'primary'} position="sticky" enableColorOnDark>
@@ -219,7 +221,7 @@ export const Preferences = (props: PreferencesProps) => {
             paddingRight: '32px',
           }}
         >
-          <Box display={'flex'} flexDirection={'column'} gap={'24px'}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <Header label={'Display'} />
 
             <SelectBox

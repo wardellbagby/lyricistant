@@ -1,12 +1,12 @@
 import { APP_HOMEPAGE, APP_VERSION } from '@lyricistant/renderer/globals';
 import { ReactComponent as Logo } from '@lyricistant/renderer/lyricistant_logo.svg';
 import {
+  Stack,
   Box,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
-  Grid,
   Link,
   Table,
   TableBody,
@@ -69,24 +69,27 @@ export const AboutDialog = (props: AboutDialogProps) => {
       scroll={'paper'}
     >
       <DialogContent>
-        <Grid
-          container
+        <Stack
           spacing={1}
-          direction="column"
-          justifyContent="center"
-          alignItems="center"
+          sx={{ justifyContent: 'center', alignItems: 'center' }}
         >
-          <Grid size={{ xs: 12 }}>
+          <Box sx={{ width: '100%' }}>
             <Logo
               height={'96px'}
               width={'96px'}
               fill={theme.palette.primary.main}
             />
-          </Grid>
-          <Grid size={{ xs: 12 }}>
+          </Box>
+          <Box sx={{ width: '100%' }}>
             <Typography variant={'h6'}>Lyricistant - {APP_VERSION}</Typography>
-          </Grid>
-          <Grid size={{ xs: 8 }}>
+          </Box>
+          {/* Matches the width a size-8 Grid item had with a spacing of 1. */}
+          <Box
+            sx={{
+              width: (theme) =>
+                `calc(100% * 8 / 12 - 4 * (${theme.spacing(1)} / 12))`,
+            }}
+          >
             <p>
               Hey! I&apos;m Wardell, and I created Lyricistant! This app is
               completely free to use and entirely open-source. Make your own
@@ -122,8 +125,8 @@ export const AboutDialog = (props: AboutDialogProps) => {
               </Link>
             </p>
             <p>Enjoy using Lyricistant!</p>
-          </Grid>
-          <Grid size={{ xs: 12 }}>
+          </Box>
+          <Box sx={{ width: '100%' }}>
             <TableContainer>
               <Table size={'small'}>
                 <TableBody>
@@ -138,17 +141,17 @@ export const AboutDialog = (props: AboutDialogProps) => {
                 </TableBody>
               </Table>
             </TableContainer>
-          </Grid>
-          <Box height={'8px'} />
-          <Grid size={{ xs: 12 }}>
+          </Box>
+          <Box sx={{ height: '8px' }} />
+          <Box sx={{ width: '100%' }}>
             <Button
               variant={'outlined'}
               onClick={() => platformDelegate.send('save-logs')}
             >
               Download logs
             </Button>
-          </Grid>
-        </Grid>
+          </Box>
+        </Stack>
       </DialogContent>
       <DialogActions>
         <Button fullWidth variant={'contained'} onClick={props.onClose}>
