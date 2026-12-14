@@ -1,3 +1,4 @@
+import { toLoggableArguments } from '@lyricistant/common/LogArguments';
 import {
   PlatformDelegate,
   RendererDelegate,
@@ -9,7 +10,10 @@ const logger: Logger = new DOMLogger();
 
 class DOMPlatformDelegate implements PlatformDelegate {
   public send(channel: string, ...args: unknown[]) {
-    logger.info('Sending data to platform', { channel, args });
+    logger.info('Sending data to platform', {
+      channel,
+      args: toLoggableArguments(args),
+    });
     queue(rendererListeners.getListeners(channel), args);
   }
 
@@ -32,7 +36,10 @@ class DOMPlatformDelegate implements PlatformDelegate {
 
 export class DOMRendererDelegate implements RendererDelegate {
   public send(channel: string, ...args: unknown[]) {
-    logger.info('Sending data to renderer', { channel, args });
+    logger.info('Sending data to renderer', {
+      channel,
+      args: toLoggableArguments(args),
+    });
     queue(platformListeners.getListeners(channel), args);
   }
 
