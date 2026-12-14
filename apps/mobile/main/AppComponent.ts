@@ -7,6 +7,7 @@ import {
   registerCoreDOMPlatform,
 } from '@lyricistant/core-dom-platform/AppComponents';
 import { BackButtonManager } from '@mobile-app/platform/BackButtonManager';
+import { CloudSyncManager } from '@mobile-app/platform/CloudSyncManager';
 import { MobileFiles } from '@mobile-app/platform/MobileFiles';
 import { MobileLyricsStorage } from '@mobile-app/platform/MobileLyricsStorage';
 import { MobilePreferences } from '@mobile-app/platform/MobilePreferences';
@@ -76,6 +77,10 @@ export const createComponent = (
       component.get<BackButtonManager>(),
       component.get<SoftKeyboardManager>(),
     );
+    if (Capacitor.getPlatform() === 'ios') {
+      component.registerSingleton<CloudSyncManager>();
+      nativeManagers.push(component.get<CloudSyncManager>());
+    }
   }
 
   registerCoreDOMManagers(component, ...nativeManagers);

@@ -40,6 +40,23 @@ minor release of) `targetSdkVersion`. If the matching AVD is missing, create
 one with `avdmanager` and a system image for that SDK instead of using an older
 one.
 
+### iCloud sync (iOS only)
+
+Lyrics sync through the user's private CloudKit database
+(`iCloud.com.wardellbagby.lyricistant`). The logic is `LyricsSync` in
+`common-platform`; `ios/App/App/CloudSyncPlugin.swift` is only a thin CloudKit
+wrapper. It needs, outside of this repo:
+
+- The iCloud (CloudKit) capability and that container on the
+  `com.wardellbagby.lyricistant` App ID, and the container created in the
+  CloudKit dashboard. The CloudKit schema (record type `Lyrics` with `data`
+  asset and `lastModified` date fields) is created automatically in the
+  development environment, and must be deployed to production in the dashboard
+  before a release.
+- The App Store provisioning profile (`match AppStore ...`) regenerated so it
+  includes iCloud.
+- A simulator or device signed in to an Apple ID, or sync quietly does nothing.
+
 ### Don't leave `tsc -b` output around
 
 Running `tsc -b` (e.g., to type-check) writes `build/` output into the referenced

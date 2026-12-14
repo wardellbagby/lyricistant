@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C10D5A012A00000100AABB01 /* CloudSyncPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10D5A022A00000100AABB01 /* CloudSyncPlugin.swift */; };
+		C10D5A032A00000100AABB01 /* CloudSyncPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = C10D5A042A00000100AABB01 /* CloudSyncPlugin.m */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		47150DD42D2A212E0001EA7C /* LyricistantViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47150DD32D2A212E0001EA7C /* LyricistantViewController.swift */; };
 		47905CC32617F5240080728B /* FilesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47905CC22617F5240080728B /* FilesPlugin.swift */; };
@@ -23,6 +25,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		C10D5A022A00000100AABB01 /* CloudSyncPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncPlugin.swift; sourceTree = "<group>"; };
+		C10D5A042A00000100AABB01 /* CloudSyncPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CloudSyncPlugin.m; sourceTree = "<group>"; };
+		C10D5A052A00000100AABB01 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		47150DD32D2A212E0001EA7C /* LyricistantViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricistantViewController.swift; sourceTree = "<group>"; };
 		47905CC22617F5240080728B /* FilesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesPlugin.swift; sourceTree = "<group>"; };
@@ -93,6 +98,9 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 				47905CC22617F5240080728B /* FilesPlugin.swift */,
 				47905CC62617F5B60080728B /* FilesPlugin.m */,
+				C10D5A022A00000100AABB01 /* CloudSyncPlugin.swift */,
+				C10D5A042A00000100AABB01 /* CloudSyncPlugin.m */,
+				C10D5A052A00000100AABB01 /* App.entitlements */,
 				47905CC52617F5B50080728B /* App-Bridging-Header.h */,
 				47150DD32D2A212E0001EA7C /* LyricistantViewController.swift */,
 				97EED70605B146D294BF5EDB /* App.swift */,
@@ -224,6 +232,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				47905CC72617F5B60080728B /* FilesPlugin.m in Sources */,
+				C10D5A012A00000100AABB01 /* CloudSyncPlugin.swift in Sources */,
+				C10D5A032A00000100AABB01 /* CloudSyncPlugin.m in Sources */,
 				47905CC32617F5240080728B /* FilesPlugin.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				47150DD42D2A212E0001EA7C /* LyricistantViewController.swift in Sources */,
@@ -368,6 +378,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 70;
@@ -398,6 +409,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 70;
