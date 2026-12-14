@@ -82,7 +82,7 @@ const VisualChunk = (props: { chunk: Chunk }) => (
       marginBottom: '12px',
       padding: '12px',
       border: 2,
-      borderRadius: 1,
+      borderRadius: '12px',
       borderColor: (theme: Theme) => theme.palette.divider,
     }}
   >

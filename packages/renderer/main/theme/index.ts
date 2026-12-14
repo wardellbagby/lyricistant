@@ -56,9 +56,14 @@ export const createTheme = (themeData?: ThemeData): Theme => {
           secondary: palette.secondaryText,
         },
       },
+      shape: { borderRadius: 24 },
       components: {
         MuiPaper: {
           styleOverrides: { root: { backgroundImage: 'unset' } },
+        },
+        // Text fields read as pills at the base radius, so keep them tighter.
+        MuiOutlinedInput: {
+          styleOverrides: { root: { borderRadius: 12 } },
         },
       },
       typography: themeData?.textSize

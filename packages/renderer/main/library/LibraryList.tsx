@@ -85,7 +85,7 @@ const LibraryRow: React.FC<LibraryRowProps> = ({ entry, onOpen, onMenu }) => {
       disablePadding
       sx={{
         backgroundColor: 'background.paper',
-        borderRadius: 3,
+        borderRadius: 1,
         overflow: 'hidden',
         flexShrink: 0,
       }}
