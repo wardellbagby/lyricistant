@@ -12,6 +12,8 @@ const config: CapacitorConfig = {
   },
   ios: {
     path: 'apps/mobile/ios',
+    // The scheme builds Lyricistant.app, and `cap run` expects <scheme>.app.
+    scheme: 'Lyricistant',
   },
   server: process.env.NODE_ENV === 'development' && {
     url: `http://${internalIpV4Sync()}:8080`,
