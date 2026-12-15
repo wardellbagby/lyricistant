@@ -1,5 +1,7 @@
 import expect from 'expect';
 import JSZip from 'jszip';
+import { Buffers } from '@lyricistant/common-platform/files/Buffers';
+import { TextFileHandler } from '@lyricistant/common-platform/files/handlers/TextFileHandler';
 import { InThreadLyricsCodec } from '@lyricistant/common-platform/files/LyricsCodec';
 import {
   generateUuid,
@@ -100,6 +102,41 @@ describe('LyricsLibrary', () => {
     expect(storage.files.get(id).lastModified).toBe(1234);
     expect((await library.listEntries())[0]).toMatchObject({
       id,
+      lastModified: 1234,
+    });
+  });
+
+  it('imports a plain .txt file as a .lyrics file with the same modified time', async () => {
+    const buffers: Buffers = {
+      stringToBuffer: (input) => new TextEncoder().encode(input).buffer,
+      bufferToString: (input) => new TextDecoder().decode(input),
+    };
+    const handler = new TextFileHandler(buffers);
+    const file = {
+      metadata: { path: '/Songs/My Song.txt', name: 'My Song.txt' },
+      data: buffers.stringToBuffer('First line\nsecond line'),
+      type: 'text/plain',
+      lastModified: 1234,
+    };
+    expect(handler.canHandle(file)).toBe(true);
+
+    const id = await library.import(
+      file.metadata.name,
+      await handler.load(file),
+      file.lastModified,
+    );
+
+    expect(id.endsWith('.lyrics')).toBe(true);
+    const stored = storage.files.get(id);
+    expect(stored.lastModified).toBe(1234);
+    // It's a real .lyrics file, not the text it came from.
+    const zip = await JSZip.loadAsync(stored.data);
+    expect(await zip.file('lyrics.txt').async('string')).toBe(
+      'First line\nsecond line',
+    );
+    expect((await library.listEntries())[0]).toMatchObject({
+      id,
+      name: 'My Song',
       lastModified: 1234,
     });
   });
