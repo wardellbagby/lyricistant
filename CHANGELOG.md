@@ -1,3 +1,22 @@
+## [3.5.2](https://github.com/wardellbagby/lyricistant/compare/v3.5.1...v3.5.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* import files that the platform couldn't give a path ([5b263e3](https://github.com/wardellbagby/lyricistant/commit/5b263e3004547e6ba2771d02298c0a1670f338e8))
+
+
+### Features
+
+* show the iCloud sync status in the notebook ([f7213eb](https://github.com/wardellbagby/lyricistant/commit/f7213eb9c3ce91c88186dc7d0734d9a2bde860d4))
+
+
+### Performance Improvements
+
+* do the heavy lifting of importing lyrics in a worker ([fbb7d19](https://github.com/wardellbagby/lyricistant/commit/fbb7d193887689c905c05fff483b59fce40d99fb))
+
+
+
 ## [3.5.1](https://github.com/wardellbagby/lyricistant/compare/v3.5.0...v3.5.1) (2026-12-14)
 
 
