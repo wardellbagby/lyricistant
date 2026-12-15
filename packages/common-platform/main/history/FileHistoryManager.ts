@@ -1,15 +1,29 @@
 import { RendererDelegate } from '@lyricistant/common/Delegates';
+import { Logger } from '@lyricistant/common/Logger';
 import { FileHistory } from '@lyricistant/common-platform/history/FileHistory';
+import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { getEditorText, Manager } from '@lyricistant/common-platform/Manager';
 
 export class FileHistoryManager implements Manager {
   public constructor(
     private rendererDelegate: RendererDelegate,
     private fileHistory: FileHistory,
+    private fileManager: FileManager,
+    private logger: Logger,
   ) {}
   public register() {
-    this.rendererDelegate.on('apply-file-history', (history) => {
+    this.rendererDelegate.on('apply-file-history', async (history) => {
       this.fileHistory.add(history.text);
+      try {
+        // Lyrics in the notebook are already saved, so they're saved again here
+        // to keep the date of the version that was restored.
+        await this.fileManager.restoreLibraryFile(
+          history.text,
+          history.timestamp,
+        );
+      } catch (e) {
+        this.logger.error('Failed to save restored lyrics', e);
+      }
       this.rendererDelegate.send('file-opened', undefined, history.text, false);
     });
     this.rendererDelegate.addRendererListenerSetListener(

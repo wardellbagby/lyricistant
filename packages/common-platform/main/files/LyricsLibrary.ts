@@ -153,8 +153,16 @@ export class LyricsLibrary {
   public load = async (id: string): Promise<FileData> =>
     this.codec.decode(await this.storage.read(id));
 
-  public save = async (id: string, data: FileData): Promise<void> => {
-    await this.storage.write(id, await this.codec.encode(data));
+  /**
+   * @param lastModified If given, the lyrics' modified time is set to this (in
+   *   ms since the epoch) instead of now, e.g., when restoring an older version.
+   */
+  public save = async (
+    id: string,
+    data: FileData,
+    lastModified?: number,
+  ): Promise<void> => {
+    await this.storage.write(id, await this.codec.encode(data), lastModified);
     this.entryCache.delete(id);
     this.isCacheStale = true;
   };

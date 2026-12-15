@@ -808,6 +808,29 @@ describe('File Manager', () => {
       );
     });
 
+    it('restores lyrics with the modified date of the restored version', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+
+      const restored = await manager.restoreLibraryFile('Older', 1234);
+
+      expect(restored).toBe(true);
+      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Older', name: 'My Song' }),
+        1234,
+      );
+      // The restored text is now what's saved, so autosaving it again doesn't
+      // bump the modified date back to now.
+      lyricsLibrary.save.mockClear();
+      await manager.saveLibraryFile('Older');
+      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    });
+
+    it('does not restore into files outside of the library', async () => {
+      expect(await manager.restoreLibraryFile('Older', 1234)).toBe(false);
+      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    });
+
     it('renames the open library file and saves its latest text', async () => {
       const listener = jest.fn();
       manager.addOnFileChangedListener(listener);

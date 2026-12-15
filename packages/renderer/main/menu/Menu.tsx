@@ -262,6 +262,13 @@ export const Menu: React.FC<MenuProps> = (props) => {
   const trailingIcons = useMemo(
     () =>
       [
+        // Lyrics in the notebook keep their history in the overflow menu, since
+        // they have no other file buttons.
+        props.isLibraryFile && {
+          label: 'View file history',
+          icon: History,
+          onClick: props.onFileHistoryClicked,
+        },
         uiConfig?.showDownload && {
           label: 'Download Lyricistant',
           icon: GetApp,
@@ -281,7 +288,7 @@ export const Menu: React.FC<MenuProps> = (props) => {
           onClick: props.onPreferencesClicked,
         },
       ].filter((value) => !!value),
-    [uiConfig, props],
+    [uiConfig, props, isReadOnly],
   );
 
   return (

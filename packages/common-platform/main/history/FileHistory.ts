@@ -113,8 +113,10 @@ export class FileHistory implements FileDataExtension<'history'> {
         }
         last = text;
 
+        const instant = this.clock.fromIso(data.time);
         return {
-          time: this.clock.fromIso(data.time).formatLocal(MED_WITH_SECONDS),
+          time: instant.formatLocal(MED_WITH_SECONDS),
+          timestamp: instant.toMillis(),
           text,
           chunks,
         };

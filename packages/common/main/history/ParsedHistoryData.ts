@@ -11,6 +11,8 @@ export interface Chunk {
 }
 export interface ParsedHistoryData {
   time: string;
+  /** When this version was saved, in milliseconds since the epoch. */
+  timestamp: number;
   text: string;
   chunks: Chunk[];
 }
