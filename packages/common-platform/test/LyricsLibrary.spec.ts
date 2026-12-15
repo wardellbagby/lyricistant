@@ -1,6 +1,8 @@
 import expect from 'expect';
 import JSZip from 'jszip';
-import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
+import { Buffers } from '@lyricistant/common-platform/files/Buffers';
+import { TextFileHandler } from '@lyricistant/common-platform/files/handlers/TextFileHandler';
+import { InThreadLyricsCodec } from '@lyricistant/common-platform/files/LyricsCodec';
 import {
   generateUuid,
   LyricsLibrary,
@@ -62,7 +64,7 @@ describe('LyricsLibrary', () => {
   beforeEach(() => {
     process.env.APP_VERSION = '0.0.0';
     storage = new InMemoryStorage();
-    library = new LyricsLibrary(storage, new LyricistantFileHandler());
+    library = new LyricsLibrary(storage, new InThreadLyricsCodec());
   });
 
   it('stores lyrics under random ids, not names', async () => {
@@ -104,6 +106,41 @@ describe('LyricsLibrary', () => {
     });
   });
 
+  it('imports a plain .txt file as a .lyrics file with the same modified time', async () => {
+    const buffers: Buffers = {
+      stringToBuffer: (input) => new TextEncoder().encode(input).buffer,
+      bufferToString: (input) => new TextDecoder().decode(input),
+    };
+    const handler = new TextFileHandler(buffers);
+    const file = {
+      metadata: { path: '/Songs/My Song.txt', name: 'My Song.txt' },
+      data: buffers.stringToBuffer('First line\nsecond line'),
+      type: 'text/plain',
+      lastModified: 1234,
+    };
+    expect(handler.canHandle(file)).toBe(true);
+
+    const id = await library.import(
+      file.metadata.name,
+      await handler.load(file),
+      file.lastModified,
+    );
+
+    expect(id.endsWith('.lyrics')).toBe(true);
+    const stored = storage.files.get(id);
+    expect(stored.lastModified).toBe(1234);
+    // It's a real .lyrics file, not the text it came from.
+    const zip = await JSZip.loadAsync(stored.data);
+    expect(await zip.file('lyrics.txt').async('string')).toBe(
+      'First line\nsecond line',
+    );
+    expect((await library.listEntries())[0]).toMatchObject({
+      id,
+      name: 'My Song',
+      lastModified: 1234,
+    });
+  });
+
   it('searches the full text of the lyrics', async () => {
     library.save('a.lyrics', {
       lyrics: 'First line\nsecond line\nthe needle is here',
@@ -124,6 +161,24 @@ describe('LyricsLibrary', () => {
 
     expect(await library.search('new')).toHaveLength(1);
     expect(await library.search('old')).toHaveLength(0);
+  });
+
+  it('lists a big library without reading everything at once', async () => {
+    for (let i = 0; i < 60; i++) {
+      await library.save(`${i}.lyrics`, { lyrics: `words ${i}` });
+    }
+    let reading = 0;
+    let mostReading = 0;
+    const read = storage.read.bind(storage);
+    jest.spyOn(storage, 'read').mockImplementation(async (id) => {
+      mostReading = Math.max(mostReading, ++reading);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      reading--;
+      return read(id);
+    });
+
+    expect(await library.listEntries()).toHaveLength(60);
+    expect(mostReading).toBeLessThan(60);
   });
 
   it('does not search lyrics that were deleted', async () => {

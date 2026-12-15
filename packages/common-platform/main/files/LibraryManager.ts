@@ -279,7 +279,9 @@ export class LibraryManager implements Manager {
           await this.lyricsLibrary.import(
             // Not every platform names its files, and a path would name the
             // lyrics after the folders they were in.
-            file.metadata.name ?? file.metadata.path.split(/[\\/]/).pop(),
+            file.metadata.name ??
+              file.metadata.path?.split(/[\\/]/).pop() ??
+              '',
             data,
             file.lastModified,
           );
@@ -289,6 +291,10 @@ export class LibraryManager implements Manager {
           failed++;
         }
       }
+
+      // Listing is the slow part of a big import, since every new lyric has to
+      // be read and indexed, so keep the dialog up until it's done.
+      await this.sendLibrary();
     } catch (e) {
       this.logger.error('Failed to import lyrics', e);
       failed++;
@@ -301,7 +307,6 @@ export class LibraryManager implements Manager {
       }
     }
 
-    await this.sendLibrary();
     this.rendererDelegate.send('library-import-ended', imported, failed);
   };
 

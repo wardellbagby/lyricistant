@@ -647,6 +647,27 @@ describe('Library Manager', () => {
       );
     });
 
+    it('keeps its progress dialog up until the library is listed', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [file('a.txt')],
+        unreadable: 0,
+      });
+      const order: string[] = [];
+      library.listEntries.mockImplementation(async () => {
+        order.push('list');
+        return [];
+      });
+      rendererDelegate.send.mockImplementation((channel: string) => {
+        order.push(channel);
+      });
+
+      await rendererDelegate.invoke('library-import-attempt');
+
+      expect(order.indexOf('close-dialog')).toBeGreaterThan(
+        order.indexOf('list'),
+      );
+    });
+
     it('ignores the request on platforms that cannot import', async () => {
       files.openFiles = undefined;
 

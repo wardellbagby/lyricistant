@@ -18,6 +18,7 @@ import {
   formatTitle,
   provideUiConfig,
 } from '@mobile-app/platform/UiConfigProvider';
+import { createWorkerLyricsCodec } from '@lyricistant/core-dom-platform/platform/createWorkerLyricsCodec';
 import { DIContainer } from '@wessberg/di';
 
 /**
@@ -50,6 +51,7 @@ export const createComponent = (
     Pick<PlatformDependencies, 'lyricsStorage'> = {
     lyricsStorage: () => component.get<UnsupportedLyricsStorage>(),
     systemThemeProvider: () => component.get<MobileSystemThemeProvider>(),
+    lyricsCodec: createWorkerLyricsCodec,
     uiConfigProvider: () => provideUiConfig,
     titleFormatter: () => formatTitle,
     preferences: () => component.get<MobilePreferences>(),
