@@ -7,6 +7,7 @@ import { Diagnostic } from '@lyricistant/renderer/diagnostics/DiagnosticsMachine
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import { Box, styled, useTheme } from '@mui/material';
 import React, { useCallback, useEffect, useRef } from 'react';
+import { FindReplacePanel } from './FindReplacePanel';
 import { toPlatformFile } from './to-platform-file';
 
 const fontFamily = (font?: Font) => {
@@ -133,6 +134,8 @@ export const Editor: React.FC<EditorProps> = (props) => {
     redo,
     undo,
     openFindReplaceDialog,
+    closeFindReplaceDialog,
+    isFindReplaceDialogOpen,
     setContainer,
   } = useCodeMirror({
     isReadOnly: useReadOnlyMode(),
@@ -214,6 +217,11 @@ export const Editor: React.FC<EditorProps> = (props) => {
           endColor={theme.palette.background.default}
         />
       </Box>
+      <FindReplacePanel
+        view={view}
+        open={isFindReplaceDialogOpen}
+        onClose={closeFindReplaceDialog}
+      />
     </EditorContainer>
   );
 };

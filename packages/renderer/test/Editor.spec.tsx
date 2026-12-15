@@ -153,6 +153,27 @@ describe('Editor component', function () {
     expect(screen.getByPlaceholderText('Replace')).toBeTruthy();
   });
 
+  it('highlights matches of the search query in the editor', async () => {
+    render(
+      <Editor
+        value={{
+          text: Text.of(['love is love', 'and more love']),
+          isTransactional: false,
+        }}
+      />,
+    );
+
+    await screen.findByRole('textbox');
+    await platformDelegate.invoke('find');
+
+    const findField = screen.getByPlaceholderText('Find');
+    await userEvent.type(findField, 'love');
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('.cm-searchMatch').length).toBe(3);
+    });
+  });
+
   it('updates the selected word', async () => {
     const onWordSelected = jest.fn();
 
