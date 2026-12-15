@@ -6,6 +6,7 @@ import {
   LibraryEntry,
   LibraryFileInfo,
 } from '@lyricistant/common/files/LibraryEntry';
+import { LibrarySyncStatus } from '@lyricistant/common/files/LibrarySyncStatus';
 import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { ParsedHistoryData } from '@lyricistant/common/history/ParsedHistoryData';
@@ -163,6 +164,12 @@ export interface RendererToPlatformListener {
    */
   'library-export-attempt': () => void;
   /**
+   * Fired when the user asks to sync the library now, rather than waiting for
+   * the next time it would happen. The platform responds with
+   * {@link library-sync-status}, and does nothing if it can't sync.
+   */
+  'library-sync-attempt': () => void;
+  /**
    * Saves the text into the library file being edited, if any. Sent shortly
    * after the user stops typing, and when the app is hidden. Unlike
    * {@link editor-idle}, this is meant to be prompt so edits aren't lost if the
@@ -307,6 +314,14 @@ export interface PlatformToRendererListener {
    * couldn't be saved.
    */
   'library-export-ended': (exported: number | null) => void;
+  /**
+   * Fired whenever syncing the library changes status, and when the renderer
+   * becomes ready so that it learns the current one. Platforms that don't sync
+   * never send it.
+   *
+   * @param status Where syncing stands.
+   */
+  'library-sync-status': (status: LibrarySyncStatus) => void;
   /**
    * Fired when deleting every lyric in the library has finished.
    *

@@ -90,6 +90,9 @@ export class LyricsSync {
     private isLocked: (id: string) => boolean = () => false,
   ) {}
 
+  /** @returns Whether syncing can happen right now. */
+  public isAvailable = (): Promise<boolean> => this.remote.isAvailable();
+
   /**
    * Syncs now, after any sync already in progress.
    *
