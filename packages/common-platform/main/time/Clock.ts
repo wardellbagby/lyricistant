@@ -8,6 +8,8 @@ export interface Clock {
 export interface Instant {
   formatLocal: (options: Intl.DateTimeFormatOptions) => string;
   formatIso: () => string;
+  /** @returns Milliseconds since the epoch. */
+  toMillis: () => number;
 }
 
 const createInstant = (
@@ -21,6 +23,7 @@ const createInstant = (
       locale,
     ),
   formatIso: () => dateTime.toISO(),
+  toMillis: () => dateTime.toMillis(),
 });
 
 export class RealClock implements Clock {

@@ -128,7 +128,7 @@ describe('Menu component', () => {
     expect(onLibraryClicked).toHaveBeenCalled();
   });
 
-  it('hides new, open, save, and file history for lyrics in the library', async () => {
+  it('hides new, open, and save for lyrics in the library', async () => {
     render(<Menu onLibraryClicked={jest.fn()} isLibraryFile />);
     await platformDelegate.invoke('ui-config', {
       showOpen: true,
@@ -145,9 +145,39 @@ describe('Menu component', () => {
     expect(screen.queryByRole('button', { name: 'New file' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open file' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save file' })).toBeNull();
+  });
+
+  it('keeps file history for lyrics in the library in the overflow menu', async () => {
+    const onFileHistoryClicked = jest.fn();
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia;
+
+    render(<Menu isLibraryFile onFileHistoryClicked={onFileHistoryClicked} />);
+    await platformDelegate.invoke('ui-config', {
+      showOpen: false,
+      showNotebook: true,
+      showImport: true,
+      showDownload: false,
+      showBrowserWarning: false,
+      promptOnUrlChange: true,
+    });
+
     expect(
-      screen.queryByRole('button', { name: 'View file history' }),
+      screen.queryByRole('menuitem', { name: 'View file history' }),
     ).toBeNull();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Additional Menu Buttons' }),
+    );
+    await userEvent.click(
+      screen.getByRole('menuitem', { name: 'View file history' }),
+    );
+
+    expect(onFileHistoryClicked).toHaveBeenCalled();
+    Reflect.deleteProperty(window, 'matchMedia');
   });
 
   describe('title', () => {

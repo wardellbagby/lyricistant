@@ -303,6 +303,33 @@ export class FileManager implements Manager {
   };
 
   /**
+   * Saves restored lyrics into the current library file, giving them the
+   * modified date of the version they were restored from rather than now.
+   *
+   * @returns Whether the current file is a library file, and so was saved.
+   */
+  public restoreLibraryFile = async (
+    lyrics: string,
+    lastModified: number,
+  ): Promise<boolean> => {
+    const current = this.currentFile;
+    if (!current?.libraryId) {
+      return false;
+    }
+    await this.lyricsLibrary.save(
+      current.libraryId,
+      {
+        lyrics,
+        name: current.libraryName,
+        extensions: await this.serializeExtensions(lyrics),
+      },
+      lastModified,
+    );
+    current.libraryLyrics = lyrics;
+    return true;
+  };
+
+  /**
    * Renames the current library file and saves it along with its latest text.
    * An empty name clears the name, so the title is derived from the lyrics.
    * Does nothing if the current file isn't a library file.
