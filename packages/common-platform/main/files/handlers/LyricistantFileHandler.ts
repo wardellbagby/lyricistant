@@ -19,8 +19,10 @@ export class LyricistantFileHandler implements FileHandler {
       new Uint8Array(file.data).subarray(0, 4),
       Uint8Array.from([80, 75, 3, 4]),
     ) ||
-    file.metadata.path.endsWith(LYRICS_EXTENSION) ||
-    file.metadata?.name?.endsWith(LYRICS_EXTENSION);
+    // Not every platform can give a file a path (e.g., iOS can't always make a
+    // bookmark for one), but that's no reason to stop looking at the rest.
+    !!file.metadata?.path?.endsWith(LYRICS_EXTENSION) ||
+    !!file.metadata?.name?.endsWith(LYRICS_EXTENSION);
 
   public load = (file: PlatformFile): Promise<FileData> =>
     this.codec.decode(file.data);

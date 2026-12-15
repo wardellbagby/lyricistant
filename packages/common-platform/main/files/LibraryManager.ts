@@ -279,7 +279,9 @@ export class LibraryManager implements Manager {
           await this.lyricsLibrary.import(
             // Not every platform names its files, and a path would name the
             // lyrics after the folders they were in.
-            file.metadata.name ?? file.metadata.path.split(/[\\/]/).pop(),
+            file.metadata.name ??
+              file.metadata.path?.split(/[\\/]/).pop() ??
+              '',
             data,
             file.lastModified,
           );

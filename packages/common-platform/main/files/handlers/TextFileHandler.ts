@@ -10,8 +10,9 @@ export class TextFileHandler implements FileHandler {
 
   public canHandle = (file: PlatformFile): boolean =>
     file?.type === 'text/plain' ||
-    file.metadata.name?.endsWith('txt') ||
-    file.metadata.path.endsWith('txt');
+    // A platform may not be able to give a file a path, or a name.
+    !!file?.metadata?.name?.endsWith('txt') ||
+    !!file?.metadata?.path?.endsWith('txt');
 
   public create = async (file: FileData): Promise<ArrayBuffer> =>
     this.buffers.stringToBuffer(file.lyrics);
