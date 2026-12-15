@@ -119,6 +119,44 @@ describe('Library screen', () => {
     expect(within(items[1]).getByText('First')).toBeTruthy();
   });
 
+  describe('syncing', () => {
+    it('shows nothing until the platform says it is syncing', () => {
+      expect(screen.queryByLabelText('Syncing')).toBeNull();
+      expect(screen.queryByLabelText('Synced. Sync again')).toBeNull();
+    });
+
+    it('shows a spinner while syncing', async () => {
+      await platformDelegate.invoke('library-sync-status', 'syncing');
+
+      expect(screen.getByLabelText('Syncing')).toBeTruthy();
+      expect(screen.queryByLabelText('Synced. Sync again')).toBeNull();
+    });
+
+    it('shows a checkmark once synced', async () => {
+      await platformDelegate.invoke('library-sync-status', 'syncing');
+      await platformDelegate.invoke('library-sync-status', 'synced');
+
+      expect(screen.getByLabelText('Synced. Sync again')).toBeTruthy();
+      expect(screen.queryByLabelText('Syncing')).toBeNull();
+    });
+
+    it('shows nothing when syncing is unavailable', async () => {
+      await platformDelegate.invoke('library-sync-status', 'synced');
+      await platformDelegate.invoke('library-sync-status', 'unavailable');
+
+      expect(screen.queryByLabelText('Syncing')).toBeNull();
+      expect(screen.queryByLabelText('Synced. Sync again')).toBeNull();
+    });
+
+    it('asks the platform to sync when the checkmark is pressed', async () => {
+      await platformDelegate.invoke('library-sync-status', 'synced');
+
+      await userEvent.click(screen.getByLabelText('Synced. Sync again'));
+
+      expect(sent()).toHaveBeenCalledWith('library-sync-attempt');
+    });
+  });
+
   describe('exporting', () => {
     const showOpen = (value: boolean) =>
       platformDelegate.invoke('ui-config', {

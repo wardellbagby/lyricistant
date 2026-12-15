@@ -36,6 +36,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
   const navigate = useNavigation();
   const [preferences] = useChannelData('prefs-updated');
   const [uiConfig] = useChannelData('ui-config');
+  const [syncStatus] = useChannelData('library-sync-status');
   const { enqueueSnackbar } = useSnackbar();
   // Until the preferences arrive, assume the default.
   const isNotebook =
@@ -143,6 +144,8 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
                 ? () => platformDelegate.send('library-export-attempt')
                 : undefined
             }
+            syncStatus={syncStatus}
+            onSyncClicked={() => platformDelegate.send('library-sync-attempt')}
             onImportClicked={
               uiConfig?.showImport
                 ? () => platformDelegate.send('library-import-attempt')

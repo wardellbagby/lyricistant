@@ -1,4 +1,5 @@
 import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
+import { LibrarySyncStatus } from '@lyricistant/common/files/LibrarySyncStatus';
 import { LibrarySearchField } from '@lyricistant/renderer/library/LibrarySearchField';
 import { useLibrarySearch } from '@lyricistant/renderer/library/useLibrarySearch';
 import { PressPosition } from '@lyricistant/renderer/library/useLongPress';
@@ -8,6 +9,7 @@ import {
 } from '@lyricistant/renderer/library/VirtualLibraryList';
 import {
   Add,
+  CheckCircle,
   Delete,
   Edit,
   FileDownload,
@@ -58,6 +60,14 @@ export interface LibraryListProps {
   onImportClicked?: () => void;
   /** Called when the user wants to export every lyric to a zip. Omit to hide it. */
   onExportClicked?: () => void;
+  /**
+   * Where syncing the library stands. A spinner is shown while it's syncing, and
+   * a checkmark once it's synced. Nothing is shown if it's omitted, or if the
+   * library isn't synced.
+   */
+  syncStatus?: LibrarySyncStatus;
+  /** Called when the user presses the checkmark to sync again right now. */
+  onSyncClicked?: () => void;
 }
 
 /**
@@ -134,6 +144,21 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
         <Typography variant={'h6'} component={'h1'} sx={{ flexGrow: 1 }}>
           Notebook
         </Typography>
+        {props.syncStatus === 'syncing' && (
+          <CircularProgress
+            size={20}
+            aria-label={'Syncing'}
+            sx={{ marginX: 1.5 }}
+          />
+        )}
+        {props.syncStatus === 'synced' && (
+          <IconButton
+            aria-label={'Synced. Sync again'}
+            onClick={props.onSyncClicked}
+          >
+            <CheckCircle color={'success'} />
+          </IconButton>
+        )}
         <IconButton
           aria-label={'More options'}
           aria-haspopup={'menu'}
