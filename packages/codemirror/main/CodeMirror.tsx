@@ -26,6 +26,7 @@ import {
   placeholder,
 } from '@codemirror/view';
 import { Lyrics } from '@lyricistant/codemirror/lyrics-language';
+import { searchHighlight } from '@lyricistant/codemirror/searchHighlight';
 import { useTheme } from '@mui/material';
 import { differenceWith, isEqual, sample } from 'lodash-es';
 import {
@@ -270,6 +271,7 @@ export const useCodeMirror = (props: CodeMirrorEditorProps) => {
         fileDroppedCompartment.of(fileDroppedExtension),
         markStateField,
         search(),
+        searchHighlight(),
         keymap.of([
           ...defaultKeymap,
           ...historyKeymap,
