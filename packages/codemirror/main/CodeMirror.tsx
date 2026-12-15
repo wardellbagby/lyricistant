@@ -7,7 +7,7 @@ import {
   undoDepth,
 } from '@codemirror/commands';
 import { Diagnostic, linter, setDiagnostics } from '@codemirror/lint';
-import { openSearchPanel, searchKeymap } from '@codemirror/search';
+import { search, searchKeymap } from '@codemirror/search';
 import {
   Compartment,
   EditorState,
@@ -33,6 +33,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { editorTheme } from './editorTheme';
@@ -188,6 +189,14 @@ export const useCodeMirror = (props: CodeMirrorEditorProps) => {
   const [view, setView] = useState<EditorView>(null);
   const [container, setContainer] = useState<HTMLDivElement>(null);
   const [resetCount, setResetCount] = useState(0);
+  const [isFindReplaceDialogOpen, setFindReplaceDialogOpen] = useState(false);
+
+  /*
+  Lets the editor's own Mod-f keybinding open the React find & replace panel.
+  Held in a ref so the keymap, which is baked into the editor state once, always
+  calls the latest opener without needing to rebuild the state.
+   */
+  const openFindReplaceDialogRef = useRef(() => setFindReplaceDialogOpen(true));
 
   const appTheme = useTheme();
   const themeCompartment = useMemo(() => new Compartment(), []);
@@ -260,7 +269,24 @@ export const useCodeMirror = (props: CodeMirrorEditorProps) => {
         selectionCompartment.of(selectionExtension),
         fileDroppedCompartment.of(fileDroppedExtension),
         markStateField,
-        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
+        search(),
+        keymap.of([
+          ...defaultKeymap,
+          ...historyKeymap,
+          /*
+          Open our own MUI find & replace panel instead of CodeMirror's
+          built-in one. The rest of searchKeymap (find next/previous, etc.) is
+          kept, minus its own Mod-f binding to openSearchPanel.
+           */
+          {
+            key: 'Mod-f',
+            run: () => {
+              openFindReplaceDialogRef.current();
+              return true;
+            },
+          },
+          ...searchKeymap.filter((binding) => binding.key !== 'Mod-f'),
+        ]),
         linter(() => [], { delay: 0, tooltipFilter: () => [] }),
         readOnlyCompartment.of(readOnlyExtension),
       ],
@@ -409,8 +435,12 @@ export const useCodeMirror = (props: CodeMirrorEditorProps) => {
   const undo = useCallback(() => undoTextChange(view), [view]);
   const redo = useCallback(() => redoTextChange(view), [view]);
   const openFindReplaceDialog = useCallback(
-    () => openSearchPanel(view),
-    [view],
+    () => setFindReplaceDialogOpen(true),
+    [],
+  );
+  const closeFindReplaceDialog = useCallback(
+    () => setFindReplaceDialogOpen(false),
+    [],
   );
 
   useEffect(() => {
@@ -431,6 +461,8 @@ export const useCodeMirror = (props: CodeMirrorEditorProps) => {
     undo,
     redo,
     openFindReplaceDialog,
+    closeFindReplaceDialog,
+    isFindReplaceDialogOpen,
     setContainer,
   };
 };

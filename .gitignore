@@ -2,6 +2,7 @@ node_modules
 dist
 build
 out
+.worktrees
 .DS_STORE
 *.env
 *.p12
