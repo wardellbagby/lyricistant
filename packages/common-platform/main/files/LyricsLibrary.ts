@@ -1,20 +1,11 @@
 import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
 import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
-import {
-  DEFAULT_LYRICS_TITLE,
-  getLyricsPreview,
-  getLyricsTitle,
-} from '@lyricistant/common/files/LibraryTitles';
+import { DEFAULT_LYRICS_TITLE } from '@lyricistant/common/files/LibraryTitles';
 import {
   FileData,
   LYRICS_EXTENSION,
 } from '@lyricistant/common-platform/files/Files';
-import {
-  SearchableLyrics,
-  searchLyrics,
-  toSearchableLyrics,
-} from '@lyricistant/common-platform/files/LibrarySearch';
-import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
+import { LyricsCodec } from '@lyricistant/common-platform/files/LyricsCodec';
 import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
 import JSZip from 'jszip';
 
@@ -49,6 +40,16 @@ export const generateUuid = (): string => {
 /** The longest a file name made from lyrics' name can be, sans extension. */
 const MAX_FILE_NAME_LENGTH = 100;
 
+/** How many lyrics are read and indexed at once when refreshing the cache. */
+const REFRESH_BATCH_SIZE = 25;
+
+/**
+ * Lets everything else waiting to run (e.g., UI events, on platforms where this
+ * shares a thread with the UI) go first.
+ */
+const yieldToEventLoop = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 0));
+
 /**
  * Manages the set of lyrics stored in the app-private {@link LyricsStorage},
  * reusing the existing `.lyrics` file format.
@@ -59,11 +60,12 @@ const MAX_FILE_NAME_LENGTH = 100;
  */
 export class LyricsLibrary {
   /**
-   * Every lyric's entry, and its text ready to be searched. Reading and
-   * unzipping every file is the slow part of listing, so this is only redone
-   * for lyrics that changed since.
+   * Every lyric's entry. Reading and unzipping every file is the slow part of
+   * listing, so this is only redone for lyrics that changed since. The text
+   * ready to be searched is kept by the {@link LyricsCodec}, which may be in a
+   * worker.
    */
-  private entryCache = new Map<string, SearchableLyrics>();
+  private entryCache = new Map<string, LibraryEntry>();
   /**
    * Whether the library itself has changed lyrics since the cache was last
    * brought up to date, so it has to be before searching.
@@ -72,14 +74,12 @@ export class LyricsLibrary {
 
   public constructor(
     private storage: LyricsStorage,
-    private handler: LyricistantFileHandler,
+    private codec: LyricsCodec,
   ) {}
 
   /** @returns Every entry, most recently modified first. */
   public listEntries = async (): Promise<LibraryEntry[]> =>
-    (await this.refreshCache())
-      .map(({ entry }) => entry)
-      .sort((a, b) => b.lastModified - a.lastModified);
+    (await this.refreshCache()).sort((a, b) => b.lastModified - a.lastModified);
 
   /**
    * Searches the titles and full text of every lyric.
@@ -93,33 +93,48 @@ export class LyricsLibrary {
    *
    * @see searchLyrics for how lyrics are matched and ranked.
    */
-  public search = async (query: string): Promise<LibrarySearchResult[]> =>
-    searchLyrics(
-      query,
-      this.isCacheStale
-        ? await this.refreshCache()
-        : [...this.entryCache.values()],
-    );
+  public search = async (query: string): Promise<LibrarySearchResult[]> => {
+    if (this.isCacheStale) {
+      await this.refreshCache();
+    }
+    return this.codec.search(query);
+  };
 
   /** Brings the cache up to date with the storage, and returns all of it. */
-  private refreshCache = async (): Promise<SearchableLyrics[]> => {
+  private refreshCache = async (): Promise<LibraryEntry[]> => {
     const stored = await this.storage.list();
     const ids = new Set(stored.map(({ id }) => id));
-    [...this.entryCache.keys()]
-      .filter((id) => !ids.has(id))
-      .forEach((id) => this.entryCache.delete(id));
+    const removed = [...this.entryCache.keys()].filter((id) => !ids.has(id));
+    removed.forEach((id) => this.entryCache.delete(id));
+    if (removed.length > 0) {
+      await this.codec.unindex(removed);
+    }
 
-    const refreshed = await Promise.all(
-      stored.map(async ({ id, lastModified }) => {
-        const cached = this.entryCache.get(id);
-        if (cached && cached.entry.lastModified === lastModified) {
-          return cached;
-        }
-        const searchable = await this.toSearchable(id, lastModified);
-        this.entryCache.set(id, searchable);
-        return searchable;
-      }),
-    );
+    // Unzipping and indexing is CPU-heavy, so with a big library, do it in
+    // batches and let the event loop breathe in between, rather than hogging
+    // the thread until every lyric is done.
+    const refreshed: LibraryEntry[] = [];
+    for (let i = 0; i < stored.length; i += REFRESH_BATCH_SIZE) {
+      const batch = stored.slice(i, i + REFRESH_BATCH_SIZE);
+      let didWork = false;
+      refreshed.push(
+        ...(await Promise.all(
+          batch.map(async ({ id, lastModified }) => {
+            const cached = this.entryCache.get(id);
+            if (cached && cached.lastModified === lastModified) {
+              return cached;
+            }
+            didWork = true;
+            const entry = await this.toEntry(id, lastModified);
+            this.entryCache.set(id, entry);
+            return entry;
+          }),
+        )),
+      );
+      if (didWork) {
+        await yieldToEventLoop();
+      }
+    }
     this.isCacheStale = false;
     return refreshed;
   };
@@ -136,14 +151,10 @@ export class LyricsLibrary {
   };
 
   public load = async (id: string): Promise<FileData> =>
-    this.handler.load({
-      metadata: { path: id, name: id },
-      data: await this.storage.read(id),
-      type: 'application/zip',
-    });
+    this.codec.decode(await this.storage.read(id));
 
   public save = async (id: string, data: FileData): Promise<void> => {
-    await this.storage.write(id, await this.handler.create(data));
+    await this.storage.write(id, await this.codec.encode(data));
     this.entryCache.delete(id);
     this.isCacheStale = true;
   };
@@ -168,7 +179,7 @@ export class LyricsLibrary {
       data.name?.trim() || fileName.replace(/\.(lyrics|txt)$/i, '').trim();
     await this.storage.write(
       id,
-      await this.handler.create({ ...data, name: name || undefined }),
+      await this.codec.encode({ ...data, name: name || undefined }),
       lastModified,
     );
     this.entryCache.delete(id);
@@ -223,6 +234,7 @@ export class LyricsLibrary {
   public delete = async (id: string): Promise<void> => {
     await this.storage.delete(id);
     this.entryCache.delete(id);
+    await this.codec.unindex([id]);
     this.isCacheStale = true;
   };
 
@@ -250,35 +262,16 @@ export class LyricsLibrary {
       .slice(0, MAX_FILE_NAME_LENGTH)
       .trim() || DEFAULT_LYRICS_TITLE;
 
-  private toSearchable = async (
+  private toEntry = async (
     id: string,
     lastModified: number,
-  ): Promise<SearchableLyrics> => {
+  ): Promise<LibraryEntry> => {
+    let data: ArrayBuffer | undefined;
     try {
-      const data = await this.load(id);
-      const hasCustomName = !!data.name?.trim();
-      return toSearchableLyrics(
-        {
-          id,
-          lastModified,
-          name: getLyricsTitle(data.lyrics, data.name),
-          hasCustomName,
-          firstLine: getLyricsPreview(data.lyrics, hasCustomName),
-        },
-        data.lyrics,
-      );
+      data = await this.storage.read(id);
     } catch {
-      // A corrupt file should still be listed (and deletable).
-      return toSearchableLyrics(
-        {
-          id,
-          lastModified,
-          name: DEFAULT_LYRICS_TITLE,
-          hasCustomName: false,
-          firstLine: '',
-        },
-        '',
-      );
+      // Indexed as corrupt, so it's still listed (and deletable).
     }
+    return this.codec.index(id, lastModified, data);
   };
 }

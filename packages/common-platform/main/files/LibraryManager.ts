@@ -289,6 +289,10 @@ export class LibraryManager implements Manager {
           failed++;
         }
       }
+
+      // Listing is the slow part of a big import, since every new lyric has to
+      // be read and indexed, so keep the dialog up until it's done.
+      await this.sendLibrary();
     } catch (e) {
       this.logger.error('Failed to import lyrics', e);
       failed++;
@@ -301,7 +305,6 @@ export class LibraryManager implements Manager {
       }
     }
 
-    await this.sendLibrary();
     this.rendererDelegate.send('library-import-ended', imported, failed);
   };
 

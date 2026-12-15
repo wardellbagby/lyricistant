@@ -7,6 +7,10 @@ import { FileDataExtensions } from '@lyricistant/common-platform/files/extension
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { LibraryManager } from '@lyricistant/common-platform/files/LibraryManager';
+import {
+  InThreadLyricsCodec,
+  LyricsCodec,
+} from '@lyricistant/common-platform/files/LyricsCodec';
 import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
 import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
 import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
@@ -52,6 +56,13 @@ export interface PlatformDependencies {
   uiConfigProvider: Provider<UiConfigProvider>;
   titleFormatter: Provider<TitleFormatter>;
   times: Provider<Times>;
+  /**
+   * Where lyrics are zipped, unzipped, indexed and searched. Platforms that
+   * share a thread with their UI should provide one that works in a worker, so
+   * that big libraries don't freeze it. Called once, and the result is kept.
+   * Without one, the work is done on the thread that asks for it.
+   */
+  lyricsCodec?: Provider<LyricsCodec>;
 }
 
 /**
@@ -123,6 +134,15 @@ export const registerCommonPlatform = (
     component.registerSingleton<Clock, RealClock>();
   }
 
+  if (dependencies.lyricsCodec) {
+    // Searching depends on what was indexed, so everyone has to share one.
+    let codec: LyricsCodec;
+    component.registerTransient<LyricsCodec>(
+      () => (codec ??= dependencies.lyricsCodec()),
+    );
+  } else {
+    component.registerSingleton<LyricsCodec, InThreadLyricsCodec>();
+  }
   component.registerSingleton<LyricsLibrary>();
   component.registerSingleton<LyricistantFileHandler>();
   component.registerSingleton<TextFileHandler>();

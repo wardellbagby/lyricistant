@@ -1,6 +1,6 @@
 import expect from 'expect';
 import JSZip from 'jszip';
-import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
+import { InThreadLyricsCodec } from '@lyricistant/common-platform/files/LyricsCodec';
 import {
   generateUuid,
   LyricsLibrary,
@@ -62,7 +62,7 @@ describe('LyricsLibrary', () => {
   beforeEach(() => {
     process.env.APP_VERSION = '0.0.0';
     storage = new InMemoryStorage();
-    library = new LyricsLibrary(storage, new LyricistantFileHandler());
+    library = new LyricsLibrary(storage, new InThreadLyricsCodec());
   });
 
   it('stores lyrics under random ids, not names', async () => {
@@ -124,6 +124,24 @@ describe('LyricsLibrary', () => {
 
     expect(await library.search('new')).toHaveLength(1);
     expect(await library.search('old')).toHaveLength(0);
+  });
+
+  it('lists a big library without reading everything at once', async () => {
+    for (let i = 0; i < 60; i++) {
+      await library.save(`${i}.lyrics`, { lyrics: `words ${i}` });
+    }
+    let reading = 0;
+    let mostReading = 0;
+    const read = storage.read.bind(storage);
+    jest.spyOn(storage, 'read').mockImplementation(async (id) => {
+      mostReading = Math.max(mostReading, ++reading);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      reading--;
+      return read(id);
+    });
+
+    expect(await library.listEntries()).toHaveLength(60);
+    expect(mostReading).toBeLessThan(60);
   });
 
   it('does not search lyrics that were deleted', async () => {

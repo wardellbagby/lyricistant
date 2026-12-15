@@ -1,6 +1,7 @@
 import { ElectronAppData } from '@electron-app/platform/ElectronAppData';
 import { ElectronBuffers } from '@electron-app/platform/ElectronBuffers';
 import { ElectronFiles } from '@electron-app/platform/ElectronFiles';
+import { createWorkerLyricsCodec } from '@electron-app/platform/createWorkerLyricsCodec';
 import { ElectronLogger } from '@electron-app/platform/ElectronLogger';
 import { ElectronLyricsStorage } from '@electron-app/platform/ElectronLyricsStorage';
 import { ElectronPreferences } from '@electron-app/platform/ElectronPreferences';
@@ -68,6 +69,7 @@ const registerPlatformFunctionality = (component: DIContainer) => {
         new ElectronRendererDelegate(ipcMain, component.get<BrowserWindow>()),
       files: () => component.get<ElectronFiles>(),
       lyricsStorage: () => component.get<ElectronLyricsStorage>(),
+      lyricsCodec: createWorkerLyricsCodec,
       logger: () => component.get<ElectronLogger>(),
       buffers: () => component.get<ElectronBuffers>(),
       preferences: () => component.get<ElectronPreferences>(),
