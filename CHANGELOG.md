@@ -1,3 +1,22 @@
+## [3.5.5](https://github.com/wardellbagby/lyricistant/compare/v3.5.4...v3.5.5) (2026-12-18)
+
+
+### Bug Fixes
+
+* keep the editor as it is while it slides back to the notebook ([d2128c4](https://github.com/wardellbagby/lyricistant/commit/d2128c40d79386b3f7dece172681663ac40782c0))
+
+
+### Features
+
+* **electron:** drop Open and Open recent from the File menu in the notebook ([8546064](https://github.com/wardellbagby/lyricistant/commit/854606484ae1bd39ad85e543eac0c866ba74d806))
+
+
+### Performance Improvements
+
+* stop listing the notebook's storage every time it's shown ([81c4a18](https://github.com/wardellbagby/lyricistant/commit/81c4a184267e00e185f5cf5142b6920810b49764))
+
+
+
 ## [3.5.4](https://github.com/wardellbagby/lyricistant/compare/v3.5.3...v3.5.4) (2026-12-18)
 
 
