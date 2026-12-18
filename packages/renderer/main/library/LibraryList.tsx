@@ -43,10 +43,10 @@ import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 /**
- * The height of the search bar laid over the bottom of the list: the medium
- * FAB's 48px plus 16px of padding on each side.
+ * The height of the search bar laid over the bottom of the list: the small
+ * FAB's 40px plus 24px of padding on each side.
  */
-const SEARCH_BAR_HEIGHT = 80;
+const SEARCH_BAR_HEIGHT = 88;
 
 /** The props needed to render {@link LibraryList}. */
 export interface LibraryListProps {
@@ -314,7 +314,8 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             display: 'flex',
             alignItems: 'center',
             gap: 2,
-            padding: 2,
+            // More than the cards' 16px, so it's inset from their edges.
+            padding: 3,
             height: SEARCH_BAR_HEIGHT,
             boxSizing: 'border-box',
             position: 'absolute',
@@ -330,7 +331,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
           <LibrarySearchField onQueryChange={setSearch} />
           <Fab
             color={'primary'}
-            size={'medium'}
+            size={'small'}
             aria-label={'New lyrics'}
             onClick={props.onNewClicked}
             // Don't let the search field squeeze the button below its width.
