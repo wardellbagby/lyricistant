@@ -45,6 +45,12 @@ export const LibrarySearchField = memo(
         // Opaque, so the cards scrolling under it don't show through.
         sx={{
           '& .MuiInputBase-root': { backgroundColor: 'background.default' },
+          // Chromium and WebKit draw their own clear button in search fields,
+          // which would sit next to ours.
+          '& input::-webkit-search-cancel-button': {
+            WebkitAppearance: 'none',
+            display: 'none',
+          },
         }}
         slotProps={{
           htmlInput: { 'aria-label': 'Search lyrics' },
