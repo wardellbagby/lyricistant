@@ -5,7 +5,7 @@ import { Font } from '@lyricistant/common/preferences/PreferencesData';
 import { useReadOnlyMode } from '@lyricistant/renderer/app/useReadOnlyMode';
 import { Diagnostic } from '@lyricistant/renderer/diagnostics/DiagnosticsMachine';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
-import { Box, styled, useTheme } from '@mui/material';
+import { styled } from '@mui/material';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { toPlatformFile } from './to-platform-file';
 
@@ -17,36 +17,22 @@ const fontFamily = (font?: Font) => {
       return 'Roboto Mono';
   }
 };
+// Fade the text out at the top and bottom edges. This is a mask on the
+// scroller, not a gradient laid over it, so the fade always ends exactly where
+// the text is clipped. An overlay gets snapped to device pixels separately and
+// can leave a row of unfaded text showing below it.
+const edgeFade =
+  'linear-gradient(to bottom, transparent, black 8px, black calc(100% - 8px), transparent)';
+
 const EditorContainer = styled('div')({
   flex: '1 1 500px',
   minHeight: '50px',
   position: 'relative',
+  '& .cm-scroller': {
+    WebkitMaskImage: edgeFade,
+    maskImage: edgeFade,
+  },
 });
-
-interface EdgeFadeProps {
-  endColor: string;
-  towards: 'top' | 'bottom';
-}
-
-const EdgeFade = ({ endColor, towards }: EdgeFadeProps) => {
-  const startColor = `#${endColor.slice(1)}00`;
-  const rotation = towards === 'bottom' ? '180deg' : '0deg';
-
-  return (
-    <Box
-      sx={{
-        content: "''",
-        height: '8px',
-        width: '100%',
-        background: `linear-gradient(${rotation}, ${startColor} 0%, ${endColor} 100%)`,
-        position: 'absolute',
-        zIndex: 1,
-        top: towards === 'top' ? '0' : undefined,
-        bottom: towards === 'bottom' ? '0' : undefined,
-      }}
-    />
-  );
-};
 
 export interface EditorTextData {
   /** The text to be displayed in the editor. */
@@ -105,7 +91,6 @@ export interface EditorProps {
 export const Editor: React.FC<EditorProps> = (props) => {
   const editor = useRef<HTMLDivElement>(null);
   const [themeData] = useChannelData('theme-updated');
-  const theme = useTheme();
   const onFileDropped = useCallback((item: DataTransferItem | File) => {
     logger.debug('Attempted to drop a file.');
     toPlatformFile(item)
@@ -197,25 +182,7 @@ export const Editor: React.FC<EditorProps> = (props) => {
   }, [view, props.selectedDiagnostic]);
 
   useTextActionEvents(undo, redo, openFindReplaceDialog);
-  return (
-    <EditorContainer ref={editor}>
-      <Box
-        sx={{
-          position: 'absolute',
-          top: '0px',
-          bottom: '0px',
-          left: '8px',
-          right: '8px',
-        }}
-      >
-        <EdgeFade towards={'top'} endColor={theme.palette.background.default} />
-        <EdgeFade
-          towards={'bottom'}
-          endColor={theme.palette.background.default}
-        />
-      </Box>
-    </EditorContainer>
-  );
+  return <EditorContainer ref={editor} />;
 };
 
 const useTextActionEvents = (
