@@ -87,8 +87,8 @@ const useStableCallback = <Args extends unknown[]>(
  * each one's name, when it was last updated, and its first line as rounded
  * cards. Long pressing a card opens its rename and delete menu. Has a search
  * bar (which searches the full text of the lyrics, showing where each matched)
- * and a new lyrics button along the bottom, and an overflow menu for settings
- * and importing lyrics from files. Only the cards on screen are rendered, so
+ * and a new lyrics button along the bottom, and an overflow menu for creating
+ * new lyrics, settings, and importing lyrics from files. Only the cards on screen are rendered, so
  * it stays fast with thousands of lyrics.
  */
 export const LibraryList: React.FC<LibraryListProps> = (props) => {
@@ -171,6 +171,17 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
           open={!!overflowAnchor}
           onClose={() => setOverflowAnchor(null)}
         >
+          <MenuItem
+            onClick={() => {
+              setOverflowAnchor(null);
+              props.onNewClicked();
+            }}
+          >
+            <ListItemIcon>
+              <Add fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>Create new lyrics</ListItemText>
+          </MenuItem>
           {props.onImportClicked && (
             <MenuItem
               onClick={() => {

@@ -340,6 +340,15 @@ describe('Library screen', () => {
     expect(sent()).toHaveBeenCalledWith('library-new-attempt');
   });
 
+  it('creates lyrics from the overflow menu', async () => {
+    await userEvent.click(screen.getByLabelText('More options'));
+    await userEvent.click(
+      screen.getByRole('menuitem', { name: 'Create new lyrics' }),
+    );
+
+    expect(sent()).toHaveBeenCalledWith('library-new-attempt');
+  });
+
   it('renames after confirmation', async () => {
     await longPress('First');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
