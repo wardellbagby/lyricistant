@@ -12,6 +12,7 @@ import {
   CheckCircle,
   Delete,
   Edit,
+  EditNote,
   FileDownload,
   FileUpload,
   MoreVert,
@@ -87,11 +88,13 @@ const useStableCallback = <Args extends unknown[]>(
  * each one's name, when it was last updated, and its first line as rounded
  * cards. Long pressing a card opens its rename and delete menu. Has a search
  * bar (which searches the full text of the lyrics, showing where each matched)
- * and a new lyrics button along the bottom, and an overflow menu for creating
- * new lyrics, settings, and importing lyrics from files. Only the cards on screen are rendered, so
- * it stays fast with thousands of lyrics.
+ * and a new lyrics button along the bottom, and an overflow menu for settings
+ * and importing lyrics from files. With no lyrics at all, the list, search bar
+ * and new lyrics button give way to one large button to start writing. Only the
+ * cards on screen are rendered, so it stays fast with thousands of lyrics.
  */
 export const LibraryList: React.FC<LibraryListProps> = (props) => {
+  const isEmpty = props.entries.length === 0;
   const [renaming, setRenaming] = useState<LibraryEntry>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleting, setDeleting] = useState<LibraryEntry>(null);
@@ -171,17 +174,6 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
           open={!!overflowAnchor}
           onClose={() => setOverflowAnchor(null)}
         >
-          <MenuItem
-            onClick={() => {
-              setOverflowAnchor(null);
-              props.onNewClicked();
-            }}
-          >
-            <ListItemIcon>
-              <Add fontSize={'small'} />
-            </ListItemIcon>
-            <ListItemText>Create new lyrics</ListItemText>
-          </MenuItem>
           {props.onImportClicked && (
             <MenuItem
               onClick={() => {
@@ -234,12 +226,44 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
           minHeight: 0,
         }}
       >
-        {rows.length === 0 ? (
+        {isEmpty ? (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 2,
+              padding: 4,
+              textAlign: 'center',
+              flexGrow: 1,
+            }}
+          >
+            <EditNote sx={{ fontSize: 96, color: 'text.disabled' }} />
+            <Typography variant={'h5'} component={'h2'}>
+              No lyrics yet
+            </Typography>
+            <Button
+              variant={'contained'}
+              size={'large'}
+              startIcon={<Add />}
+              onClick={props.onNewClicked}
+              sx={{
+                marginTop: 2,
+                paddingX: 4,
+                paddingY: 1.5,
+                fontSize: '1.1rem',
+                borderRadius: 999,
+                textTransform: 'none',
+              }}
+            >
+              Start writing
+            </Button>
+          </Box>
+        ) : rows.length === 0 ? (
           <Box sx={{ padding: 4, textAlign: 'center', flexGrow: 1 }}>
             <Typography color={'text.secondary'}>
-              {props.entries.length === 0
-                ? 'No lyrics yet. Tap + to write your first.'
-                : `No lyrics match "${search.trim()}".`}
+              {`No lyrics match "${search.trim()}".`}
             </Typography>
           </Box>
         ) : (
@@ -282,37 +306,40 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
         </Fade>
       </Box>
 
-      {/* Laid over the bottom of the list, which scrolls underneath it. */}
-      <Box
-        sx={(theme) => ({
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          padding: 2,
-          height: SEARCH_BAR_HEIGHT,
-          boxSizing: 'border-box',
-          position: 'absolute',
-          bottom: 0,
-          left: theme.spacing(isSmallLayout ? 1 : 6),
-          right: theme.spacing(isSmallLayout ? 1 : 6),
-          // Only the field and button take the pointer, so the list can
-          // still be clicked and scrolled between and around them.
-          pointerEvents: 'none',
-          '& > *': { pointerEvents: 'auto' },
-        })}
-      >
-        <LibrarySearchField onQueryChange={setSearch} />
-        <Fab
-          color={'primary'}
-          size={'medium'}
-          aria-label={'New lyrics'}
-          onClick={props.onNewClicked}
-          // Don't let the search field squeeze the button below its width.
-          sx={{ flexShrink: 0 }}
+      {/* Laid over the bottom of the list, which scrolls underneath it. With
+          nothing to search, the empty state's own button takes its place. */}
+      {!isEmpty && (
+        <Box
+          sx={(theme) => ({
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            padding: 2,
+            height: SEARCH_BAR_HEIGHT,
+            boxSizing: 'border-box',
+            position: 'absolute',
+            bottom: 0,
+            left: theme.spacing(isSmallLayout ? 1 : 6),
+            right: theme.spacing(isSmallLayout ? 1 : 6),
+            // Only the field and button take the pointer, so the list can
+            // still be clicked and scrolled between and around them.
+            pointerEvents: 'none',
+            '& > *': { pointerEvents: 'auto' },
+          })}
         >
-          <Add />
-        </Fab>
-      </Box>
+          <LibrarySearchField onQueryChange={setSearch} />
+          <Fab
+            color={'primary'}
+            size={'medium'}
+            aria-label={'New lyrics'}
+            onClick={props.onNewClicked}
+            // Don't let the search field squeeze the button below its width.
+            sx={{ flexShrink: 0 }}
+          >
+            <Add />
+          </Fab>
+        </Box>
+      )}
 
       <Menu
         anchorReference={'anchorPosition'}
