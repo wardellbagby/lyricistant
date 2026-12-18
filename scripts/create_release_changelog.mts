@@ -2,6 +2,7 @@
 import { writeFileSync } from 'fs';
 import Handlebars from 'handlebars';
 import stringify from 'json-stringify-safe';
+import semver from 'semver';
 import {
   type Commit as RawCommit,
   StandardChangelog,
@@ -70,6 +71,26 @@ const createCommitTransformer =
     }
     return { type: getDisplayableCommitType(commit) };
   };
+// conventional-changelog reads a commit's version from its decorations with a
+// greedy /tag:\s*[v=]?(.*)[,)]/, so "(HEAD, tag: v3.5.4, origin/main)" yields
+// "3.5.4, origin/main". That isn't valid semver, so the release is silently
+// merged into the next older one and the notes describe the previous version.
+// Instead, look at every tag on the commit and use the first that's a version.
+const getTagNames = (decorations: string): string[] =>
+  decorations
+    .trim()
+    .replace(/^\(|\)$/g, '')
+    .split(', ')
+    .filter((decoration) => decoration.startsWith('tag: '))
+    .map((decoration) => decoration.slice('tag: '.length).trim());
+
+const parseCommitVersion = (commit: RawCommit): Partial<RawCommit> => {
+  const version = getTagNames(commit.gitTags ?? '')
+    .map((tag) => tag.replace(/^[v=]/, ''))
+    .find((tag) => semver.valid(tag));
+  return version ? { version } : {};
+};
+
 const getReleaseData = async (
   app: App,
   outputUnreleased: boolean,
@@ -79,6 +100,7 @@ const getReleaseData = async (
     .options({
       releaseCount: 0,
       outputUnreleased,
+      transformCommit: parseCommitVersion,
     })
     .writer({
       mainTemplate: '{{toJSON @root}}',
