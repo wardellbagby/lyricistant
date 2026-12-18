@@ -7,7 +7,7 @@ import { UiConfig } from '@lyricistant/common/ui/UiConfig';
 import { formatLastModified } from '@lyricistant/renderer/library/formatLastModified';
 import { LibraryScreen } from '@lyricistant/renderer/library/LibraryScreen';
 import { configure, screen, within } from '@testing-library/dom';
-import { act, fireEvent, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MockLogger } from './MockLogger';
@@ -627,6 +627,27 @@ describe('Library screen', () => {
     await platformDelegate.invoke('library-listed', entries);
 
     expect(screen.getByLabelText('New lyrics')).toBeTruthy();
+  });
+
+  it('keeps the hidden editor from taking focus while the notebook shows', async () => {
+    cleanup();
+    await act(() =>
+      render(
+        <LibraryScreen>
+          <button>Editor button</button>
+        </LibraryScreen>,
+      ),
+    );
+    const editorLayer = () =>
+      screen.getByText('Editor button').parentElement as HTMLElement;
+
+    await platformDelegate.invoke('library-listed', entries);
+    // Focus left in the editor can scroll the notebook out of view.
+    expect(editorLayer().hasAttribute('inert')).toBe(true);
+
+    await platformDelegate.invoke('file-opened', undefined, 'text', true);
+    await waitForHidden();
+    expect(editorLayer().hasAttribute('inert')).toBe(false);
   });
 
   it('stays visible when opening a file fails', async () => {

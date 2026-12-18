@@ -115,7 +115,12 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
         minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
+        // The hidden editor is moved off to the side rather than unmounted.
+        // Clip it instead of hiding the overflow: an overflow: hidden box can
+        // still be scrolled, and the browser scrolls it to bring something
+        // focused in the editor back into view, sliding the notebook away.
         overflow: 'hidden',
+        '@supports (overflow: clip)': { overflow: 'clip' },
       }}
     >
       <Fade
@@ -160,7 +165,10 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
         appear={false}
         timeout={timeout}
       >
-        <Box sx={layer}>{children}</Box>
+        {/* While hidden, nothing in the editor can be focused or clicked. */}
+        <Box sx={layer} inert={!isEditorShowing}>
+          {children}
+        </Box>
       </Slide>
     </Box>
   );
