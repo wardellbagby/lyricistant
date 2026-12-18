@@ -67,6 +67,11 @@ interface MenuItemData {
   icon: SvgIconComponent;
   label: string;
   checked?: boolean;
+  /**
+   * Keep the item's space in the bar without showing it, so that the items
+   * around it (e.g., the title) don't move when it comes and goes.
+   */
+  hidden?: boolean;
   onClick: () => void;
 }
 
@@ -78,11 +83,26 @@ interface AppBarProps {
   center?: ReactNode;
 }
 
-const toMenuIcon = (item: MenuItemData) => (
-  <MenuIcon key={item.label} onClick={item.onClick} ariaLabel={item.label}>
-    <item.icon />
-  </MenuIcon>
-);
+const toMenuIcon = (item: MenuItemData) => {
+  const icon = (
+    <MenuIcon
+      key={item.label}
+      onClick={item.hidden ? () => undefined : item.onClick}
+      ariaLabel={item.label}
+    >
+      <item.icon />
+    </MenuIcon>
+  );
+
+  if (item.hidden) {
+    return (
+      <Box key={item.label} aria-hidden sx={{ visibility: 'hidden' }}>
+        {icon}
+      </Box>
+    );
+  }
+  return icon;
+};
 
 const MenuBar = (props: AppBarProps) => {
   const isHorizontal = props.direction === 'horizontal';
@@ -103,7 +123,10 @@ const MenuBar = (props: AppBarProps) => {
 
   const trailing: MenuItemData[] = useMemo(() => {
     if (shouldTrim) {
-      return [...props.leading.slice(3), ...props.trailing];
+      return [
+        ...props.leading.slice(3).filter((item) => !item.hidden),
+        ...props.trailing,
+      ];
     }
     return props.trailing;
   }, [props.leading, props.trailing, shouldTrim]);
@@ -181,7 +204,10 @@ const MenuBar = (props: AppBarProps) => {
 
 /** The props needed to render {@link Menu}. */
 export interface MenuProps {
-  /** Invoked when the back to library button is clicked. Omit to hide it. */
+  /**
+   * Invoked when the back to library button is clicked. Omit to hide it. In
+   * readonly mode, it's hidden but still takes up its space.
+   */
   onLibraryClicked?: () => void;
   /**
    * Whether the lyrics being edited live in the library. They save on their
@@ -230,6 +256,8 @@ export const Menu: React.FC<MenuProps> = (props) => {
         props.onLibraryClicked && {
           label: 'Back to library',
           icon: ArrowBack,
+          // Hidden, but still taking up space, so that the title doesn't move.
+          hidden: isReadOnly,
           onClick: props.onLibraryClicked,
         },
         !props.isLibraryFile &&
@@ -257,7 +285,7 @@ export const Menu: React.FC<MenuProps> = (props) => {
             onClick: props.onFileHistoryClicked,
           },
       ].filter((node) => node),
-    [uiConfig, props],
+    [uiConfig, props, isReadOnly],
   );
   const trailingIcons = useMemo(
     () =>

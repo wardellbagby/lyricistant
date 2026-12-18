@@ -1,4 +1,5 @@
 import { expect, jest } from '@jest/globals';
+import { ReadOnlyModeContext } from '@lyricistant/renderer/app/useReadOnlyMode';
 import { Menu as RealMenu, MenuProps } from '@lyricistant/renderer/menu/Menu';
 import { configure } from '@testing-library/dom';
 import { screen } from '@testing-library/react';
@@ -126,6 +127,18 @@ describe('Menu component', () => {
     );
 
     expect(onLibraryClicked).toHaveBeenCalled();
+  });
+
+  it('hides the back button in readonly mode', () => {
+    render(
+      <ReadOnlyModeContext.Provider value={true}>
+        <Menu onLibraryClicked={jest.fn()} isLibraryFile />
+      </ReadOnlyModeContext.Provider>,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Back to library' }),
+    ).toBeNull();
   });
 
   it('hides new, open, and save for lyrics in the library', async () => {
