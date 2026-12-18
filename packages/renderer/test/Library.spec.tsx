@@ -5,7 +5,10 @@ import {
 } from '@lyricistant/common/preferences/PreferencesData';
 import { UiConfig } from '@lyricistant/common/ui/UiConfig';
 import { formatLastModified } from '@lyricistant/renderer/library/formatLastModified';
-import { LibraryScreen } from '@lyricistant/renderer/library/LibraryScreen';
+import {
+  LibraryScreen,
+  useLeaveEditor,
+} from '@lyricistant/renderer/library/LibraryScreen';
 import { configure, screen, within } from '@testing-library/dom';
 import { act, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -652,6 +655,16 @@ describe('Library screen', () => {
     expect(screen.getByLabelText('New lyrics')).toBeTruthy();
   });
 
+  it('tells the platform once the editor has slid away', async () => {
+    await platformDelegate.invoke('file-opened', undefined, 'text', true);
+    await waitForHidden();
+    await platformDelegate.invoke('library-listed', entries);
+
+    // Not while it's still on its way out, or its reset would show.
+    expect(sent()).not.toHaveBeenCalledWith('library-shown');
+    await waitFor(() => expect(sent()).toHaveBeenCalledWith('library-shown'));
+  });
+
   it('keeps the hidden editor from taking focus while the notebook shows', async () => {
     cleanup();
     await act(() =>
@@ -671,6 +684,55 @@ describe('Library screen', () => {
     await platformDelegate.invoke('file-opened', undefined, 'text', true);
     await waitForHidden();
     expect(editorLayer().hasAttribute('inert')).toBe(false);
+  });
+
+  describe('leaving the editor', () => {
+    const BackButton = () => {
+      const leaveEditor = useLeaveEditor();
+      return <button onClick={leaveEditor}>Back</button>;
+    };
+    const editorLayer = () =>
+      screen.getByText('Back').parentElement as HTMLElement;
+    const progress = () => screen.queryByLabelText('Opening the notebook');
+
+    beforeEach(async () => {
+      cleanup();
+      await act(() =>
+        render(
+          <LibraryScreen>
+            <BackButton />
+          </LibraryScreen>,
+        ),
+      );
+      await platformDelegate.invoke('file-opened', undefined, 'text', true);
+      await waitForHidden();
+    });
+
+    it('stops taking input as soon as the user asks for the notebook', async () => {
+      fireEvent.click(screen.getByText('Back'));
+
+      // Anything typed now would never be saved.
+      expect(editorLayer().hasAttribute('inert')).toBe(true);
+    });
+
+    it('only says it is working on it once it is taking a while', async () => {
+      fireEvent.click(screen.getByText('Back'));
+
+      await wait(100);
+      expect(progress()).toBeNull();
+      await waitFor(() => expect(progress()).not.toBeNull());
+
+      await platformDelegate.invoke('library-listed', entries);
+      await waitFor(() => expect(progress()).toBeNull());
+    });
+
+    it('takes input again if lyrics are opened instead', async () => {
+      fireEvent.click(screen.getByText('Back'));
+
+      await platformDelegate.invoke('file-opened', undefined, 'text', true);
+
+      expect(editorLayer().hasAttribute('inert')).toBe(false);
+    });
   });
 
   it('stays visible when opening a file fails', async () => {

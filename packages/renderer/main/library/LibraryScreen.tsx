@@ -9,9 +9,25 @@ import {
   useChannel,
   useChannelData,
 } from '@lyricistant/renderer/platform/useChannel';
-import { Box, Fade, Slide, useMediaQuery } from '@mui/material';
+import {
+  Box,
+  CircularProgress,
+  Fade,
+  Slide,
+  useMediaQuery,
+} from '@mui/material';
 import { useSnackbar } from 'notistack';
-import React, { useState } from 'react';
+import { useDelayedFlag } from '@lyricistant/renderer/library/useDelayedFlag';
+import React, { createContext, useContext, useState } from 'react';
+
+const LeaveEditorContext = createContext<() => void>(() => undefined);
+
+/**
+ * @returns A function that tells the {@link LibraryScreen} the user is
+ * leaving the editor for the library, so that it stops taking input while the
+ * platform gets the library ready.
+ */
+export const useLeaveEditor = () => useContext(LeaveEditorContext);
 
 interface LibraryScreenProps {
   /**
@@ -23,6 +39,8 @@ interface LibraryScreenProps {
 
 const ENTER_MS = 300;
 const EXIT_MS = 250;
+/** How long leaving the editor can take before it says it's working on it. */
+const LEAVING_PROGRESS_DELAY_MS = 400;
 
 /**
  * Shows the notebook (the library of lyrics) as a full-screen page in place of the editor.
@@ -32,10 +50,20 @@ const EXIT_MS = 250;
  * platform opens a file into the editor. Only the editor is ever shown when the
  * user has chosen to keep their lyrics in files instead of the notebook. Switching between the two animates:
  * the editor slides in over the library, and slides back out to reveal it.
+ * Once it has, the platform is told, so that it can reset the hidden editor.
  */
 export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
   const [entries, setEntries] = useState<LibraryEntry[]>([]);
   const [isShowing, setShowing] = useState<boolean | null>(null);
+  // From when the user asks for the library until it's shown. Anything typed in
+  // the meantime would come after the lyrics were saved for the last time.
+  const [isLeaving, setLeaving] = useState(false);
+  // It slides away with the editor, so it needn't stay up for any minimum.
+  const isLeavingSlowly = useDelayedFlag(
+    isLeaving,
+    LEAVING_PROGRESS_DELAY_MS,
+    0,
+  );
   const navigate = useNavigation();
   const [preferences] = useChannelData('prefs-updated');
   const [uiConfig] = useChannelData('ui-config');
@@ -57,6 +85,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
   useChannel('library-listed', (newEntries) => {
     setEntries(newEntries);
     setShowing(true);
+    setLeaving(false);
   });
   useChannel('library-import-ended', (imported, failed) => {
     const lyrics = (count: number) =>
@@ -97,6 +126,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
     }
   });
   useChannel('file-opened', (error) => {
+    setLeaving(false);
     if (!error) {
       setShowing(false);
     }
@@ -173,13 +203,34 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
         direction={'left'}
         appear={false}
         timeout={timeout}
+        // The platform resets the editor once it's out of sight, rather than
+        // while it's still sliding away.
+        onExited={() => platformDelegate.send('library-shown')}
       >
         {/* While hidden, nothing in the editor can be focused or clicked. */}
-        <Box
-          sx={{ ...layer, paddingBottom: SAFE_AREA_BOTTOM }}
-          inert={!isEditorShowing}
-        >
-          {children}
+        <Box sx={{ ...layer, paddingBottom: SAFE_AREA_BOTTOM }}>
+          <Box
+            sx={{ ...layer, paddingBottom: 'inherit' }}
+            inert={!isEditorShowing || isLeaving}
+          >
+            <LeaveEditorContext.Provider value={() => setLeaving(true)}>
+              {children}
+            </LeaveEditorContext.Provider>
+          </Box>
+          <Fade in={isLeavingSlowly} unmountOnExit>
+            <Box
+              sx={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              <CircularProgress aria-label={'Opening the notebook'} />
+            </Box>
+          </Fade>
         </Box>
       </Slide>
     </Box>

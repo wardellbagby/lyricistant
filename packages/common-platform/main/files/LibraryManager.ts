@@ -60,6 +60,7 @@ export class LibraryManager implements Manager {
     this.fileManager.setNotebookModeProvider(this.isNotebook);
     this.rendererDelegate.on('save-prefs', this.onPreferencesSaved);
     this.rendererDelegate.on('library-list-attempt', this.showLibrary);
+    this.rendererDelegate.on('library-shown', this.onLibraryShown);
     this.rendererDelegate.on('library-new-attempt', this.onNew);
     this.rendererDelegate.on('library-import-attempt', this.onImport);
     this.rendererDelegate.on('library-export-attempt', this.onExport);
@@ -215,12 +216,29 @@ export class LibraryManager implements Manager {
    * @param editorText The current editor text, if known.
    */
   public showLibrary = async (editorText?: string) => {
+    let isClosing = false;
     try {
-      await this.fileManager.closeLibraryFile(editorText);
+      // The editor is reset once it's out of sight, rather than while it's
+      // still animating away.
+      isClosing = await this.fileManager.closeLibraryFile(editorText, {
+        resetEditor: false,
+      });
     } catch (e) {
       this.logger.error('Failed to close the current library file', e);
     }
     await this.sendLibrary();
+    if (!isClosing) {
+      this.notifyLibraryShown();
+    }
+  };
+
+  private onLibraryShown = () => {
+    if (this.fileManager.resetClosedLibraryFile()) {
+      this.notifyLibraryShown();
+    }
+  };
+
+  private notifyLibraryShown = () => {
     this.shownListeners.forEach((listener) => listener());
   };
 

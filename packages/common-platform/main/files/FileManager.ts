@@ -58,6 +58,11 @@ export class FileManager implements Manager {
   public initialFile: PlatformFile | null = null;
 
   private currentFile: CurrentFile | null = null;
+  /**
+   * Whether the current notebook lyrics have been saved for the last time, and
+   * only stay open until the editor can be reset without the user seeing it.
+   */
+  private isClosingLibraryFile = false;
   private fileChangedListeners: Array<
     (currentFilename: string | null, recentFiles: string[]) => void
   > = [];
@@ -289,9 +294,15 @@ export class FileManager implements Manager {
    */
   public saveLibraryFile = async (lyrics: string) => {
     const current = this.currentFile;
-    if (!current?.libraryId || current.libraryLyrics === lyrics) {
+    if (
+      !current?.libraryId ||
+      this.isClosingLibraryFile ||
+      current.libraryLyrics === lyrics
+    ) {
       // Not a library file, or nothing changed. Skipping unchanged text keeps
-      // merely opening lyrics from bumping their last modified date.
+      // merely opening lyrics from bumping their last modified date. Lyrics
+      // being closed are already saved, and might have been deleted for being
+      // empty, which a save would undo.
       return;
     }
     await this.lyricsLibrary.save(current.libraryId, {
@@ -336,7 +347,7 @@ export class FileManager implements Manager {
    */
   public renameCurrentLibraryFile = async (name: string, lyrics: string) => {
     const current = this.currentFile;
-    if (!current?.libraryId) {
+    if (!current?.libraryId || this.isClosingLibraryFile) {
       return;
     }
     const newName = name.trim() || undefined;
@@ -362,11 +373,18 @@ export class FileManager implements Manager {
    * left completely empty and unnamed) and resets the editor to a blank state.
    * Does nothing if the current file isn't a library file, so that a file the
    * user opened from elsewhere isn't discarded when they look at the library.
+   *
+   * @param resetEditor Whether to reset the editor now. If not, the lyrics stay
+   *   open, but are no longer saved, until {@link resetClosedLibraryFile}.
+   * @returns Whether a library file was closed.
    */
-  public closeLibraryFile = async (lyrics?: string) => {
+  public closeLibraryFile = async (
+    lyrics?: string,
+    { resetEditor = true }: { resetEditor?: boolean } = {},
+  ): Promise<boolean> => {
     const current = this.currentFile;
     if (!current?.libraryId) {
-      return;
+      return false;
     }
     if (lyrics === undefined) {
       // Nothing to save; leave the stored file as it is.
@@ -375,7 +393,25 @@ export class FileManager implements Manager {
     } else {
       await this.saveLibraryFile(lyrics);
     }
+    if (resetEditor) {
+      this.createNewFile();
+    } else {
+      this.isClosingLibraryFile = true;
+    }
+    return true;
+  };
+
+  /**
+   * Resets the editor after {@link closeLibraryFile} was told not to.
+   *
+   * @returns Whether there was a closed library file to reset.
+   */
+  public resetClosedLibraryFile = (): boolean => {
+    if (!this.isClosingLibraryFile) {
+      return false;
+    }
     this.createNewFile();
+    return true;
   };
 
   private openFile = async (file?: PlatformFile) => {
@@ -590,6 +626,7 @@ export class FileManager implements Manager {
    */
   private setCurrentFile = (file: CurrentFile | null) => {
     this.currentFile = file;
+    this.isClosingLibraryFile = false;
     this.rendererDelegate.send(
       'library-file-changed',
       file?.libraryId
