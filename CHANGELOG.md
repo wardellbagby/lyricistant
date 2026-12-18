@@ -1,3 +1,26 @@
+## [3.5.3](https://github.com/wardellbagby/lyricistant/compare/v3.5.2...v3.5.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* inset the notebook's search bar and use a small new lyrics button ([b1c90dd](https://github.com/wardellbagby/lyricistant/commit/b1c90dd8f4819a25fac9af2a17fd3413a715aaa5))
+* **ios:** keep the keyboard shortcut bar hidden when running on a Mac ([adc2f34](https://github.com/wardellbagby/lyricistant/commit/adc2f34bfd1be5dcf7bbf5845fecc28c1e70fb2c))
+* keep a row of unfaded text from showing above the detail pane ([dc5068c](https://github.com/wardellbagby/lyricistant/commit/dc5068c31c416bdd5ac0d77c503110a235640e02))
+* keep the editor from covering the menu bar's shadow in light mode ([723f761](https://github.com/wardellbagby/lyricistant/commit/723f7616ee161fb072c9e9bc51692171b108f4de))
+* keep the notebook from sliding away when the hidden editor has focus ([295a60d](https://github.com/wardellbagby/lyricistant/commit/295a60ddb1e78fffc02d32c189179a9ae5b180b2))
+* sit the notebook's search bar lower ([4b62ecd](https://github.com/wardellbagby/lyricistant/commit/4b62ecd04d872bcce09a90380e5d8b1582705c3c))
+
+
+### Features
+
+* add a create new lyrics item to the notebook's overflow menu ([51bb371](https://github.com/wardellbagby/lyricistant/commit/51bb371258a18d99e4c381e8d215c81aa9b81060))
+* bring back file history for notebook lyrics ([b02b1b3](https://github.com/wardellbagby/lyricistant/commit/b02b1b32997561d17e1e4f676a60293214f20934))
+* close the detail pane and hide the back button in readonly mode ([d53d4e7](https://github.com/wardellbagby/lyricistant/commit/d53d4e71c14bcf5772b5b4e5ee94ae551971f834))
+* let the notebook scroll under the home indicator ([179d6f1](https://github.com/wardellbagby/lyricistant/commit/179d6f1bb4a13f4edce6e4a293d6e22b36c7d8ef))
+* replace the overflow menu's new lyrics item with an empty state button ([1d10d8f](https://github.com/wardellbagby/lyricistant/commit/1d10d8f0ec8ef475c022879caf6b0778bed1e5b4))
+
+
+
 ## [3.5.2](https://github.com/wardellbagby/lyricistant/compare/v3.5.1...v3.5.2) (2026-12-15)
 
 
