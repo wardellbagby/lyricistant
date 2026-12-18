@@ -298,6 +298,12 @@ export const Menu: React.FC<MenuProps> = (props) => {
         paddingLeft: '8px',
         paddingRight: isSmallLayout ? '8px' : undefined,
         paddingBottom: isSmallLayout ? undefined : '8px',
+        // The bar's shadow spills past this box. Stack it above the editor,
+        // whose background and top edge fade (at a z-index of 1) would
+        // otherwise paint over that shadow and make the two look like they
+        // overlap.
+        position: 'relative',
+        zIndex: 2,
       }}
     >
       <Paper
