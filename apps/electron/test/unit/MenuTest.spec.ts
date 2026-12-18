@@ -147,10 +147,31 @@ describe('Create Electron App Menu', () => {
       expect(fileMenuLabels(true)).not.toContain('Save as...');
     });
 
-    it('keeps the rest of the file menu', () => {
-      expect(fileMenuLabels(true)).toEqual(
-        expect.arrayContaining(['New', 'Open...', 'Open recent', 'Save']),
+    it('offers opening files when lyrics are kept in files', () => {
+      expect(fileMenuLabels(false)).toEqual(
+        expect.arrayContaining(['Open...', 'Open recent']),
       );
+    });
+
+    it('has no way to open files, since lyrics are opened from the notebook', () => {
+      const labels = fileMenuLabels(true);
+      expect(labels).not.toContain('Open...');
+      expect(labels).not.toContain('Open recent');
+    });
+
+    it('keeps the rest of the file menu, without doubled separators', () => {
+      const items = createAppMenu('MyApp', 'linux', handlers, undefined, {
+        isNotebook: true,
+      })[0].submenu as MenuItemConstructorOptions[];
+
+      expect(items.map(({ label }) => label)).toEqual(
+        expect.arrayContaining(['New', 'Save']),
+      );
+      items.slice(1).forEach((item, index) => {
+        expect(
+          item.type === 'separator' && items[index].type === 'separator',
+        ).toBe(false);
+      });
     });
   });
 

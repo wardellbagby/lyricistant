@@ -170,18 +170,6 @@ export class LibraryManager implements Manager {
     this.storageModeListeners.push(listener);
   };
 
-  /**
-   * Shows the notebook's list of lyrics, saving the lyrics being edited first.
-   * For platform controls that mean "open": in the notebook, that's the list.
-   */
-  public showNotebook = async () => {
-    await this.showLibrary(
-      this.fileManager.getCurrentLibraryId()
-        ? await getEditorText(this.rendererDelegate)
-        : undefined,
-    );
-  };
-
   private shownListeners: (() => void)[] = [];
 
   /** Calls the listener each time the library has been shown to the user. */

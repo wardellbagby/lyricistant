@@ -266,36 +266,6 @@ describe('Library Manager', () => {
     expect(await libraryManager.isNotebook()).toBe(false);
   });
 
-  describe('showing the notebook for "open"', () => {
-    it('saves the lyrics being edited first, then shows the list', async () => {
-      fileManager.getCurrentLibraryId.mockReturnValue('a.lyrics');
-
-      const shown = libraryManager.showNotebook();
-      await rendererDelegate.invoke('editor-text', 'Just typed');
-      await shown;
-
-      expect(fileManager.closeLibraryFile).toHaveBeenCalledWith('Just typed');
-      expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-listed',
-        entries,
-      );
-    });
-
-    it('does not need the editor when no notebook lyrics are open', async () => {
-      fileManager.getCurrentLibraryId.mockReturnValue(null);
-
-      await libraryManager.showNotebook();
-
-      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
-        'request-editor-text',
-      );
-      expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-listed',
-        entries,
-      );
-    });
-  });
-
   it('leaves the notebook when switched to files mode', async () => {
     await onLaunch();
     fileManager.getCurrentLibraryId.mockReturnValue(null);
