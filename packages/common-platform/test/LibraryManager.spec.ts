@@ -209,6 +209,17 @@ describe('Library Manager', () => {
     await libraryManager.refreshLibrary();
 
     expect(rendererDelegate.send).not.toHaveBeenCalled();
+    // Still listed again next time, since a sync changed the storage.
+    expect(library.invalidate).toHaveBeenCalled();
+  });
+
+  it('lists the storage again when it refreshes', async () => {
+    await onLaunch();
+
+    await libraryManager.refreshLibrary();
+
+    const [listed] = library.listEntries.mock.invocationCallOrder.slice(-1);
+    expect(library.invalidate.mock.invocationCallOrder[0]).toBeLessThan(listed);
   });
 
   it('does not refresh before the app has launched', async () => {

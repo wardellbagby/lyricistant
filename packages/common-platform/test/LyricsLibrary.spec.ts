@@ -199,16 +199,55 @@ describe('LyricsLibrary', () => {
     expect(list).not.toHaveBeenCalled();
   });
 
-  it('lists the storage again before searching once lyrics changed', async () => {
+  it('keeps up with its own changes without listing the storage again', async () => {
     await library.save('a.lyrics', { lyrics: 'words' });
+    await library.save('b.lyrics', { lyrics: 'old' });
     await library.listEntries();
-    await library.save('b.lyrics', { lyrics: 'more words' });
     const list = jest.spyOn(storage, 'list');
 
+    await library.save('b.lyrics', { lyrics: 'more words' });
+    await library.import('c.txt', { lyrics: 'imported words' });
+    await library.delete('a.lyrics');
+
     expect(await library.search('words')).toHaveLength(2);
-    expect(list).toHaveBeenCalledTimes(1);
-    expect(await library.search('words')).toHaveLength(2);
-    expect(list).toHaveBeenCalledTimes(1);
+    expect((await library.listEntries()).map(({ name }) => name)).toEqual([
+      'c',
+      'more words',
+    ]);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it('lists the storage again once told it changed', async () => {
+    await library.save('a.lyrics', { lyrics: 'words' });
+    await library.listEntries();
+    // Like a sync, which writes to the storage directly.
+    await storage.write(
+      'b.lyrics',
+      await new InThreadLyricsCodec().encode({ lyrics: 'synced words' }),
+    );
+    await storage.delete('a.lyrics');
+
+    library.invalidate();
+
+    expect((await library.listEntries()).map(({ id }) => id)).toEqual([
+      'b.lyrics',
+    ]);
+    expect(
+      (await library.search('words')).map(({ entry }) => entry.id),
+    ).toEqual(['b.lyrics']);
+  });
+
+  it('does not bring back lyrics deleted while listing', async () => {
+    await library.save('a.lyrics', { lyrics: 'words' });
+    await library.listEntries();
+    await library.save('a.lyrics', { lyrics: 'new words' });
+
+    const listing = library.listEntries();
+    await library.delete('a.lyrics');
+
+    await listing;
+    expect(await library.listEntries()).toEqual([]);
+    expect(await library.search('words')).toEqual([]);
   });
 
   it('deletes every lyric', async () => {

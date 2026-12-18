@@ -67,10 +67,19 @@ export class LyricsLibrary {
    */
   private entryCache = new Map<string, LibraryEntry>();
   /**
-   * Whether the library itself has changed lyrics since the cache was last
-   * brought up to date, so it has to be before searching.
+   * Lyrics changed through the library that the cache hasn't caught up with
+   * yet: when they were modified, or null if they were deleted. The library
+   * makes these changes itself, so it knows about them without listing the
+   * storage again.
    */
-  private isCacheStale = true;
+  private pendingChanges = new Map<string, number | null>();
+  /**
+   * Whether the storage may hold changes the library didn't make (e.g., at
+   * launch, or after a sync), so it has to be listed again.
+   */
+  private isStorageStale = true;
+  private lastModifiedByLibrary = 0;
+  private cacheUpdate: Promise<unknown> = Promise.resolve();
 
   public constructor(
     private storage: LyricsStorage,
@@ -79,29 +88,72 @@ export class LyricsLibrary {
 
   /** @returns Every entry, most recently modified first. */
   public listEntries = async (): Promise<LibraryEntry[]> =>
-    (await this.refreshCache()).sort((a, b) => b.lastModified - a.lastModified);
+    (await this.updateCache()).sort((a, b) => b.lastModified - a.lastModified);
 
   /**
    * Searches the titles and full text of every lyric.
    *
-   * Searches happen as the user types, so this searches what was last listed
-   * rather than listing the storage again every time, which is slow with
-   * thousands of lyrics. It only lists again if lyrics were changed through the
-   * library since. Changes made straight to the storage (e.g., by a sync) are
-   * picked up the next time the library is listed, which also refreshes what
-   * the user sees, so searches always match the list they're searching.
+   * Searches happen as the user types, so this searches the cache rather than
+   * listing the storage again every time, which is slow with thousands of
+   * lyrics.
    *
    * @see searchLyrics for how lyrics are matched and ranked.
    */
   public search = async (query: string): Promise<LibrarySearchResult[]> => {
-    if (this.isCacheStale) {
-      await this.refreshCache();
-    }
+    await this.updateCache();
     return this.codec.search(query);
   };
 
-  /** Brings the cache up to date with the storage, and returns all of it. */
-  private refreshCache = async (): Promise<LibraryEntry[]> => {
+  /**
+   * Tells the library that its storage was changed by something other than
+   * the library (e.g., a sync), so that it's listed again next time.
+   */
+  public invalidate = (): void => {
+    this.isStorageStale = true;
+  };
+
+  /**
+   * Brings the cache up to date, and returns all of it. Only one update runs
+   * at a time, so that one that's half done is never returned.
+   */
+  private updateCache = (): Promise<LibraryEntry[]> => {
+    const update = this.cacheUpdate.then(async () => {
+      // Anything changed while catching up is caught up with too.
+      while (this.isStorageStale || this.pendingChanges.size > 0) {
+        if (this.isStorageStale) {
+          await this.refreshFromStorage();
+        } else {
+          await this.applyPendingChanges();
+        }
+      }
+      return [...this.entryCache.values()];
+    });
+    this.cacheUpdate = update.catch((): void => undefined);
+    return update;
+  };
+
+  private applyPendingChanges = async () => {
+    const changes = [...this.pendingChanges];
+    this.pendingChanges.clear();
+    const deleted = changes
+      .filter(([, lastModified]) => lastModified === null)
+      .map(([id]) => id);
+    deleted.forEach((id) => this.entryCache.delete(id));
+    if (deleted.length > 0) {
+      await this.codec.unindex(deleted);
+    }
+    await this.indexInBatches(
+      changes.filter(
+        (change): change is [string, number] => change[1] !== null,
+      ),
+    );
+  };
+
+  /** Lists the storage, and re-reads every lyric that changed since. */
+  private refreshFromStorage = async () => {
+    // Listing the storage takes in whatever the library changed before now.
+    this.isStorageStale = false;
+    this.pendingChanges.clear();
     const stored = await this.storage.list();
     const ids = new Set(stored.map(({ id }) => id));
     const removed = [...this.entryCache.keys()].filter((id) => !ids.has(id));
@@ -109,34 +161,40 @@ export class LyricsLibrary {
     if (removed.length > 0) {
       await this.codec.unindex(removed);
     }
+    await this.indexInBatches(
+      stored
+        .filter(
+          ({ id, lastModified }) =>
+            this.entryCache.get(id)?.lastModified !== lastModified,
+        )
+        .map(({ id, lastModified }) => [id, lastModified]),
+    );
+  };
 
+  private indexInBatches = async (lyrics: [string, number][]) => {
     // Unzipping and indexing is CPU-heavy, so with a big library, do it in
     // batches and let the event loop breathe in between, rather than hogging
     // the thread until every lyric is done.
-    const refreshed: LibraryEntry[] = [];
-    for (let i = 0; i < stored.length; i += REFRESH_BATCH_SIZE) {
-      const batch = stored.slice(i, i + REFRESH_BATCH_SIZE);
-      let didWork = false;
-      refreshed.push(
-        ...(await Promise.all(
-          batch.map(async ({ id, lastModified }) => {
-            const cached = this.entryCache.get(id);
-            if (cached && cached.lastModified === lastModified) {
-              return cached;
-            }
-            didWork = true;
-            const entry = await this.toEntry(id, lastModified);
-            this.entryCache.set(id, entry);
-            return entry;
+    for (let i = 0; i < lyrics.length; i += REFRESH_BATCH_SIZE) {
+      await Promise.all(
+        lyrics
+          .slice(i, i + REFRESH_BATCH_SIZE)
+          .map(async ([id, lastModified]) => {
+            this.entryCache.set(id, await this.toEntry(id, lastModified));
           }),
-        )),
       );
-      if (didWork) {
-        await yieldToEventLoop();
-      }
+      await yieldToEventLoop();
     }
-    this.isCacheStale = false;
-    return refreshed;
+  };
+
+  private onWritten = (id: string, lastModified?: number) => {
+    // The storage can't say what modified time it gave the file without being
+    // listed again, so use the clock. Saves in the same millisecond still
+    // need to sort in the order they happened.
+    const time =
+      lastModified ?? Math.max(Date.now(), this.lastModifiedByLibrary + 1);
+    this.lastModifiedByLibrary = Math.max(this.lastModifiedByLibrary, time);
+    this.pendingChanges.set(id, time);
   };
 
   /**
@@ -163,8 +221,7 @@ export class LyricsLibrary {
     lastModified?: number,
   ): Promise<void> => {
     await this.storage.write(id, await this.codec.encode(data), lastModified);
-    this.entryCache.delete(id);
-    this.isCacheStale = true;
+    this.onWritten(id, lastModified);
   };
 
   /**
@@ -190,8 +247,7 @@ export class LyricsLibrary {
       await this.codec.encode({ ...data, name: name || undefined }),
       lastModified,
     );
-    this.entryCache.delete(id);
-    this.isCacheStale = true;
+    this.onWritten(id, lastModified);
     return id;
   };
 
@@ -206,6 +262,9 @@ export class LyricsLibrary {
     data: ArrayBuffer;
     count: number;
   }> => {
+    // Every file is read anyway, so make sure that what's exported is exactly
+    // what's stored.
+    this.invalidate();
     const entries = await this.listEntries();
     const zip = new JSZip();
     const taken = new Set<string>();
@@ -241,9 +300,7 @@ export class LyricsLibrary {
 
   public delete = async (id: string): Promise<void> => {
     await this.storage.delete(id);
-    this.entryCache.delete(id);
-    await this.codec.unindex([id]);
-    this.isCacheStale = true;
+    this.pendingChanges.set(id, null);
   };
 
   /**

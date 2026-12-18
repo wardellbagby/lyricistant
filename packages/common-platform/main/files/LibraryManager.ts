@@ -195,8 +195,13 @@ export class LibraryManager implements Manager {
    * notebook whenever it gets the list, so this doesn't send it while the app
    * is still launching or anything is open in the editor: it'd come over the
    * lyrics being written. The list is sent next time the notebook is shown.
+   *
+   * The library only lists its storage again when told to, since it otherwise
+   * knows about every change made through it. Anything that changes the
+   * storage some other way has to call this.
    */
   public refreshLibrary = async () => {
+    this.lyricsLibrary.invalidate();
     if (!this.hasLaunched || this.fileManager.hasCurrentFile()) {
       return;
     }
