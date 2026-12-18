@@ -6,15 +6,10 @@ name: 'Continuous Integration'
   pull_request:
     branches:
       - 'main'
+concurrency:
+  group: '${{ github.workflow }}-${{ github.ref }}'
+  cancel-in-progress: true
 jobs:
-  cancelCurrentRuns:
-    name: 'Cancel in-progress Workflow runs'
-    runs-on: 'ubuntu-26.04'
-    steps:
-      - name: 'Cancel in-progress Workflow runs'
-        uses: 'styfle/cancel-workflow-action@85880fa0301c86cca9da44039ee3bb12d3bedbfa'
-        with:
-          access_token: '${{ secrets.GITHUB_TOKEN }}'
   uiTest:
     name: 'UI Tests'
     runs-on: 'ubuntu-26.04'
@@ -54,8 +49,6 @@ jobs:
         uses: 'actions/upload-artifact@1746f4ab65b179e0ea60a494b83293b640dd5bba'
         with:
           path: "apps/**/dist/\ndist/"
-    needs:
-      - 'cancelCurrentRuns'
   androidUiTest:
     name: 'Android UI Tests'
     runs-on: 'ubuntu-26.04'
@@ -108,8 +101,6 @@ jobs:
         uses: 'actions/upload-artifact@1746f4ab65b179e0ea60a494b83293b640dd5bba'
         with:
           path: "apps/**/dist/\ndist/"
-    needs:
-      - 'cancelCurrentRuns'
   unitTest:
     name: 'Unit Tests'
     runs-on: 'ubuntu-26.04'
@@ -142,13 +133,9 @@ jobs:
         run: 'npx playwright install --with-deps'
       - name: 'Run unit tests'
         run: 'gulp unitTests --max-old-space-size=8192'
-    needs:
-      - 'cancelCurrentRuns'
   lint:
     name: 'Lint'
     runs-on: 'ubuntu-26.04'
-    needs:
-      - 'cancelCurrentRuns'
     steps:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
