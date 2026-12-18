@@ -1,3 +1,18 @@
+## [3.5.4](https://github.com/wardellbagby/lyricistant/compare/v3.5.3...v3.5.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* hide the browser's clear button in the notebook search bar ([0dabf7c](https://github.com/wardellbagby/lyricistant/commit/0dabf7c843d712035621deb091254f1e47c60e5e))
+
+
+### Features
+
+* move deleting every lyric into the notebook's overflow menu ([907e4e5](https://github.com/wardellbagby/lyricistant/commit/907e4e5fb8331f716896b40bed26c70608946645))
+* **screenshotter:** take the screenshots in notebook mode ([9be134a](https://github.com/wardellbagby/lyricistant/commit/9be134a452308035e901d78d9fe3087b4af58bf3))
+
+
+
 ## [3.5.3](https://github.com/wardellbagby/lyricistant/compare/v3.5.2...v3.5.3) (2026-12-18)
 
 
