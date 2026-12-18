@@ -63,6 +63,9 @@ export const buildScreenshotter = series(
   bundleScreenshotter,
 );
 
+// The desktop screenshot that becomes lyricistant.png, which the README shows.
+const README_SCREENSHOT = '3';
+
 const exportScreenshots = async () => {
   const images = await glob('apps/screenshotter/runner/dist/*.png');
 
@@ -94,7 +97,7 @@ const exportScreenshots = async () => {
         location = path.resolve(androidTabletDir, `${index}_en-US.png`);
       }
     } else if (device.toLowerCase().includes('electron')) {
-      if (index === '1') {
+      if (index === README_SCREENSHOT) {
         location = path.resolve('lyricistant.png');
       } else {
         continue;

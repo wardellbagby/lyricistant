@@ -4,15 +4,17 @@ import { pathToFileURL } from 'url';
 import { RendererDelegate } from '@lyricistant/common/Delegates';
 import {
   ColorScheme,
+  DisplayableColorScheme,
   Font,
   ThemeData,
 } from '@lyricistant/common/preferences/PreferencesData';
-import { FileHistory } from '@lyricistant/common-platform/history/FileHistory';
 import {
   useMockDefinitions,
   useMockRhymes,
 } from '@lyricistant/common-ui-tests';
+import { FileHistory } from '@lyricistant/common-platform/history/FileHistory';
 import { ScreenshotterPreferences } from '@screenshotter-app/platform/Preferences';
+import { SCREENSHOT_LYRICS_NAME } from '@screenshotter-app/platform/SampleNotebook';
 import { DateTime } from 'luxon';
 import { BrowserContext, chromium, JSHandle, Page } from 'playwright';
 
@@ -91,13 +93,13 @@ const devices: Device[] = [
   },
 ];
 
-const lyrics = [
+const lastLine = 'Before I knew, I knew.';
+const expectedLyrics = [
   "I've been helpless to your loving.",
   'Got me restless for your touch.',
   "And it's been you since",
-  'Before I knew, I knew.',
-].join('\n');
-const expectedLyrics = lyrics.replaceAll('\n', '');
+  lastLine,
+].join('');
 
 const screenshotDate = DateTime.local(2019, 7, 22, 9, 0, 0, 0);
 
@@ -116,6 +118,36 @@ devices.forEach((device) => {
       });
     };
 
+    const setTheme = async (colorScheme: DisplayableColorScheme) => {
+      await rendererDelegate.evaluate(
+        (delegate, themeData) => {
+          delegate.send('theme-updated', themeData);
+        },
+        {
+          colorScheme,
+          font: Font.Roboto,
+          textSize: 16,
+        } as ThemeData,
+      );
+    };
+
+    const writeLyrics = async () => {
+      await page
+        .getByRole('region', { name: 'Notebook' })
+        .getByRole('button', { name: SCREENSHOT_LYRICS_NAME, exact: false })
+        .first()
+        .click();
+
+      const editorTextArea = page.locator('.cm-content');
+      await editorTextArea.click();
+      await page.keyboard.press('ControlOrMeta+End');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type(lastLine, { delay: 10 });
+      await page.waitForTimeout(2000);
+
+      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
+    };
+
     before(async () => {
       browser = await chromium.launchPersistentContext('', {
         ...device,
@@ -126,6 +158,10 @@ devices.forEach((device) => {
           '--allow-file-access-from-files',
         ],
       });
+
+      // The notebook shows when lyrics were modified, so keep that the same in
+      // every screenshot.
+      await browser.clock.setFixedTime(screenshotDate.toJSDate());
 
       await useMockRhymes(browser);
       await useMockDefinitions(browser);
@@ -163,67 +199,47 @@ devices.forEach((device) => {
       await browser.close();
     });
 
-    it('screenshots dark mode with lyrics!', async () => {
-      await rendererDelegate.evaluate(
-        (delegate, themeData) => {
-          delegate.send('theme-updated', themeData);
-        },
-        {
-          colorScheme: ColorScheme.Dark,
-          font: Font.Roboto,
-          textSize: 16,
-        } as ThemeData,
-      );
-
-      const editorTextArea = await page.$('.cm-content');
-      await editorTextArea.type(lyrics, { delay: 10 });
+    it('screenshots the notebook', async () => {
+      await setTheme(ColorScheme.Dark);
+      await page.getByRole('region', { name: 'Notebook' }).waitFor();
       await page.waitForTimeout(2000);
-
-      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
 
       await screenshot(1);
     });
 
-    it('screenshots light mode with lyrics', async () => {
-      await rendererDelegate.evaluate(
-        (delegate, themeData) => {
-          delegate.send('theme-updated', themeData);
-        },
-        {
-          colorScheme: ColorScheme.Light,
-          font: Font.Roboto,
-          textSize: 16,
-        } as ThemeData,
-      );
-
-      const editorTextArea = await page.$('.cm-content');
-      await editorTextArea.type(lyrics, { delay: 10 });
+    it('screenshots searching the notebook', async () => {
+      await setTheme(ColorScheme.Dark);
+      await page.getByLabel('Search lyrics').fill('you');
       await page.waitForTimeout(2000);
-
-      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
 
       await screenshot(2);
     });
 
-    it('screenshots showing dictionary', async () => {
-      const editorTextArea = await page.$('.cm-content');
-      await editorTextArea.type(lyrics, { delay: 10 });
-      await page.waitForTimeout(2000);
-
-      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
-
-      await page.click("[aria-label='Dictionary Tab']");
-      await page.waitForTimeout(2000);
+    it('screenshots dark mode with lyrics!', async () => {
+      await setTheme(ColorScheme.Dark);
+      await writeLyrics();
 
       await screenshot(3);
     });
 
-    it('screenshots file history', async () => {
-      const editorTextArea = await page.$('.cm-content');
-      await editorTextArea.type(lyrics, { delay: 10 });
+    it('screenshots light mode with lyrics', async () => {
+      await setTheme(ColorScheme.Light);
+      await writeLyrics();
+
+      await screenshot(4);
+    });
+
+    it('screenshots showing dictionary', async () => {
+      await writeLyrics();
+
+      await page.click("[aria-label='Dictionary Tab']");
       await page.waitForTimeout(2000);
 
-      expect(await editorTextArea.textContent()).toBe(expectedLyrics);
+      await screenshot(5);
+    });
+
+    it('screenshots file history', async () => {
+      await writeLyrics();
 
       await fileHistory.evaluate(
         (history, data) => {
@@ -232,39 +248,15 @@ devices.forEach((device) => {
             data,
           });
         },
-        JSON.stringify([
-          {
-            time: screenshotDate.minus({
-              days: 10,
-            }),
+        JSON.stringify(
+          [10, 8, 5, 2, 0].map((days) => ({
+            time: screenshotDate.minus({ days }),
             patches: [],
-          },
-          {
-            time: screenshotDate.minus({
-              days: 8,
-            }),
-            patches: [],
-          },
-          {
-            time: screenshotDate.minus({
-              days: 5,
-            }),
-            patches: [],
-          },
-          {
-            time: screenshotDate.minus({
-              days: 2,
-            }),
-            patches: [],
-          },
-          {
-            time: screenshotDate,
-            patches: [],
-          },
-        ]),
+          })),
+        ),
       );
 
-      const overflowMenuButton = await page.locator(
+      const overflowMenuButton = page.locator(
         "[aria-label='Additional Menu Buttons']",
       );
       if (await overflowMenuButton.isVisible()) {
@@ -274,21 +266,18 @@ devices.forEach((device) => {
       await page.click("[aria-label='View file history']");
       await page.waitForTimeout(2000);
 
-      await screenshot(4);
+      await screenshot(6);
     });
 
     it('screenshots preferences', async () => {
-      const overflowMenuButton = await page.locator(
-        "[aria-label='Additional Menu Buttons']",
-      );
-      if (await overflowMenuButton.isVisible()) {
-        await overflowMenuButton.click();
-      }
-
-      await page.click("[aria-label='Open preferences']");
+      await page
+        .getByRole('region', { name: 'Notebook' })
+        .getByRole('button', { name: 'More options' })
+        .click();
+      await page.getByRole('menuitem', { name: 'Settings' }).click();
       await page.waitForTimeout(2000);
 
-      await screenshot(5);
+      await screenshot(7);
     });
   });
 });
