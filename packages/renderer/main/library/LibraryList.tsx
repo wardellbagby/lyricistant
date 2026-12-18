@@ -48,6 +48,13 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
  */
 const SEARCH_BAR_HEIGHT = 88;
 
+/**
+ * The space the system UI (e.g., the iPhone's home indicator) takes at the
+ * bottom of the screen. The notebook reaches under it, so the list scrolls
+ * beneath it, but nothing that can be pressed goes there.
+ */
+export const SAFE_AREA_BOTTOM = 'env(safe-area-inset-bottom, 0px)';
+
 /** The props needed to render {@link LibraryList}. */
 export interface LibraryListProps {
   /** The entries to show, in the order they should be shown. */
@@ -273,6 +280,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             scrollResetKey={search.trim()}
             // Room to scroll the last cards out from under the search bar.
             paddingBottom={SEARCH_BAR_HEIGHT}
+            bottomInset={SAFE_AREA_BOTTOM}
             onOpen={onOpen}
             onMenu={onMenu}
           />
@@ -295,7 +303,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
               gap: 2,
               backgroundColor: 'background.default',
               // Centered in what the search bar leaves visible.
-              paddingBottom: `${SEARCH_BAR_HEIGHT}px`,
+              paddingBottom: `calc(${SEARCH_BAR_HEIGHT}px + ${SAFE_AREA_BOTTOM})`,
             }}
           >
             <CircularProgress aria-label={'Searching'} />
@@ -319,7 +327,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             height: SEARCH_BAR_HEIGHT,
             boxSizing: 'border-box',
             position: 'absolute',
-            bottom: 0,
+            bottom: SAFE_AREA_BOTTOM,
             left: theme.spacing(isSmallLayout ? 1 : 6),
             right: theme.spacing(isSmallLayout ? 1 : 6),
             // Only the field and button take the pointer, so the list can

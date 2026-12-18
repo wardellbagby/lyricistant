@@ -1,7 +1,10 @@
 import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
 import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
 import { useNavigation } from '@lyricistant/renderer/app/Navigation';
-import { LibraryList } from '@lyricistant/renderer/library/LibraryList';
+import {
+  LibraryList,
+  SAFE_AREA_BOTTOM,
+} from '@lyricistant/renderer/library/LibraryList';
 import {
   useChannel,
   useChannelData,
@@ -115,6 +118,9 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
         minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
+        // Reach down past the app's bottom safe area padding, so the notebook
+        // scrolls under the home indicator. The editor keeps clear of it.
+        marginBottom: `calc(-1 * ${SAFE_AREA_BOTTOM})`,
         // The hidden editor is moved off to the side rather than unmounted.
         // Clip it instead of hiding the overflow: an overflow: hidden box can
         // still be scrolled, and the browser scrolls it to bring something
@@ -166,7 +172,10 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
         timeout={timeout}
       >
         {/* While hidden, nothing in the editor can be focused or clicked. */}
-        <Box sx={layer} inert={!isEditorShowing}>
+        <Box
+          sx={{ ...layer, paddingBottom: SAFE_AREA_BOTTOM }}
+          inert={!isEditorShowing}
+        >
           {children}
         </Box>
       </Slide>
