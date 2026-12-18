@@ -330,6 +330,17 @@ describe('Library screen', () => {
     await platformDelegate.invoke('library-listed', []);
 
     expect(screen.getByText(/No lyrics yet/)).toBeTruthy();
+    expect(screen.queryByPlaceholderText('Search')).toBeNull();
+    expect(screen.queryByLabelText('New lyrics')).toBeNull();
+  });
+
+  it('creates lyrics from the empty state', async () => {
+    await platformDelegate.invoke('library-listed', []);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Start writing' }),
+    );
+
+    expect(sent()).toHaveBeenCalledWith('library-new-attempt');
   });
 
   it('asks the platform to open and create lyrics', async () => {
@@ -337,15 +348,6 @@ describe('Library screen', () => {
     await userEvent.click(screen.getByLabelText('New lyrics'));
 
     expect(sent()).toHaveBeenCalledWith('library-open-attempt', 'a.lyrics');
-    expect(sent()).toHaveBeenCalledWith('library-new-attempt');
-  });
-
-  it('creates lyrics from the overflow menu', async () => {
-    await userEvent.click(screen.getByLabelText('More options'));
-    await userEvent.click(
-      screen.getByRole('menuitem', { name: 'Create new lyrics' }),
-    );
-
     expect(sent()).toHaveBeenCalledWith('library-new-attempt');
   });
 
