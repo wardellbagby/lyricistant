@@ -194,6 +194,11 @@ interface VirtualLibraryListProps {
   scrollResetKey: string;
   /** Extra room after the last cards, in px, e.g., for something laid over them. */
   paddingBottom?: number;
+  /**
+   * More room after the last cards, as CSS, for what can't be known in px
+   * ahead of time (e.g., `env(safe-area-inset-bottom)`).
+   */
+  bottomInset?: string;
   /** Must be stable, or every card re-renders. */
   onOpen: (id: string) => void;
   /** Must be stable, or every card re-renders. */
@@ -210,6 +215,7 @@ export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
   isSingleColumn,
   scrollResetKey,
   paddingBottom = 0,
+  bottomInset,
   onOpen,
   onMenu,
 }) => {
@@ -247,6 +253,7 @@ export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
         flexGrow: 1,
         minHeight: 0,
         paddingX: `${PADDING_X_PX}px`,
+        paddingBottom: bottomInset,
       }}
     >
       <List
