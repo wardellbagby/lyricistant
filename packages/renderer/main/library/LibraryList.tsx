@@ -44,9 +44,9 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 /**
  * The height of the search bar laid over the bottom of the list: the small
- * FAB's 40px plus 24px of padding on each side.
+ * FAB's 40px plus 24px of padding above it and 12px below it.
  */
-const SEARCH_BAR_HEIGHT = 88;
+const SEARCH_BAR_HEIGHT = 76;
 
 /**
  * The space the system UI (e.g., the iPhone's home indicator) takes at the
@@ -322,8 +322,10 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             display: 'flex',
             alignItems: 'center',
             gap: 2,
-            // More than the cards' 16px, so it's inset from their edges.
+            // More than the cards' 16px, so it's inset from their edges, but
+            // less below, so it sits low near the bottom of the screen.
             padding: 3,
+            paddingBottom: 1.5,
             height: SEARCH_BAR_HEIGHT,
             boxSizing: 'border-box',
             position: 'absolute',
