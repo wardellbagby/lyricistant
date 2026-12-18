@@ -5,6 +5,7 @@ import {
   DECENT_LYRICS,
   dropFile,
   getEditor,
+  getNewLyricsButton,
   HELLO_WORLD_LYRICS_V1_FILE,
   HELLO_WORLD_PLAIN_TEXT_FILE,
   longPress,
@@ -129,9 +130,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await expect(editor).toHaveText(text);
 
       await clickMenuButton(page, 'Back to library');
-      await expect(
-        page.getByRole('button', { name: 'New lyrics' }),
-      ).toBeVisible();
+      await expect(getNewLyricsButton(page)).toBeVisible();
 
       const entry = page.getByRole('listitem').filter({ hasText: text });
       await expect(entry).toHaveCount(1);
@@ -162,9 +161,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       ).toBeVisible();
 
       await clickMenuButton(page, 'Back to library');
-      await expect(
-        page.getByRole('button', { name: 'New lyrics' }),
-      ).toBeVisible();
+      await expect(getNewLyricsButton(page)).toBeVisible();
 
       await expect(
         page.getByRole('listitem').filter({ hasText: name }),
@@ -179,9 +176,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await expect(editor).toHaveText(text);
 
       await clickMenuButton(page, 'Back to library');
-      await expect(
-        page.getByRole('button', { name: 'New lyrics' }),
-      ).toBeVisible();
+      await expect(getNewLyricsButton(page)).toBeVisible();
       // The editor slides out over the notebook; let it finish so that it isn't
       // in the way of what the test does next (e.g., a long press).
       await expect(editor).toBeHidden();
@@ -251,9 +246,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await setMode('Notebook (saved in the app)');
       await expect(backButton).toBeVisible();
       await clickMenuButton(page, 'Back to library');
-      await expect(
-        page.getByRole('button', { name: 'New lyrics' }),
-      ).toBeVisible();
+      await expect(getNewLyricsButton(page)).toBeVisible();
     });
   }
 };
