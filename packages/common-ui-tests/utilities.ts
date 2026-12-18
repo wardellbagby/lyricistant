@@ -91,15 +91,26 @@ export const enterEditor = async (page: Page) => {
   await expect(getEditor(page)).toBeVisible();
 };
 
-/** Presses and holds the middle of the locator, then lets go. */
-export const longPress = async (locator: Locator, durationMs = 800) => {
+/**
+ * Presses and holds the middle of the locator until the long press shows
+ * {@link until}, then lets go.
+ *
+ * Holding for a fixed time isn't enough: when the page is busy (e.g., on a
+ * loaded CI machine), the app's long press timer can be overdue when the
+ * release arrives, and the browser handles the release first, cancelling the
+ * long press.
+ */
+export const longPress = async (locator: Locator, until: Locator) => {
   const page = locator.page();
   // Hovering waits until the element is stable and actually receives pointer
   // events, e.g., after the screen transition that revealed it has finished.
   await locator.hover();
   await page.mouse.down();
-  await page.waitForTimeout(durationMs);
-  await page.mouse.up();
+  try {
+    await expect(until).toBeVisible();
+  } finally {
+    await page.mouse.up();
+  }
 };
 
 /**
