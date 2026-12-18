@@ -54,8 +54,15 @@ export const DECENT_LYRICS = "Maybe I'm still grieving.";
 
 export const getEditor = (page: Page) => page.getByRole('textbox');
 
-const getNewLyricsButton = (page: Page) =>
-  page.getByRole('button', { name: 'New lyrics' });
+/**
+ * The notebook's button for new lyrics: the + next to search, or the "Start
+ * writing" button that replaces it when the notebook has no lyrics. Being
+ * visible means the notebook is showing.
+ */
+export const getNewLyricsButton = (page: Page) =>
+  page
+    .getByRole('button', { name: 'New lyrics' })
+    .or(page.getByRole('button', { name: 'Start writing' }));
 
 /**
  * Waits until the app has finished booting: the preload overlay is gone and

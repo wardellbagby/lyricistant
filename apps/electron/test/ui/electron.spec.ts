@@ -4,6 +4,7 @@ import path from 'path';
 import addCommonUiTests, {
   clickMenuButton,
   getEditor,
+  getNewLyricsButton,
 } from '@lyricistant/common-ui-tests';
 import { expect, test, WindowSize } from './fixtures';
 
@@ -47,9 +48,7 @@ for (const { label, size } of windowSizes) {
           .click(),
       );
 
-      await expect(
-        page.getByRole('button', { name: 'New lyrics' }),
-      ).toBeVisible();
+      await expect(getNewLyricsButton(page)).toBeVisible();
     });
 
     test('imports lyrics from several files', async ({ electronApp, page }) => {
