@@ -6,6 +6,7 @@ const rootDirectory = path.resolve(__dirname, '..', '..', '..', '..');
 export default defineConfig({
   testDir: __dirname,
   testMatch: '*.spec.ts',
+  globalSetup: require.resolve('./global-setup'),
   outputDir: path.resolve(rootDirectory, 'apps/electron/dist/test-results'),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

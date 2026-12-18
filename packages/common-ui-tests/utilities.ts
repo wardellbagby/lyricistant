@@ -106,8 +106,10 @@ export const longPress = async (locator: Locator, durationMs = 800) => {
  * Clicks a menu button, regardless of whether the current layout shows it in
  * the menu bar or tucks it into the overflow menu.
  *
- * The whole decision is retried, since the layout can change underneath us
- * (e.g., a window resize that hasn't finished settling).
+ * Only finding the button is retried, never the clicks. A click can land and
+ * still time out (in WebKit, opening a dialog can block the page for longer
+ * than a short click timeout), and retrying it then looks for the button
+ * behind the dialog that the first click opened, which never succeeds.
  */
 export const clickMenuButton = async (page: Page, name: string) => {
   const overflowButton = page.getByRole('button', {
@@ -116,16 +118,17 @@ export const clickMenuButton = async (page: Page, name: string) => {
   const menuBarButton = page.getByRole('button', { name, exact: true });
   const overflowItem = page.getByRole('menuitem', { name, exact: true });
 
-  await expect(async () => {
-    if (await menuBarButton.isVisible()) {
-      await menuBarButton.click({ timeout: 2_000 });
-      return;
-    }
-    if (!(await overflowItem.isVisible())) {
-      await overflowButton.click({ timeout: 2_000 });
-    }
-    await overflowItem.click({ timeout: 2_000 });
-  }, `Clicking menu button "${name}"`).toPass();
+  await expect(
+    menuBarButton.or(overflowButton).first(),
+    `Finding menu button "${name}"`,
+  ).toBeVisible();
+
+  if (await menuBarButton.isVisible()) {
+    await menuBarButton.click();
+    return;
+  }
+  await overflowButton.click();
+  await overflowItem.click();
 };
 
 /**

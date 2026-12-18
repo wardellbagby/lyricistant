@@ -27,26 +27,6 @@ interface ElectronFixtures {
   electronApp: ElectronApplication;
 }
 
-/**
- * On Linux, launching many Electron processes at once can fail with ETXTBSY
- * ("text file busy") when the binary is exec'd while another worker's fork
- * still holds it open. The launch never started, so it's safe to just retry it.
- */
-const launchWithRetry = async (
-  options: Parameters<typeof electron.launch>[0],
-): Promise<ElectronApplication> => {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await electron.launch(options);
-    } catch (e) {
-      if (attempt >= 5 || !String(e).includes('ETXTBSY')) {
-        throw e;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
-    }
-  }
-};
-
 const mainFile = path.resolve(__dirname, '../../dist/test/main.js');
 
 export const test = base.extend<ElectronOptions & ElectronFixtures>({
@@ -60,7 +40,7 @@ export const test = base.extend<ElectronOptions & ElectronFixtures>({
     const userDataDir = fs.mkdtempSync(
       path.join(os.tmpdir(), 'lyricistant-electron-test-'),
     );
-    const app = await launchWithRetry({
+    const app = await electron.launch({
       args: [
         mainFile,
         `--user-data-dir=${userDataDir}`,
