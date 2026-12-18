@@ -161,15 +161,18 @@ const ToggleDetailPaneBar = ({
  */
 export const DetailPane: React.FC<DetailPaneProps> = (props) => {
   const [isLoading, setLoading] = useState(false);
-  const [isExpanded, setExpanded] = useState(true);
+  const [isExpandedState, setExpanded] = useState(true);
   const isSmallLayout = useSmallLayout();
   const [preferencesData] = useChannelData('prefs-updated');
   const [isExpandedPaneShowingRhymes, setIsExpandedPaneIsShowingRhymes] =
     // Cheating here 'cause we know the expanded pane always starts by showing the rhymes tab...
     useState(true);
   const [rhymesState, sendRhymesEvent] = useMachine(rhymesMachine);
-  const isRhymesVisible = isExpanded ? isExpandedPaneShowingRhymes : true;
   const isReadOnly = useReadOnlyMode();
+  // The detail pane is disabled in readonly mode: it stays closed and can't be
+  // opened until readonly mode is turned off.
+  const isExpanded = isExpandedState && !isReadOnly;
+  const isRhymesVisible = isExpanded ? isExpandedPaneShowingRhymes : true;
 
   useEffect(() => {
     setExpanded(!isReadOnly);
@@ -186,9 +189,10 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
     });
   }, [props.rhymeProps.query, isRhymesVisible, preferencesData]);
 
-  const showToggleButton =
+  const isToggleable =
     preferencesData == null ||
     preferencesData.detailPaneVisibility === DetailPaneVisibility.Toggleable;
+  const showToggleButton = isToggleable && !isReadOnly;
 
   useChannel(
     'show-detail-pane',
