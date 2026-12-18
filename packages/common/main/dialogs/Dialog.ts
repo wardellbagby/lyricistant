@@ -25,6 +25,14 @@ export interface AlertDialogData {
     defaultValue?: string;
     validationRegex?: string;
   };
+  /**
+   * A checkbox shown below the message. With `required`, the last button (the
+   * one that confirms) can't be pressed until it's checked.
+   */
+  checkbox?: {
+    label: string;
+    required?: boolean;
+  };
 }
 
 export interface SelectionDialogData {

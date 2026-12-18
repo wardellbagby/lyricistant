@@ -29,6 +29,8 @@ export class LibraryManager implements Manager {
   private static readonly EXPORT_FILE_NAME = 'Lyricistant Notebook.zip';
   private static readonly DELETE_ALL_DIALOG_TAG = 'delete-all-lyrics';
   private static readonly DELETE_ALL_BUTTON = 'Delete all';
+  private static readonly DELETE_ALL_CHECKBOX =
+    "I understand my lyrics can't be recovered";
 
   public constructor(
     private rendererDelegate: RendererDelegate,
@@ -402,14 +404,21 @@ export class LibraryManager implements Manager {
     const exportHint = this.provideUiConfig().showOpen
       ? ' Export them first if you want to keep a copy.'
       : '';
-    const { selectedButton } = await showRendererDialog(this.rendererDelegate, {
-      tag: LibraryManager.DELETE_ALL_DIALOG_TAG,
-      type: 'alert',
-      title: 'Delete all lyrics?',
-      message: `${lyrics} in your notebook will be permanently deleted. This can't be undone.${exportHint}`,
-      buttons: ['Cancel', LibraryManager.DELETE_ALL_BUTTON],
-    });
-    if (selectedButton !== LibraryManager.DELETE_ALL_BUTTON) {
+    const { selectedButton, checkboxes } = await showRendererDialog(
+      this.rendererDelegate,
+      {
+        tag: LibraryManager.DELETE_ALL_DIALOG_TAG,
+        type: 'alert',
+        title: 'Delete all lyrics?',
+        message: `${lyrics} in your notebook will be permanently deleted. This can't be undone.${exportHint}`,
+        buttons: ['Cancel', LibraryManager.DELETE_ALL_BUTTON],
+        checkbox: { label: LibraryManager.DELETE_ALL_CHECKBOX, required: true },
+      },
+    );
+    if (
+      selectedButton !== LibraryManager.DELETE_ALL_BUTTON ||
+      !checkboxes?.[LibraryManager.DELETE_ALL_CHECKBOX]
+    ) {
       return;
     }
 

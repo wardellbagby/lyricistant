@@ -155,6 +155,9 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ children }) => {
                 ? () => platformDelegate.send('library-export-attempt')
                 : undefined
             }
+            onDeleteAllClicked={() =>
+              platformDelegate.send('library-delete-all-attempt')
+            }
             syncStatus={syncStatus}
             onSyncClicked={() => platformDelegate.send('library-sync-attempt')}
             onImportClicked={

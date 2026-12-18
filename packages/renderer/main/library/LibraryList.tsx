@@ -11,6 +11,7 @@ import {
   Add,
   CheckCircle,
   Delete,
+  DeleteForever,
   Edit,
   EditNote,
   FileDownload,
@@ -68,6 +69,8 @@ export interface LibraryListProps {
   onImportClicked?: () => void;
   /** Called when the user wants to export every lyric to a zip. Omit to hide it. */
   onExportClicked?: () => void;
+  /** Called when the user wants to delete every lyric. The platform confirms first. */
+  onDeleteAllClicked: () => void;
   /**
    * Where syncing the library stands. A spinner is shown while it's syncing, and
    * a checkmark once it's synced. Nothing is shown if it's omitted, or if the
@@ -209,6 +212,20 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
               <ListItemText>Export all lyrics</ListItemText>
             </MenuItem>
           )}
+          <MenuItem
+            // There has to be something to delete.
+            disabled={props.entries.length === 0}
+            onClick={() => {
+              setOverflowAnchor(null);
+              props.onDeleteAllClicked();
+            }}
+            sx={{ color: 'error.main' }}
+          >
+            <ListItemIcon sx={{ color: 'inherit' }}>
+              <DeleteForever fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>Delete all lyrics</ListItemText>
+          </MenuItem>
           <MenuItem
             onClick={() => {
               setOverflowAnchor(null);
