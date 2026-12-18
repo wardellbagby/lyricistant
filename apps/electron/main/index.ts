@@ -94,12 +94,7 @@ const setMenu = async (recentFiles?: string[]): Promise<void> => {
       },
       onNewClicked: newMenuItemHandler,
       onOpenClicked: async () => {
-        // The notebook is where lyrics are opened from, not a file picker.
-        if (isNotebook) {
-          await libraryManager.showNotebook();
-        } else {
-          await appComponent.get<FileManager>().onOpenFile();
-        }
+        await appComponent.get<FileManager>().onOpenFile();
       },
       onOpenRecentClicked: async (filePath) => {
         await appComponent

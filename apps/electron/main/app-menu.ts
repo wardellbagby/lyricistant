@@ -21,7 +21,8 @@ export interface MenuItemHandlers {
 export interface AppMenuOptions {
   /**
    * Whether lyrics are kept in the notebook, where they save themselves and
-   * can't be saved as a file, so "Save as..." isn't offered.
+   * can't be saved as a file, so "Save as..." isn't offered. They're opened
+   * from the notebook's list, so "Open..." and "Open recent" aren't either.
    */
   isNotebook?: boolean;
 }
@@ -109,16 +110,20 @@ const createFileMenu = (
         accelerator: 'CmdOrCtrl+N',
       },
       { type: 'separator' },
-      {
-        label: 'Open...',
-        click: handlers.onOpenClicked,
-        accelerator: 'CmdOrCtrl+O',
-      },
-      {
-        label: 'Open recent',
-        submenu: createRecentFilesSubmenu(handlers, recentFiles),
-      },
-      { type: 'separator' },
+      ...(isNotebook
+        ? []
+        : ([
+            {
+              label: 'Open...',
+              click: handlers.onOpenClicked,
+              accelerator: 'CmdOrCtrl+O',
+            },
+            {
+              label: 'Open recent',
+              submenu: createRecentFilesSubmenu(handlers, recentFiles),
+            },
+            { type: 'separator' },
+          ] satisfies MenuItemConstructorOptions[])),
       {
         label: 'Save',
         click: handlers.onSaveClicked,

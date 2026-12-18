@@ -4,7 +4,7 @@ import path from 'path';
 import addCommonUiTests, {
   clickMenuButton,
   getEditor,
-  getNewLyricsButton,
+  waitForAppReady,
 } from '@lyricistant/common-ui-tests';
 import { expect, test, WindowSize } from './fixtures';
 
@@ -27,10 +27,11 @@ for (const { label, size } of windowSizes) {
       await expect(page).toHaveTitle('Untitled');
     });
 
-    test('has no Save as, and opens the notebook from Open, in the File menu', async ({
+    test('has no Open, Open recent or Save as in the File menu', async ({
       electronApp,
-      page,
     }) => {
+      // Closing the app before it's ready hangs.
+      await waitForAppReady(await electronApp.firstWindow());
       const fileMenuLabels = () =>
         electronApp.evaluate(({ Menu }) =>
           Menu.getApplicationMenu()
@@ -38,17 +39,11 @@ for (const { label, size } of windowSizes) {
             .submenu.items.map((item) => item.label),
         );
       // The menu is built just after the app starts.
-      await expect.poll(fileMenuLabels).toContain('Open...');
+      await expect.poll(fileMenuLabels).toContain('New');
+      // Lyrics are opened from the notebook, and save themselves.
+      expect(await fileMenuLabels()).not.toContain('Open...');
+      expect(await fileMenuLabels()).not.toContain('Open recent');
       expect(await fileMenuLabels()).not.toContain('Save as...');
-
-      await electronApp.evaluate(({ Menu }) =>
-        Menu.getApplicationMenu()
-          .items.find((item) => item.label === 'File')
-          .submenu.items.find((item) => item.label === 'Open...')
-          .click(),
-      );
-
-      await expect(getNewLyricsButton(page)).toBeVisible();
     });
 
     test('imports lyrics from several files', async ({ electronApp, page }) => {
