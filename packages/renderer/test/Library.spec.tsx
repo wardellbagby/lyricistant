@@ -218,6 +218,27 @@ describe('Library screen', () => {
   });
 
   describe('deleting everything', () => {
+    it('asks the platform to delete everything from the overflow menu', async () => {
+      await userEvent.click(screen.getByLabelText('More options'));
+      await userEvent.click(
+        screen.getByRole('menuitem', { name: 'Delete all lyrics' }),
+      );
+
+      expect(sent()).toHaveBeenCalledWith('library-delete-all-attempt');
+    });
+
+    it('cannot delete everything when there is nothing to delete', async () => {
+      await platformDelegate.invoke('library-listed', []);
+
+      await userEvent.click(screen.getByLabelText('More options'));
+
+      expect(
+        screen
+          .getByRole('menuitem', { name: 'Delete all lyrics' })
+          .getAttribute('aria-disabled'),
+      ).toBe('true');
+    });
+
     it('says how many lyrics were deleted', async () => {
       await platformDelegate.invoke('library-delete-all-ended', 2);
 

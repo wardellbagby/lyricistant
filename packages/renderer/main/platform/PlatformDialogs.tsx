@@ -42,6 +42,9 @@ export function PlatformDialogs() {
   const [dialogData, setDialogData] = useState<DialogData>(null);
   const [closeDialogTag, setCloseDialogTag] = useState<string>(null);
   const [open, setOpen] = useState(false);
+  // Bumped for every dialog shown, so that each one starts fresh instead of
+  // keeping the checkbox and text field state of the last one.
+  const [showCount, setShowCount] = useState(0);
   const lastOpenedDialogTime = useRef<number | null>(null);
 
   const onDialogInteraction = useCallback(
@@ -64,6 +67,7 @@ export function PlatformDialogs() {
 
   useChannel('show-dialog', (data) => {
     setDialogData(data);
+    setShowCount((count) => count + 1);
     setOpen(true);
   });
   useChannel('close-dialog', setCloseDialogTag);
@@ -105,6 +109,7 @@ export function PlatformDialogs() {
   if (dialogData.type === 'alert') {
     return (
       <AlertDialog
+        key={showCount}
         open={open}
         dialogData={dialogData}
         onDialogInteraction={onDialogInteraction}
@@ -113,6 +118,7 @@ export function PlatformDialogs() {
   } else if (dialogData.type === 'fullscreen') {
     return (
       <FullscreenDialog
+        key={showCount}
         open={open}
         dialogData={dialogData}
         onCancel={onClosed}
@@ -121,6 +127,7 @@ export function PlatformDialogs() {
   } else if (dialogData.type === 'selection') {
     return (
       <SelectionDialog
+        key={showCount}
         open={open}
         dialogData={dialogData}
         onDialogInteraction={onDialogInteraction}
@@ -200,6 +207,7 @@ const AlertDialog = ({
   const [text, setText] = useState<string>(
     dialogData.textField?.defaultValue ?? '',
   );
+  const [isChecked, setChecked] = useState(false);
 
   const isTextFieldValid = useMemo(() => {
     if (dialogData.textField?.validationRegex == null) {
@@ -262,6 +270,19 @@ const AlertDialog = ({
             }}
           />
         )}
+        {dialogData.checkbox && (
+          <FormGroup sx={{ marginTop: 2 }}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={isChecked}
+                  onChange={(event) => setChecked(event.target.checked)}
+                />
+              }
+              label={dialogData.checkbox.label}
+            />
+          </FormGroup>
+        )}
       </DialogContent>
 
       {dialogData.buttons && (
@@ -270,11 +291,19 @@ const AlertDialog = ({
             <Button
               key={label}
               onClick={() => {
-                onDialogInteraction({ selectedButton: label, textField: text });
+                onDialogInteraction({
+                  selectedButton: label,
+                  textField: text,
+                  checkboxes: dialogData.checkbox && {
+                    [dialogData.checkbox.label]: isChecked,
+                  },
+                });
               }}
               color="primary"
               disabled={
-                !isTextFieldValid && index === dialogData.buttons.length - 1
+                index === dialogData.buttons.length - 1 &&
+                (!isTextFieldValid ||
+                  (dialogData.checkbox?.required === true && !isChecked))
               }
               variant={
                 index === dialogData.buttons.length - 1 ? 'contained' : 'text'

@@ -364,9 +364,11 @@ describe('Library Manager', () => {
   });
 
   describe('deleting everything', () => {
-    const answer = (selectedButton: string) =>
+    const understood = "I understand my lyrics can't be recovered";
+    const answer = (selectedButton: string, checked = true) =>
       rendererDelegate.invokeOnSet('dialog-interaction', 'delete-all-lyrics', {
         selectedButton,
+        checkboxes: { [understood]: checked },
       });
 
     it('asks first, then deletes every lyric and says how many', async () => {
@@ -381,6 +383,7 @@ describe('Library Manager', () => {
           tag: 'delete-all-lyrics',
           title: 'Delete all lyrics?',
           message: expect.stringContaining('The 1 lyric in your notebook'),
+          checkbox: { label: understood, required: true },
         }),
       );
       expect(library.deleteAll).toHaveBeenCalled();
@@ -401,6 +404,15 @@ describe('Library Manager', () => {
         'library-delete-all-ended',
         expect.anything(),
       );
+    });
+
+    it('deletes nothing unless the user checked that they understand', async () => {
+      answer('Delete all', false);
+
+      await rendererDelegate.invoke('library-delete-all-attempt');
+
+      expect(library.deleteAll).not.toHaveBeenCalled();
+      expect(fileManager.closeLibraryFile).not.toHaveBeenCalled();
     });
 
     it('does not ask when the notebook is already empty', async () => {

@@ -10,7 +10,6 @@ import {
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import {
   Close as CloseIcon,
-  DeleteForever,
   Info,
   Save as SaveIcon,
 } from '@mui/icons-material';
@@ -297,22 +296,6 @@ export const Preferences = (props: PreferencesProps) => {
                 ]}
                 label={'Where lyrics are kept'}
               />
-            )}
-
-            {uiConfig?.showNotebook !== false && (
-              <Button
-                variant={'outlined'}
-                color={'error'}
-                startIcon={<DeleteForever />}
-                size={'large'}
-                sx={{ marginLeft: '16px', marginRight: '16px' }}
-                // The platform asks the user to confirm before deleting anything.
-                onClick={() =>
-                  platformDelegate.send('library-delete-all-attempt')
-                }
-              >
-                Delete all lyrics in the notebook
-              </Button>
             )}
 
             <SelectBox
