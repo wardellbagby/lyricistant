@@ -190,9 +190,13 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await writeLyricsAndReturnToLibrary(page, text);
 
       // Rename and delete aren't available until the row is long pressed.
-      await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeHidden();
-      await longPress(page.getByRole('listitem').filter({ hasText: text }));
-      await page.getByRole('menuitem', { name: 'Rename' }).click();
+      const rename = page.getByRole('menuitem', { name: 'Rename' });
+      await expect(rename).toBeHidden();
+      await longPress(
+        page.getByRole('listitem').filter({ hasText: text }),
+        rename,
+      );
+      await rename.click();
 
       await page.getByRole('textbox', { name: 'Name' }).fill(name);
       await page
@@ -214,8 +218,9 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await writeLyricsAndReturnToLibrary(page, text);
 
       const entry = page.getByRole('listitem').filter({ hasText: text });
-      await longPress(entry);
-      await page.getByRole('menuitem', { name: 'Delete' }).click();
+      const deleteItem = page.getByRole('menuitem', { name: 'Delete' });
+      await longPress(entry, deleteItem);
+      await deleteItem.click();
       await page
         .getByRole('dialog')
         .getByRole('button', { name: 'Delete' })
