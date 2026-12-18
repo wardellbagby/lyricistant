@@ -1,5 +1,5 @@
 import { basicSetup } from './helpers/basicSetup';
-import { cancelCurrentRuns } from './helpers/cancelCurrentRuns';
+import { cancelInProgressRuns } from './helpers/cancelInProgressRuns';
 import { npm } from './helpers/local-tasks';
 import { androidUiTest, uiTest, unitTest } from './helpers/test';
 import { Job, Workflow } from './helpers/Workflow';
@@ -8,7 +8,6 @@ import { defaultRunner } from './Runners';
 const lint: Job = {
   name: 'Lint',
   'runs-on': defaultRunner,
-  needs: cancelCurrentRuns,
   steps: [
     ...basicSetup(),
     {
@@ -27,19 +26,16 @@ export const continuousIntegration: Workflow = {
       branches: ['main'],
     },
   },
+  concurrency: cancelInProgressRuns,
   jobs: {
-    cancelCurrentRuns,
     uiTest: {
       ...uiTest,
-      needs: cancelCurrentRuns,
     },
     androidUiTest: {
       ...androidUiTest,
-      needs: cancelCurrentRuns,
     },
     unitTest: {
       ...unitTest,
-      needs: cancelCurrentRuns,
     },
     lint,
   },

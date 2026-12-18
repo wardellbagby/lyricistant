@@ -22,10 +22,6 @@ export const DOWNLOAD_ARTIFACT =
 export const RETRY =
   'nick-invision/retry@7152eba30c6575329ac0576536151aca5a72780e';
 
-// pin@0.12.1
-export const CANCEL_WORKFLOW =
-  'styfle/cancel-workflow-action@85880fa0301c86cca9da44039ee3bb12d3bedbfa';
-
 // pin@v4.0.0
 export const DEPLOY_GH_PAGES =
   'peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e';

@@ -11,7 +11,7 @@ import {
   buildIOSApp as buildIOSAppJob,
   downloadIOSApp,
 } from './helpers/buildIOSApp';
-import { cancelCurrentRuns } from './helpers/cancelCurrentRuns';
+import { cancelInProgressRuns } from './helpers/cancelInProgressRuns';
 import { createGithubRelease as createGithubReleaseStep } from './helpers/createGithubRelease';
 import { deployWeb as deployWebStep } from './helpers/deployWeb';
 import { gulp } from './helpers/local-tasks';
@@ -22,7 +22,6 @@ import { defaultRunner } from './Runners';
 const deployWeb: Job = {
   name: 'Deploy Web to dev.lyricistant.app',
   'runs-on': defaultRunner,
-  needs: cancelCurrentRuns,
   steps: [
     ...basicSetup(),
     {
@@ -38,17 +37,14 @@ const deployWeb: Job = {
 
 const buildIOSApp: Job = {
   ...buildIOSAppJob({ nightly: true }),
-  needs: cancelCurrentRuns,
 };
 
 const buildAndroidApp: Job = {
   ...buildAndroidAppJob({ nightly: true }),
-  needs: cancelCurrentRuns,
 };
 
 const buildElectronApps: Job = {
   ...buildElectronAppsJob({ nightly: true }),
-  needs: cancelCurrentRuns,
 };
 
 const deleteTagStep: Step = {
@@ -93,8 +89,8 @@ export const nightlyReleases: Workflow = {
       branches: ['main'],
     },
   },
+  concurrency: cancelInProgressRuns,
   jobs: {
-    cancelCurrentRuns,
     deployWeb,
     buildIOSApp,
     buildAndroidApp,

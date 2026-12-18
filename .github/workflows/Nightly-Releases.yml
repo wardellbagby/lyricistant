@@ -3,20 +3,13 @@ name: 'Nightly Releases'
   push:
     branches:
       - 'main'
+concurrency:
+  group: '${{ github.workflow }}-${{ github.ref }}'
+  cancel-in-progress: true
 jobs:
-  cancelCurrentRuns:
-    name: 'Cancel in-progress Workflow runs'
-    runs-on: 'ubuntu-26.04'
-    steps:
-      - name: 'Cancel in-progress Workflow runs'
-        uses: 'styfle/cancel-workflow-action@85880fa0301c86cca9da44039ee3bb12d3bedbfa'
-        with:
-          access_token: '${{ secrets.GITHUB_TOKEN }}'
   deployWeb:
     name: 'Deploy Web to dev.lyricistant.app'
     runs-on: 'ubuntu-26.04'
-    needs:
-      - 'cancelCurrentRuns'
     steps:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
@@ -109,8 +102,6 @@ jobs:
         with:
           name: 'ios-app'
           path: 'apps/mobile/dist/ios/*.ipa'
-    needs:
-      - 'cancelCurrentRuns'
   buildAndroidApp:
     name: 'Build Android'
     runs-on: 'ubuntu-26.04'
@@ -164,8 +155,6 @@ jobs:
         with:
           name: 'android-app'
           path: 'apps/mobile/dist/android/*.apk'
-    needs:
-      - 'cancelCurrentRuns'
   buildElectronApps:
     name: 'Build Electron Apps'
     runs-on: 'macos-26'
@@ -208,8 +197,6 @@ jobs:
         with:
           name: 'electron-apps'
           path: 'apps/electron/dist/production/app/*.*'
-    needs:
-      - 'cancelCurrentRuns'
   createGithubRelease:
     name: 'Create Github Nightly Release'
     runs-on: 'ubuntu-26.04'

@@ -1,4 +1,4 @@
-import { cancelCurrentRuns } from './helpers/cancelCurrentRuns';
+import { cancelInProgressRuns } from './helpers/cancelInProgressRuns';
 import { CACHE, CHECKOUT, SETUP_NODE } from './helpers/versions';
 import { Workflow } from './helpers/Workflow';
 import { defaultRunner } from './Runners';
@@ -17,11 +17,10 @@ export const generatePronunciations: Workflow = {
     ],
     workflow_dispatch: {},
   },
+  concurrency: cancelInProgressRuns,
   jobs: {
-    cancelCurrentRuns,
     generation: {
       name: 'Generation',
-      needs: cancelCurrentRuns,
       'runs-on': defaultRunner,
       steps: [
         {
