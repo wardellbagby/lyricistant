@@ -9,20 +9,29 @@ class LyricistantViewController: CAPBridgeViewController {
     // uses), so that shrink just makes it too small. Zooming the page by the inverse undoes it.
     private static let iOSAppOnMacScale: CGFloat = 0.77
 
-    // The editor turns autocorrect on for the iOS keyboard's benefit. On a Mac, that only feeds
-    // predictions into iPadOS's hardware-keyboard shortcut bar, so turn it back off there. The editor
-    // sets the attribute after it mounts, so keep watching for it rather than fixing it once.
-    private static let disableEditorAutocorrectScript = """
+    // iPadOS's hardware-keyboard shortcut bar shows typing predictions for any text field that has
+    // autocorrect or spellcheck on, which every field but the editor does by default (and the editor
+    // turns autocorrect on for the iOS keyboard's benefit). On a Mac, that brings the bar back while
+    // typing in, say, the notebook's search field, so turn both off in every field. Fields come and go
+    // and the editor sets its attributes after it mounts, so keep watching rather than fixing it once.
+    private static let disableTextPredictionsScript = """
         (() => {
           const disable = () => document
-            .querySelectorAll('.cm-content:not([autocorrect="off"])')
-            .forEach((element) => element.setAttribute('autocorrect', 'off'));
+            .querySelectorAll(
+              ['input', 'textarea', '[contenteditable]']
+                .map((selector) => `${selector}:not([autocorrect="off"][spellcheck="false"])`)
+                .join(', '),
+            )
+            .forEach((element) => {
+              element.setAttribute('autocorrect', 'off');
+              element.setAttribute('spellcheck', 'false');
+            });
           disable();
           new MutationObserver(disable).observe(document.documentElement, {
             subtree: true,
             childList: true,
             attributes: true,
-            attributeFilter: ['autocorrect'],
+            attributeFilter: ['autocorrect', 'spellcheck'],
           });
         })();
         """
@@ -84,14 +93,11 @@ class LyricistantViewController: CAPBridgeViewController {
         )
 
         // iPadOS shows a shortcut bar along the bottom of the window whenever text is edited with a
-        // hardware keyboard, which on a Mac is always. Without buttons or predictions, it has nothing
-        // to show. WebKit asks the web view for this item while editing, so clearing it there is enough.
-        webView.inputAssistantItem.leadingBarButtonGroups = []
-        webView.inputAssistantItem.trailingBarButtonGroups = []
-
+        // hardware keyboard, which on a Mac is always. Without buttons (see MacWebView's
+        // inputAssistantItem) or predictions, it has nothing to show.
         webView.configuration.userContentController.addUserScript(
             WKUserScript(
-                source: Self.disableEditorAutocorrectScript,
+                source: Self.disableTextPredictionsScript,
                 injectionTime: .atDocumentEnd,
                 forMainFrameOnly: true
             )
@@ -105,6 +111,14 @@ private class MacWebView: WKWebView {
     private static let scrollerContainerClass: AnyClass? = NSClassFromString("_UIScrollerImpContainerView")
 
     private var lastScrollerSweep = Date.distantPast
+
+    private let emptyInputAssistantItem = EmptyInputAssistantItem()
+
+    /// The buttons of iPadOS's hardware-keyboard shortcut bar, which a Mac shows along the bottom of the
+    /// window. WebKit puts its form controls (previous and next field) back into this item each time a
+    /// field gains focus, so emptying the web view's own item once only lasts until the first focus.
+    /// This item ignores them instead.
+    override var inputAssistantItem: UITextInputAssistantItem { emptyInputAssistantItem }
 
     /// UIKit still gives the window a 20pt top safe area for the iPad's status bar, though a Mac has
     /// none and the window's title bar sits outside of the app's views. WebKit passes it on to the page
@@ -141,5 +155,18 @@ private class MacWebView: WKWebView {
             }
         }
         hide(in: scrollView)
+    }
+}
+
+/// A shortcut bar item that never has any buttons.
+private final class EmptyInputAssistantItem: UITextInputAssistantItem {
+    override var leadingBarButtonGroups: [UIBarButtonItemGroup] {
+        get { [] }
+        set {}
+    }
+
+    override var trailingBarButtonGroups: [UIBarButtonItemGroup] {
+        get { [] }
+        set {}
     }
 }
