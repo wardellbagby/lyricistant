@@ -27,7 +27,7 @@ export class ScreenshotterPreferences implements Preferences {
       textSize: 16,
       defaultFileType: DefaultFileType.Lyricistant_Lyrics,
       detailPaneVisibility: DetailPaneVisibility.Always_Show,
-      storageMode: StorageMode.Files,
+      storageMode: StorageMode.Notebook,
     });
   }
 
