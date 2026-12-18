@@ -182,6 +182,19 @@ describe('App component', () => {
     ).toBeTruthy();
   });
 
+  it('leaves the editor like its back button when the platform asks', async () => {
+    await act(() => render(<App />));
+    const editor = await screen.findByRole('textbox');
+    await userEvent.type(editor, 'Going back');
+
+    await platformDelegate.invoke('library-list-requested');
+
+    expect<unknown>(platformDelegate.send).toHaveBeenCalledWith(
+      'library-list-attempt',
+      'Going back',
+    );
+  });
+
   it('handles the platform asking for the editor text', async () => {
     await act(() => render(<App />));
 

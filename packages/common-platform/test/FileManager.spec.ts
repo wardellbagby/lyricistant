@@ -1042,6 +1042,41 @@ describe('File Manager', () => {
       expect(rendererDelegate.send).toHaveBeenCalledWith('new-file-created');
     });
 
+    it('keeps closed lyrics open, unsaved, until the editor is reset', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+
+      expect(
+        await manager.closeLibraryFile('Edited', { resetEditor: false }),
+      ).toBe(true);
+      expect(lyricsLibrary.save).toHaveBeenCalledTimes(1);
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'new-file-created',
+      );
+      expect(manager.getCurrentLibraryId()).toBe('Song.lyrics');
+
+      // E.g., an autosave from the last keystrokes, arriving late.
+      await manager.saveLibraryFile('Edited again');
+      await manager.renameCurrentLibraryFile('Renamed', 'Edited again');
+      expect(lyricsLibrary.save).toHaveBeenCalledTimes(1);
+
+      expect(manager.resetClosedLibraryFile()).toBe(true);
+      expect(rendererDelegate.send).toHaveBeenCalledWith('new-file-created');
+      expect(manager.getCurrentLibraryId()).toBeNull();
+      expect(manager.resetClosedLibraryFile()).toBe(false);
+    });
+
+    it('does not reset the editor for lyrics opened since closing', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+      await manager.closeLibraryFile('Edited', { resetEditor: false });
+
+      await manager.openLibraryFile('Other.lyrics');
+
+      expect(manager.resetClosedLibraryFile()).toBe(false);
+      expect(manager.getCurrentLibraryId()).toBe('Other.lyrics');
+      await manager.saveLibraryFile('Typed in the other lyrics');
+      expect(lyricsLibrary.save).toHaveBeenCalledTimes(2);
+    });
+
     it('leaves non-library files alone when closing', async () => {
       await manager.closeLibraryFile('Edited');
 

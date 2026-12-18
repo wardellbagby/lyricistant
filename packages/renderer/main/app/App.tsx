@@ -6,6 +6,7 @@ import { TextSelectionData } from '@lyricistant/codemirror/textSelection';
 import { AppError } from '@lyricistant/renderer/app/AppError';
 import { Modals } from '@lyricistant/renderer/app/Modals';
 import { useNavigation } from '@lyricistant/renderer/app/Navigation';
+import { useLeaveEditor } from '@lyricistant/renderer/library/LibraryScreen';
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import { useWarmWorkers } from '@lyricistant/renderer/app/useWarmWorkers';
 import { DetailPane } from '@lyricistant/renderer/detail/DetailPane';
@@ -230,12 +231,15 @@ export function App() {
     navigate('/file-history'),
   );
   const onPreferencesClicked = useEventCallback(() => navigate('/preferences'));
-  const onLibraryClicked = useEventCallback(() =>
+  const leaveEditor = useLeaveEditor();
+  const onLibraryClicked = useEventCallback(() => {
+    leaveEditor();
     platformDelegate.send(
       'library-list-attempt',
       editorTextData.text.toString(),
-    ),
-  );
+    );
+  });
+  useChannel('library-list-requested', onLibraryClicked);
   const onTitleRenamed = useEventCallback((name: string) =>
     platformDelegate.send(
       'library-rename-current-attempt',

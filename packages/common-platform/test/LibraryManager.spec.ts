@@ -188,6 +188,7 @@ describe('Library Manager', () => {
     );
     expect(fileManager.closeLibraryFile).toHaveBeenCalledWith(
       'Written in files mode',
+      { resetEditor: false },
     );
   });
 
@@ -309,11 +310,47 @@ describe('Library Manager', () => {
   it('closes the current file then lists when asked to list', async () => {
     await rendererDelegate.invoke('library-list-attempt', 'text');
 
-    expect(fileManager.closeLibraryFile).toHaveBeenCalledWith('text');
+    expect(fileManager.closeLibraryFile).toHaveBeenCalledWith('text', {
+      resetEditor: false,
+    });
     expect(rendererDelegate.send).toHaveBeenCalledWith(
       'library-listed',
       entries,
     );
+  });
+
+  it('resets the editor only once the renderer has shown the list', async () => {
+    const shown = jest.fn();
+    libraryManager.addLibraryShownListener(shown);
+    fileManager.closeLibraryFile.mockResolvedValue(true);
+
+    await rendererDelegate.invoke('library-list-attempt', 'text');
+
+    expect(rendererDelegate.send).toHaveBeenCalledWith(
+      'library-listed',
+      entries,
+    );
+    expect(fileManager.resetClosedLibraryFile).not.toHaveBeenCalled();
+    expect(shown).not.toHaveBeenCalled();
+
+    fileManager.resetClosedLibraryFile.mockReturnValue(true);
+    await rendererDelegate.invoke('library-shown');
+
+    expect(fileManager.resetClosedLibraryFile).toHaveBeenCalled();
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the list was shown right away when no lyrics were open', async () => {
+    const shown = jest.fn();
+    libraryManager.addLibraryShownListener(shown);
+    fileManager.closeLibraryFile.mockResolvedValue(false);
+
+    await rendererDelegate.invoke('library-list-attempt');
+    expect(shown).toHaveBeenCalledTimes(1);
+
+    // The renderer still says so once it's done animating; that's not twice.
+    await rendererDelegate.invoke('library-shown');
+    expect(shown).toHaveBeenCalledTimes(1);
   });
 
   it('creates and opens library files', async () => {
@@ -433,6 +470,7 @@ describe('Library Manager', () => {
       fileManager.closeLibraryFile.mockImplementation(async (text) => {
         expect(text).toBeUndefined();
         order.push('close');
+        return true;
       });
       library.deleteAll.mockImplementation(async () => {
         order.push('delete');

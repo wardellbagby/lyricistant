@@ -183,6 +183,12 @@ export interface RendererToPlatformListener {
    */
   'library-rename-current-attempt': (name: string, editorText: string) => void;
   /**
+   * Fired once the editor has finished animating away to show the library. The
+   * platform waits for this before resetting the editor, so that the editor
+   * doesn't visibly change while it's leaving.
+   */
+  'library-shown': () => void;
+  /**
    * Fired when the renderer changes from its small layout to its normal layout,
    * and vice-versa.
    *
@@ -291,6 +297,12 @@ export interface PlatformToRendererListener {
    * @param entries Every set of lyrics in the library.
    */
   'library-listed': (entries: LibraryEntry[]) => void;
+  /**
+   * Asks the renderer to leave the editor for the library, the same as if the
+   * user had tapped its back button (e.g., for Android's back button). The
+   * renderer stops taking input, then sends {@link library-list-attempt}.
+   */
+  'library-list-requested': () => void;
   /**
    * Fired in response to {@link library-search-attempt}.
    *
