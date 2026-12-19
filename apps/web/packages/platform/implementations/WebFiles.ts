@@ -1,3 +1,4 @@
+import { AudioFile } from '@lyricistant/common/files/AudioAttachment';
 import {
   FileMetadata,
   PlatformFile,
@@ -30,6 +31,15 @@ export class WebFiles implements Files {
         path: handle ? path : undefined,
       },
     };
+  };
+
+  public openAudioFile = async (): Promise<AudioFile | undefined> => {
+    const fs = await renderer.getFileSystem();
+    const result = await fs.openAudioFile();
+    if (!result) {
+      return undefined;
+    }
+    return { name: result.name, mimeType: result.type, data: result.data };
   };
 
   public saveFile = async (

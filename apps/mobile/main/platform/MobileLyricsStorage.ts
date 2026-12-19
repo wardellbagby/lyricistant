@@ -5,6 +5,7 @@ import {
   LyricsStorage,
   StoredLyrics,
 } from '@lyricistant/common-platform/files/LyricsStorage';
+import { base64ToBuffer, bufferToBase64 } from '@mobile-app/platform/Base64';
 import { CloudSync } from '@mobile-app/platform/CloudKitLyricsRemote';
 import { mobileFilesPlugin } from '@mobile-app/platform/MobileFiles';
 
@@ -109,22 +110,3 @@ export class MobileLyricsStorage implements LyricsStorage {
     return `${LYRICS_FOLDER}/${id}`;
   };
 }
-
-const bufferToBase64 = (buffer: ArrayBuffer): string => {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-};
-
-const base64ToBuffer = (base64: string): ArrayBuffer => {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes.buffer;
-};

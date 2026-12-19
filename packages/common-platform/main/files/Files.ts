@@ -1,3 +1,4 @@
+import { AudioFile } from '@lyricistant/common/files/AudioAttachment';
 import {
   FileMetadata,
   PlatformFile,
@@ -79,6 +80,13 @@ export interface Files {
     defaultFileName: string,
     path?: string,
   ) => Promise<FileMetadata>;
+  /**
+   * Let the user pick an audio file (an MP3 or WAV) to attach to their lyrics.
+   *
+   * @returns The chosen audio, or undefined if the user cancelled. Rejects if it
+   *   couldn't be read.
+   */
+  openAudioFile: () => Promise<AudioFile | undefined>;
   /**
    * Optional functionality that lets the user pick any number of files at once
    * to import into the notebook. Platforms that can't do this leave it out, and

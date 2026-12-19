@@ -6,6 +6,7 @@ import android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.util.Base64
 import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -40,6 +41,24 @@ class FilesPlugin : Plugin() {
     }
 
     startActivityForResult(call, intent, "openFilesResult")
+  }
+
+  /**
+   * Lets the user pick an MP3 or WAV file, resolving with its name, mime type and
+   * base64 data, or with nothing if they cancel.
+   */
+  @PluginMethod
+  fun openAudioFile(call: PluginCall) {
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      type = "*/*"
+      putExtra(
+        Intent.EXTRA_MIME_TYPES,
+        arrayOf("audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/wave")
+      )
+    }
+
+    startActivityForResult(call, intent, "openAudioFileResult")
   }
 
   /**
@@ -103,6 +122,32 @@ class FilesPlugin : Plugin() {
   }
 
   @ActivityCallback
+  private fun openAudioFileResult(
+    call: PluginCall?,
+    result: ActivityResult
+  ) {
+    if (call == null) {
+      return
+    }
+    val uri = result.data?.data
+    if (uri == null) {
+      call.resolve()
+      return
+    }
+
+    // The audio is copied into the lyrics, so there's no need to keep access to it.
+    runCatching {
+      JSObject().apply {
+        put("name", uri.displayName)
+        put("mimeType", context.contentResolver.getType(uri))
+        put("data", uri.read().toBase64())
+      }
+    }
+      .onSuccess { call.resolve(it) }
+      .onFailure { call.reject("Unable to read the selected audio", it as? Exception) }
+  }
+
+  @ActivityCallback
   private fun openFilesResult(
     call: PluginCall?,
     result: ActivityResult
@@ -160,9 +205,9 @@ class FilesPlugin : Plugin() {
     runCatching {
       uri.run {
         persist()
-        val data = getArray("data")?.toList<Int>()?.map {
-          it.toUByte()
-        }?.toUByteArray() ?: kotlin.error("Received no data to write?")
+        val data = getString("data")
+          ?.let { Base64.decode(it, Base64.DEFAULT).asUByteArray() }
+          ?: kotlin.error("Received no data to write?")
 
         write(data)
         displayName
@@ -241,10 +286,10 @@ class FilesPlugin : Plugin() {
     path: String?,
     name: String?,
     data: UByteArray
-  ): JSObject {
-    val dataArray = data.map { it.toShort() }.toShortArray()
-    return FileMetadata(path, name).apply {
-      put("data", JSObject.wrap(dataArray))
-    }
+  ): JSObject = FileMetadata(path, name).apply {
+    put("data", data.toBase64())
   }
+
+  private fun UByteArray.toBase64(): String =
+    Base64.encodeToString(asByteArray(), Base64.NO_WRAP)
 }

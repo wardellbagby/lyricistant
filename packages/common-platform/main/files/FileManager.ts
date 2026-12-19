@@ -67,6 +67,7 @@ export class FileManager implements Manager {
     (currentFilename: string | null, recentFiles: string[]) => void
   > = [];
   private initialFileLoadedListener: () => void = undefined;
+  private currentFileSetListeners: Array<() => void> = [];
   private rendererReadyListeners: (() => Promise<void> | void)[] = [];
   private isRendererReady = false;
   private isNotebookMode: () => Promise<boolean> = async () => false;
@@ -109,6 +110,21 @@ export class FileManager implements Manager {
 
   /** @returns Whether the renderer has a file open (and not a blank editor). */
   public hasCurrentFile = (): boolean => this.currentFile != null;
+
+  /**
+   * @returns The extension (e.g., "lyrics" or "txt") of the open file, or null
+   *   if it hasn't been saved anywhere yet.
+   */
+  public getCurrentFileExtension = (): string | null =>
+    this.currentFile?.handler?.extension ?? null;
+
+  /**
+   * Adds a listener that's told whenever the open file changes, including when
+   * it's replaced by a blank one, or saved as a different file.
+   */
+  public addOnCurrentFileSetListener = (listener: () => void) => {
+    this.currentFileSetListeners.push(listener);
+  };
 
   public setInitialFileLoadedListener = (listener: () => void) => {
     this.initialFileLoadedListener = listener;
@@ -291,13 +307,19 @@ export class FileManager implements Manager {
   /**
    * Saves the text into the current library file without any prompts. Does
    * nothing if the current file isn't a library file.
+   *
+   * @param force Save even if the lyrics haven't changed, e.g., because an
+   *   extension (like attached audio) has.
    */
-  public saveLibraryFile = async (lyrics: string) => {
+  public saveLibraryFile = async (
+    lyrics: string,
+    { force = false }: { force?: boolean } = {},
+  ) => {
     const current = this.currentFile;
     if (
       !current?.libraryId ||
       this.isClosingLibraryFile ||
-      current.libraryLyrics === lyrics
+      (!force && current.libraryLyrics === lyrics)
     ) {
       // Not a library file, or nothing changed. Skipping unchanged text keeps
       // merely opening lyrics from bumping their last modified date. Lyrics
@@ -597,21 +619,39 @@ export class FileManager implements Manager {
   private serializeExtensions = async (
     lyrics: string,
   ): Promise<SerializedExtensions> => {
-    this.fileDataExtensions.forEach((extension) =>
-      extension.onBeforeSerialization?.(lyrics),
-    );
+    this.fileDataExtensions.forEach((extension) => {
+      if (extension.format !== 'binary') {
+        extension.onBeforeSerialization?.(lyrics);
+      }
+    });
     const extensions: SerializedExtensions = {};
     for (const extension of this.fileDataExtensions) {
-      extensions[extension.key] = this.buffers.stringToBuffer(
-        JSON.stringify(await extension.serialize()),
-      );
+      if (extension.format === 'binary') {
+        const data = await extension.serialize();
+        if (data) {
+          extensions[extension.key] = data;
+        }
+      } else {
+        extensions[extension.key] = this.buffers.stringToBuffer(
+          JSON.stringify(await extension.serialize()),
+        );
+      }
     }
     return extensions;
   };
 
   private deserializeExtensions = async (extensions?: SerializedExtensions) => {
     for (const extension of this.fileDataExtensions) {
-      const data = this.buffers.bufferToString(extensions?.[extension.key]);
+      const buffer = extensions?.[extension.key];
+      if (extension.format === 'binary') {
+        if (buffer?.byteLength > 0) {
+          await extension.deserialize(buffer);
+        } else {
+          extension.reset();
+        }
+        continue;
+      }
+      const data = this.buffers.bufferToString(buffer);
       if (data?.length > 0) {
         await extension.deserialize(JSON.parse(data));
       } else {
@@ -633,6 +673,7 @@ export class FileManager implements Manager {
         ? { id: file.libraryId, name: file.libraryName?.trim() || undefined }
         : null,
     );
+    this.currentFileSetListeners.forEach((listener) => listener());
   };
 
   /** Replaces whatever's in the renderer with a blank, unsaved file. */

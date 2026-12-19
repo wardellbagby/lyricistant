@@ -81,7 +81,17 @@ export interface LyricsCodec {
 export class InThreadLyricsCodec implements LyricsCodec {
   private indexed = new Map<string, SearchableLyrics>();
 
-  public decode = async (data: ArrayBuffer): Promise<FileData> => {
+  public decode = (data: ArrayBuffer): Promise<FileData> =>
+    this.decodeArchive(data, true);
+
+  /**
+   * @param withExtensions Whether to read extensions too. They're skipped when
+   *   only the lyrics are needed, since some (like attached audio) can be big.
+   */
+  private decodeArchive = async (
+    data: ArrayBuffer,
+    withExtensions: boolean,
+  ): Promise<FileData> => {
     const archive = await new JSZip().loadAsync(data);
 
     const { version, createdWith }: VersioningData = JSON.parse(
@@ -93,7 +103,7 @@ export class InThreadLyricsCodec implements LyricsCodec {
     }
 
     if (version === 1) {
-      return loadV1(archive);
+      return loadV1(archive, withExtensions);
     }
 
     throw new Error(
@@ -133,7 +143,7 @@ export class InThreadLyricsCodec implements LyricsCodec {
   ): Promise<LibraryEntry> => {
     let searchable: SearchableLyrics;
     try {
-      const { lyrics, name } = await this.decode(data);
+      const { lyrics, name } = await this.decodeArchive(data, false);
       const hasCustomName = !!name?.trim();
       searchable = toSearchableLyrics(
         {
@@ -170,15 +180,18 @@ export class InThreadLyricsCodec implements LyricsCodec {
     searchLyrics(query, [...this.indexed.values()]);
 }
 
-const loadV1 = async (archive: JSZip): Promise<FileData> => {
+const loadV1 = async (
+  archive: JSZip,
+  withExtensions: boolean,
+): Promise<FileData> => {
   const fileData: FileData = {
     lyrics: (await archive.file(LYRICS_V1_FILE).async('string')) ?? '',
   };
 
   const extensions: SerializedExtensions = {};
-  const extensionDataFiles = archive
-    .folder(EXTENSIONS_FOLDER)
-    .filter(() => true);
+  const extensionDataFiles = withExtensions
+    ? archive.folder(EXTENSIONS_FOLDER).filter(() => true)
+    : [];
   for (const file of extensionDataFiles) {
     const name = file.name
       .replace(`${EXTENSIONS_FOLDER}/`, '')

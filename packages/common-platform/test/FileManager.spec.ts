@@ -9,6 +9,10 @@ import {
   PreferencesData,
   RhymeSource,
 } from '@lyricistant/common/preferences/PreferencesData';
+import {
+  AudioAttachmentExtension,
+  encodeAudioAttachment,
+} from '@lyricistant/common-platform/audio/AudioAttachmentExtension';
 import { Buffers } from '@lyricistant/common-platform/files/Buffers';
 import { FileDataExtension } from '@lyricistant/common-platform/files/extensions/FileDataExtension';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
@@ -1026,6 +1030,17 @@ describe('File Manager', () => {
       expect(lyricsLibrary.save).toHaveBeenCalledTimes(1);
     });
 
+    it('saves text that has not changed when forced to', async () => {
+      await manager.openLibraryFile('Song.lyrics');
+
+      await manager.saveLibraryFile('Hello', { force: true });
+
+      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Hello', name: 'My Song' }),
+      );
+    });
+
     it('does nothing when saving a non-library file to the library', async () => {
       await manager.saveLibraryFile('Edited');
 
@@ -1094,6 +1109,86 @@ describe('File Manager', () => {
 
       expect(lyricsLibrary.delete).toHaveBeenCalledWith('Untitled.lyrics');
       expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('binary extensions', () => {
+    const song = {
+      name: 'Demo.mp3',
+      mimeType: 'audio/mpeg',
+      data: new Uint8Array([1, 2, 3, 4]).buffer,
+    };
+    let audio: AudioAttachmentExtension;
+
+    beforeEach(() => {
+      audio = new AudioAttachmentExtension(mock());
+      manager = new FileManager(
+        rendererDelegate,
+        files,
+        buffers,
+        recentFiles,
+        [lyricsFileHandler, textFileHandler],
+        [mockExtension, audio],
+        preferences,
+        mock(),
+        lyricsLibrary,
+      );
+      manager.register();
+    });
+
+    it('saves their bytes as they are, alongside the other extensions', async () => {
+      audio.attach(song);
+
+      await rendererDelegate.invoke('save-file-attempt', 'Lyrics');
+
+      expect(lyricsFileHandler.create).toHaveBeenCalledWith({
+        lyrics: 'Lyrics',
+        extensions: {
+          hello: encode(JSON.stringify(await mockExtension.serialize())),
+          audio: encodeAudioAttachment(song),
+        },
+      });
+    });
+
+    it('leaves them out of the file when they have nothing to save', async () => {
+      audio.attach(song);
+      audio.detach();
+
+      await rendererDelegate.invoke('save-file-attempt', 'Lyrics');
+
+      expect(lyricsFileHandler.create).toHaveBeenCalledWith({
+        lyrics: 'Lyrics',
+        extensions: {
+          hello: encode(JSON.stringify(await mockExtension.serialize())),
+        },
+      });
+    });
+
+    it('loads them from opened files', async () => {
+      lyricsLibrary.load.mockResolvedValue({
+        lyrics: 'Hello',
+        extensions: {
+          hello: encode(JSON.stringify({ version: 1, data: 'world' })),
+          audio: encodeAudioAttachment(song),
+        },
+      });
+
+      await manager.openLibraryFile('Song.lyrics');
+
+      expect(audio.get()).toEqual({ ...song, id: expect.any(String) });
+      expect(mockExtension.deserialize).toHaveBeenCalledWith({
+        version: 1,
+        data: 'world',
+      });
+    });
+
+    it('resets them when opened files have none', async () => {
+      audio.attach(song);
+      lyricsLibrary.load.mockResolvedValue({ lyrics: 'Hello' });
+
+      await manager.openLibraryFile('Song.lyrics');
+
+      expect(audio.get()).toBeNull();
     });
   });
 });

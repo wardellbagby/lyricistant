@@ -1,3 +1,4 @@
+import { AudioAttachment } from '@lyricistant/common/files/AudioAttachment';
 import {
   DialogData,
   DialogInteractionData,
@@ -195,6 +196,18 @@ export interface RendererToPlatformListener {
    * @param isSmallLayout Whether the renderer is in its small layout.
    */
   'layout-changed': (isSmallLayout: boolean) => void;
+  /**
+   * Fired when the user wants to attach an audio file to their lyrics, or
+   * replace the one that's attached. The platform asks them to pick one, then
+   * responds with {@link audio-attachment-changed}. Nothing happens if they cancel.
+   */
+  'audio-attach-attempt': () => void;
+  /**
+   * Fired when the user wants to remove the audio attached to their lyrics. The
+   * platform asks them to confirm first, then responds with
+   * {@link audio-attachment-changed}.
+   */
+  'audio-detach-attempt': () => void;
 }
 
 /** Information that the platform wants to send to the renderer. */
@@ -352,6 +365,25 @@ export interface PlatformToRendererListener {
   'show-detail-pane': () => void;
   /** Fired when the platform wants to request that the renderer hides the detail pane. */
   'close-detail-pane': () => void;
+  /**
+   * Fired whenever the audio attached to the open lyrics changes, and when the
+   * renderer starts listening on this channel.
+   *
+   * @param audio The attached audio, or null if there isn't any.
+   * @param isUserChange Whether the user attached, replaced, or removed it, as
+   * opposed to it changing because different lyrics were opened. Only a user's
+   * change leaves the lyrics with something to save.
+   */
+  'audio-attachment-changed': (
+    audio: AudioAttachment | null,
+    isUserChange: boolean,
+  ) => void;
+  /**
+   * Fired whenever it changes whether audio can be attached to the open lyrics,
+   * and when the renderer starts listening on this channel. Plain text files
+   * can't hold audio.
+   */
+  'audio-attachment-supported': (isSupported: boolean) => void;
 }
 
 /** All possible channels that the platform can use to talk to the renderer. */

@@ -1,6 +1,11 @@
 import { basename } from 'path';
 import { FileSystem } from '@electron-app/wrappers/FileSystem';
 import {
+  AudioFile,
+  getAudioMimeType,
+  SUPPORTED_AUDIO_EXTENSIONS,
+} from '@lyricistant/common/files/AudioAttachment';
+import {
   FileMetadata,
   PlatformFile,
 } from '@lyricistant/common/files/PlatformFile';
@@ -40,6 +45,27 @@ export class ElectronFiles implements Files {
       const filePath = result.filePaths[0];
       return await this.readFile(filePath);
     }
+  };
+
+  public openAudioFile = async (): Promise<AudioFile | undefined> => {
+    const result = await this.dialog.showOpenDialog(this.window, {
+      title: 'Choose audio',
+      properties: ['openFile'],
+      filters: [
+        {
+          extensions: SUPPORTED_AUDIO_EXTENSIONS.map((it) => it.substring(1)),
+          name: 'Audio',
+        },
+      ],
+    });
+
+    if (result.filePaths.length === 0) {
+      return undefined;
+    }
+    const filePath = result.filePaths[0];
+    const { data } = await this.readFile(filePath);
+    const name = basename(filePath);
+    return { name, mimeType: getAudioMimeType(name) ?? '', data };
   };
 
   public openFiles = async (): Promise<FileOpenResultData> => {

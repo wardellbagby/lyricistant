@@ -9,6 +9,16 @@ import { useNavigation } from '@lyricistant/renderer/app/Navigation';
 import { useLeaveEditor } from '@lyricistant/renderer/library/LibraryScreen';
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import { useWarmWorkers } from '@lyricistant/renderer/app/useWarmWorkers';
+import {
+  AUDIO_FAB_INSET,
+  AudioBar,
+  AudioFab,
+  AudioPanel,
+} from '@lyricistant/renderer/audio/AudioControls';
+import {
+  AudioPlayerProvider,
+  useAudioAttachment,
+} from '@lyricistant/renderer/audio/AudioPlayer';
 import { DetailPane } from '@lyricistant/renderer/detail/DetailPane';
 import { DiagnosticActionPopover } from '@lyricistant/renderer/diagnostics/Diagnostics';
 import { Diagnostic } from '@lyricistant/renderer/diagnostics/DiagnosticsMachine';
@@ -58,6 +68,14 @@ const LIBRARY_SAVE_DELAY = 1_000;
  * be a parent of this component.
  */
 export function App() {
+  return (
+    <AudioPlayerProvider>
+      <AppContent />
+    </AudioPlayerProvider>
+  );
+}
+
+function AppContent() {
   const [editorTextData, setEditorTextData] = useState<EditorTextData>({
     text: Text.empty,
     isTransactional: false,
@@ -141,9 +159,13 @@ export function App() {
 
   useWarmWorkers();
 
+  const audioAttachment = useAudioAttachment();
+  const [isDetailPaneExpanded, setDetailPaneExpanded] = useState(true);
+
   // Lyrics in the notebook save on their own, so there's never anything to ask
   // about, however recently they were edited.
-  const hasUnsavedChanges = isModified && libraryFile == null;
+  const hasUnsavedChanges =
+    (isModified || audioAttachment.isModified) && libraryFile == null;
   useFileEvents(hasUnsavedChanges, onPartialEditorTextDataUpdate, () =>
     setSelectedText({ from: 0, to: 0, text: '' }),
   );
@@ -212,6 +234,8 @@ export function App() {
   }, [editorTextData.text]);
 
   const isSmallLayout = useSmallLayout();
+  const hasAudio = audioAttachment.audio != null;
+  const showAudioFab = hasAudio && isSmallLayout && !isDetailPaneExpanded;
   useEffect(() => {
     platformDelegate.send('layout-changed', isSmallLayout);
   }, [isSmallLayout]);
@@ -301,6 +325,11 @@ export function App() {
               onNewClicked={onNewClicked}
               onOpenClicked={onOpenClicked}
               onSaveClicked={onSaveClicked}
+              onAttachAudioClicked={
+                audioAttachment.isSupported && !hasAudio
+                  ? audioAttachment.attach
+                  : undefined
+              }
             />
           }
           main={
@@ -322,6 +351,7 @@ export function App() {
                 onTextChanged={setEditorTextData}
                 onTextSelected={onTextSelected}
                 onModificationStateChanged={setIsModified}
+                bottomInset={showAudioFab ? AUDIO_FAB_INSET : undefined}
               />
             </Box>
           }
@@ -354,9 +384,13 @@ export function App() {
                 },
               }}
               onDisableReadonlyMode={() => setReadOnly(false)}
+              audioTab={hasAudio && isSmallLayout ? <AudioPanel /> : null}
+              collapsedAction={hasAudio ? <AudioFab /> : null}
+              onExpandedChanged={setDetailPaneExpanded}
             />
           }
         />
+        {hasAudio && !isSmallLayout && <AudioBar />}
         <Modals />
         <DiagnosticActionPopover
           diagnostic={selectedDiagnostic}
