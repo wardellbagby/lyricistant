@@ -786,6 +786,10 @@ export class FileManager implements Manager {
       (handler) => handler.extension === 'lyrics',
     );
 
+    if (await this.isNotebookMode()) {
+      return lyricsFileHandler;
+    }
+
     switch (preferencesData.defaultFileType) {
       case DefaultFileType.Always_Ask:
         return await this.promptFileHandlerSelection();
