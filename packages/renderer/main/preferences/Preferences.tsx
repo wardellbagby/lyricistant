@@ -308,25 +308,28 @@ export const Preferences = (props: PreferencesProps) => {
               label={'Rhyme source'}
             />
 
-            <SelectBox
-              value={preferencesData.defaultFileType}
-              onChange={onDefaultFileTypeChanged}
-              items={[
-                {
-                  value: DefaultFileType.Always_Ask,
-                  label: 'Always ask',
-                },
-                {
-                  value: DefaultFileType.Lyricistant_Lyrics,
-                  label: 'Lyricistant file (.lyrics)',
-                },
-                {
-                  value: DefaultFileType.Plain_Text,
-                  label: 'Plain text (.txt)',
-                },
-              ]}
-              label={'Default file type'}
-            />
+            {(uiConfig?.showNotebook === false ||
+              preferencesData.storageMode !== StorageMode.Notebook) && (
+              <SelectBox
+                value={preferencesData.defaultFileType}
+                onChange={onDefaultFileTypeChanged}
+                items={[
+                  {
+                    value: DefaultFileType.Always_Ask,
+                    label: 'Always ask',
+                  },
+                  {
+                    value: DefaultFileType.Lyricistant_Lyrics,
+                    label: 'Lyricistant file (.lyrics)',
+                  },
+                  {
+                    value: DefaultFileType.Plain_Text,
+                    label: 'Plain text (.txt)',
+                  },
+                ]}
+                label={'Default file type'}
+              />
+            )}
             <Button
               variant={'text'}
               startIcon={<Info />}

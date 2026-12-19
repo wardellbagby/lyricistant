@@ -679,6 +679,27 @@ describe('File Manager', () => {
     });
   });
 
+  it.each([DefaultFileType.Always_Ask, DefaultFileType.Plain_Text])(
+    'always saves as lyrics in the notebook, even when the default is %s',
+    async (defaultFileType) => {
+      preferences.getPreferences.mockResolvedValue({
+        ...defaultPreferences,
+        defaultFileType,
+      });
+      manager.setNotebookModeProvider(async () => true);
+
+      manager.register();
+      await rendererDelegate.invoke('save-file-attempt', 'Hiiipower');
+
+      expect(lyricsFileHandler.create).toHaveBeenCalled();
+      expect(textFileHandler.create).not.toHaveBeenCalled();
+      expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+        'show-dialog',
+        expect.objectContaining({ tag: FileManager.CHOOSE_FILE_HANDLER_TAG }),
+      );
+    },
+  );
+
   it('saves the default file handler', async () => {
     preferences.getPreferences.mockResolvedValue({
       ...defaultPreferences,
