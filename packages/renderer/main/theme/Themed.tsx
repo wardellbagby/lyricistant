@@ -1,7 +1,3 @@
-import {
-  Font,
-  ThemeData,
-} from '@lyricistant/common/preferences/PreferencesData';
 import { Palette } from '@lyricistant/common/theme/SystemTheme';
 import { useChannel } from '@lyricistant/renderer/platform/useChannel';
 import { createTheme, getThemePalette } from '@lyricistant/renderer/theme';
@@ -18,14 +14,8 @@ import React, {
   useState,
 } from 'react';
 
-const loadFont = async (themeData?: ThemeData) => {
-  switch (themeData?.font) {
-    case Font.Roboto:
-      return import('@fontsource/roboto/latin-400.css');
-    default:
-      return import('@fontsource/roboto-mono/latin-400.css');
-  }
-};
+const loadFont = () => import('@fontsource/roboto/latin-400.css');
+
 /**
  * A component that provides a MUI theme to all of its children, handles loading
  * fonts, and sets a standard CSS baseline.
@@ -49,7 +39,7 @@ export const Themed: FunctionComponent<
       const appTheme = createTheme(themeData);
       setPalette(getThemePalette(themeData).palette);
 
-      loadFont(themeData)
+      loadFont()
         .then(() => {
           setTheme(appTheme);
           onThemeReady();

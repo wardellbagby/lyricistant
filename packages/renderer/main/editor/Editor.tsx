@@ -1,7 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { Text, useCodeMirror } from '@lyricistant/codemirror/CodeMirror';
 import { TextSelectionData } from '@lyricistant/codemirror/textSelection';
-import { Font } from '@lyricistant/common/preferences/PreferencesData';
 import { useReadOnlyMode } from '@lyricistant/renderer/app/useReadOnlyMode';
 import { Diagnostic } from '@lyricistant/renderer/diagnostics/DiagnosticsMachine';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
@@ -9,14 +8,6 @@ import { styled } from '@mui/material';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { toPlatformFile } from './to-platform-file';
 
-const fontFamily = (font?: Font) => {
-  switch (font) {
-    case Font.Roboto:
-      return 'Roboto';
-    default:
-      return 'Roboto Mono';
-  }
-};
 // Fade the text out at the top and bottom edges. This is a mask on the
 // scroller, not a gradient laid over it, so the fade always ends exactly where
 // the text is clipped. An overlay gets snapped to device pixels separately and
@@ -131,7 +122,7 @@ export const Editor: React.FC<EditorProps> = (props) => {
     onTextChanged,
     onFileDropped,
     onTextSelected: props.onTextSelected,
-    font: fontFamily(themeData?.font),
+    font: 'Roboto',
     diagnostics: props.diagnostics,
   });
 
