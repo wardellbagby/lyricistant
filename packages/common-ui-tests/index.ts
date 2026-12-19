@@ -244,7 +244,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       // Lyrics in the notebook have a way back to it; plain files don't.
       const backButton = page.getByRole('button', { name: 'Back to library' });
       await expect(backButton).toBeVisible();
-      await setMode('Files (open and save)');
+      await setMode('Files (saved on device)');
       await expect(backButton).toBeHidden();
 
       // With nothing saved, the notebook opens straight into new lyrics.
