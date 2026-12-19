@@ -26,8 +26,8 @@ export const RETRY =
 export const DEPLOY_GH_PAGES =
   'peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e';
 
-// pin@v4.2.0
-export const CACHE = 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57';
+// pin@v6.1.0
+export const CACHE = 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9';
 
 // pin@v2.0.4
 export const AUTOMATIC_RELEASES =
