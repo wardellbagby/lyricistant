@@ -1,5 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 import { Device } from '@capacitor/device';
+import { AudioFile } from '@lyricistant/common/files/AudioAttachment';
 import {
   FileMetadata,
   PlatformFile,
@@ -9,20 +10,26 @@ import {
   Files,
   FileOpenResultData,
 } from '@lyricistant/common-platform/files/Files';
+import { base64ToBuffer, bufferToBase64 } from '@mobile-app/platform/Base64';
 
+// All file data crosses the bridge as base64.
 interface MobileFilesPlugin {
-  openFile: () => Promise<{ path: string; name?: string; data: number[] }>;
+  openFile: () => Promise<{ path: string; name?: string; data: string }>;
   openFiles: () => Promise<{
     files: {
       path: string;
       name?: string;
-      data: number[];
+      data: string;
       lastModified?: number;
     }[];
     unreadable: number;
   }>;
+  /** Resolves with nothing if the user cancelled. */
+  openAudioFile: () => Promise<
+    { name?: string; mimeType?: string; data: string } | undefined
+  >;
   saveFile: (call: {
-    data: number[];
+    data: string;
     defaultFileName: string;
     path?: string;
   }) => Promise<FileMetadata>;
@@ -50,7 +57,7 @@ export class MobileFiles implements Files {
     const result = await mobileFilesPlugin.openFile();
     if (result) {
       const { data, path, name } = result;
-      return { metadata: { path, name }, data: new Uint8Array(data).buffer };
+      return { metadata: { path, name }, data: base64ToBuffer(data) };
     } else {
       this.logger.debug('File open cancelled.');
     }
@@ -62,11 +69,24 @@ export class MobileFiles implements Files {
       files: (result?.files ?? []).map(
         ({ data, path, name, lastModified }) => ({
           metadata: { path, name },
-          data: new Uint8Array(data).buffer,
+          data: base64ToBuffer(data),
           lastModified,
         }),
       ),
       unreadable: result?.unreadable ?? 0,
+    };
+  };
+
+  public openAudioFile = async (): Promise<AudioFile | undefined> => {
+    const result = await mobileFilesPlugin.openAudioFile();
+    if (!result?.data) {
+      this.logger.debug('Audio file open cancelled.');
+      return undefined;
+    }
+    return {
+      name: result.name ?? 'Audio',
+      mimeType: result.mimeType ?? '',
+      data: base64ToBuffer(result.data),
     };
   };
 
@@ -76,7 +96,7 @@ export class MobileFiles implements Files {
     path?: string,
   ): Promise<FileMetadata> =>
     mobileFilesPlugin.saveFile({
-      data: Array.from(new Uint8Array(data)),
+      data: bufferToBase64(data),
       defaultFileName,
       path,
     });

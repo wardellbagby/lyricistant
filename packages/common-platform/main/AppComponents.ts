@@ -2,6 +2,8 @@ import { isUnderTest } from '@lyricistant/common/BuildModes';
 import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
 import { AppData } from '@lyricistant/common-platform/appdata/AppData';
+import { AudioAttachmentExtension } from '@lyricistant/common-platform/audio/AudioAttachmentExtension';
+import { AudioAttachmentManager } from '@lyricistant/common-platform/audio/AudioAttachmentManager';
 import { Buffers } from '@lyricistant/common-platform/files/Buffers';
 import { FileDataExtensions } from '@lyricistant/common-platform/files/extensions/FileDataExtension';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
@@ -87,6 +89,7 @@ export const registerCommonManagers = (
     component.get<LogManager>(),
     component.get<FileHistoryManager>(),
     component.get<FirstLaunchManager>(),
+    component.get<AudioAttachmentManager>(),
     ...extraManagers,
   ]);
 };
@@ -127,6 +130,7 @@ export const registerCommonPlatform = (
   component.registerSingleton<LogManager>();
   component.registerSingleton<FileHistoryManager>();
   component.registerSingleton<FirstLaunchManager>();
+  component.registerSingleton<AudioAttachmentManager>();
 
   if (isUnderTest) {
     component.registerSingleton<Clock, FakeClock>();
@@ -148,9 +152,11 @@ export const registerCommonPlatform = (
   component.registerSingleton<TextFileHandler>();
 
   component.registerSingleton<FileHistory>();
+  component.registerSingleton<AudioAttachmentExtension>();
 
   component.registerSingleton<FileDataExtensions>(() => [
     component.get<FileHistory>(),
+    component.get<AudioAttachmentExtension>(),
   ]);
 
   component.registerSingleton<FileHandlers>(() => [

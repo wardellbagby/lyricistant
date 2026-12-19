@@ -4,6 +4,7 @@ import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import {
   AddCircle,
   ArrowBack,
+  AudioFile,
   Edit,
   EditOff,
   FolderOpen,
@@ -230,6 +231,11 @@ export interface MenuProps {
   onDownloadClicked: () => void;
   /** Invoked when the file history button is clicked */
   onFileHistoryClicked: () => void;
+  /**
+   * Invoked when the attach audio button is clicked. Omit to hide it, e.g.,
+   * when the open file can't hold audio or already has some.
+   */
+  onAttachAudioClicked?: () => void;
 }
 
 /**
@@ -297,6 +303,12 @@ export const Menu: React.FC<MenuProps> = (props) => {
           icon: History,
           onClick: props.onFileHistoryClicked,
         },
+        props.onAttachAudioClicked &&
+          !isReadOnly && {
+            label: 'Attach audio',
+            icon: AudioFile,
+            onClick: props.onAttachAudioClicked,
+          },
         uiConfig?.showDownload && {
           label: 'Download Lyricistant',
           icon: GetApp,

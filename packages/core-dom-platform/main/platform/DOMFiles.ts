@@ -1,4 +1,9 @@
 import {
+  AudioFile,
+  SUPPORTED_AUDIO_EXTENSIONS,
+  SUPPORTED_AUDIO_MIME_TYPES,
+} from '@lyricistant/common/files/AudioAttachment';
+import {
   FileMetadata,
   PlatformFile,
 } from '@lyricistant/common/files/PlatformFile';
@@ -79,6 +84,25 @@ export class DOMFiles implements Files {
     } else {
       this.logger.debug('File open cancelled.');
     }
+  };
+
+  public openAudioFile = async (): Promise<AudioFile | undefined> => {
+    const { result } = await runIgnoringAbortErrors(this.logger, () =>
+      this.fs.openFile({
+        mimeTypes: SUPPORTED_AUDIO_MIME_TYPES,
+        extensions: SUPPORTED_AUDIO_EXTENSIONS,
+        multiple: false,
+      }),
+    );
+    if (!result) {
+      this.logger.debug('Audio file open cancelled.');
+      return undefined;
+    }
+    return {
+      name: result.name,
+      mimeType: result.type,
+      data: await result.arrayBuffer(),
+    };
   };
 
   public openFiles = async (): Promise<FileOpenResultData> => {

@@ -20,7 +20,12 @@ import {
   rhymesMachine,
   RhymesState,
 } from '@lyricistant/renderer/rhymes/RhymesMachine';
-import { ChevronLeft, ChevronRight, Spellcheck } from '@mui/icons-material';
+import {
+  ChevronLeft,
+  ChevronRight,
+  MusicNote,
+  Spellcheck,
+} from '@mui/icons-material';
 import {
   Box,
   Button,
@@ -44,6 +49,7 @@ import {
 import React, {
   PropsWithChildren,
   ReactElement,
+  ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -73,6 +79,15 @@ interface DetailPaneProps {
   diagnosticsProps: Omit<DiagnosticsPanelProps, keyof DetailPaneChildProps>;
   onTabChanged: (data: TabChangedData) => void;
   onDisableReadonlyMode: () => void;
+  /** Shown in its own tab, when given. It's never scrolled. */
+  audioTab?: ReactNode;
+  /**
+   * Shown in the small layout while the pane is closed, positioned against
+   * the top of what's left of the pane, which is the bottom of the editor.
+   */
+  collapsedAction?: ReactNode;
+  /** Invoked whenever the pane expands or collapses. */
+  onExpandedChanged?: (isExpanded: boolean) => void;
 }
 
 export interface DetailPaneChildProps {
@@ -83,14 +98,21 @@ export interface DetailPaneChildProps {
 type TabbedItemProps = PropsWithChildren<{
   index: number;
   selectedIndex: number;
+  isScrollable?: boolean;
 }>;
-const TabbedItem = ({ index, selectedIndex, children }: TabbedItemProps) => (
+const TabbedItem = ({
+  index,
+  selectedIndex,
+  isScrollable = true,
+  children,
+}: TabbedItemProps) => (
   <Box
     sx={{
       display: index === selectedIndex ? 'flex' : 'none',
       flexDirection: 'column',
       flex: '1 1 auto',
-      overflow: 'auto',
+      minHeight: 0,
+      overflow: isScrollable ? 'auto' : 'hidden',
     }}
   >
     <Box sx={{ flex: '0 0 8px' }} />
@@ -177,6 +199,10 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
   useEffect(() => {
     setExpanded(!isReadOnly);
   }, [isReadOnly]);
+
+  useEffect(() => {
+    props.onExpandedChanged?.(isExpanded);
+  }, [isExpanded]);
 
   useLayoutEffect(() => {
     if (!isRhymesVisible || !props.rhymeProps || !preferencesData) {
@@ -274,10 +300,12 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
           }}
           dictionaryProps={props.dictionaryProps}
           diagnosticsProps={props.diagnosticsProps}
+          audioTab={props.audioTab}
         />
         <Box
           sx={{
             display: hasBottomRowContent ? 'flex' : 'none',
+            position: 'relative',
             justifyContent: 'end',
             alignItems: 'center',
             flex: '0 0 auto',
@@ -299,6 +327,7 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
           {props.buttons.map((button, index) => (
             <DetailButton key={index} {...button} />
           ))}
+          {isSmallLayout && !isExpanded && props.collapsedAction}
         </Box>
       </Box>
       {showToggleButton && (
@@ -372,7 +401,9 @@ interface ExpandedDetailPaneProps {
   rhymesProps: Omit<RhymesProps, keyof DetailPaneChildProps>;
   dictionaryProps: DetailPaneProps['dictionaryProps'];
   diagnosticsProps: DetailPaneProps['diagnosticsProps'];
+  audioTab?: ReactNode;
 }
+const AUDIO_TAB_INDEX = 3;
 const ExpandedDetailPane = ({
   isExpanded,
   isSmallLayout,
@@ -382,6 +413,7 @@ const ExpandedDetailPane = ({
   rhymesProps,
   dictionaryProps,
   diagnosticsProps,
+  audioTab,
 }: ExpandedDetailPaneProps) => {
   const [isAnimating, setIsAnimating] = useState(false);
   const [tabIndex, setTabIndex] = useState(0);
@@ -401,6 +433,13 @@ const ExpandedDetailPane = ({
   useEffect(() => {
     setLoading(false);
   }, [tabIndex]);
+
+  const hasAudioTab = audioTab != null && audioTab !== false;
+  useEffect(() => {
+    if (!hasAudioTab && tabIndex === AUDIO_TAB_INDEX) {
+      changeTab(0);
+    }
+  }, [hasAudioTab]);
 
   // When we're closed and not animating, position as absolute so that only the
   // button is actually taking up space in the layout. Use position instead of
@@ -451,6 +490,9 @@ const ExpandedDetailPane = ({
             <Tab aria-label={'Rhymes Tab'} icon={<ScriptOutline />} />
             <Tab aria-label={'Dictionary Tab'} icon={<BookAlphabet />} />
             <Tab aria-label={'Diagnostics Tab'} icon={<Spellcheck />} />
+            {hasAudioTab && (
+              <Tab aria-label={'Audio Tab'} icon={<MusicNote />} />
+            )}
           </Tabs>
           <TabbedItem index={0} selectedIndex={tabIndex}>
             <Rhymes
@@ -473,6 +515,15 @@ const ExpandedDetailPane = ({
               onLoadingChanged={setLoading}
             />
           </TabbedItem>
+          {hasAudioTab && (
+            <TabbedItem
+              index={AUDIO_TAB_INDEX}
+              selectedIndex={tabIndex}
+              isScrollable={false}
+            >
+              {audioTab}
+            </TabbedItem>
+          )}
         </Box>
       </Paper>
     </Slide>

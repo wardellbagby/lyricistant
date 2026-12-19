@@ -86,6 +86,11 @@ export interface EditorProps {
    * @param isModified Whether the editor has been modified or not.
    */
   onModificationStateChanged: (isModified: boolean) => void;
+  /**
+   * Extra room, in pixels, to leave below the last line, so that the lyrics can
+   * be scrolled clear of anything floating over the bottom of the editor.
+   */
+  bottomInset?: number;
 }
 
 export const Editor: React.FC<EditorProps> = (props) => {
@@ -182,7 +187,21 @@ export const Editor: React.FC<EditorProps> = (props) => {
   }, [view, props.selectedDiagnostic]);
 
   useTextActionEvents(undo, redo, openFindReplaceDialog);
-  return <EditorContainer ref={editor} />;
+  return (
+    <EditorContainer
+      ref={editor}
+      sx={
+        props.bottomInset
+          ? {
+              // Specific enough to win over CodeMirror's own content padding.
+              '& .cm-editor .cm-content': {
+                paddingBottom: `${props.bottomInset}px`,
+              },
+            }
+          : undefined
+      }
+    />
+  );
 };
 
 const useTextActionEvents = (

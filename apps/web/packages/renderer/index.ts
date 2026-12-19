@@ -1,3 +1,7 @@
+import {
+  SUPPORTED_AUDIO_EXTENSIONS,
+  SUPPORTED_AUDIO_MIME_TYPES,
+} from '@lyricistant/common/files/AudioAttachment';
 import { SUPPORTED_EXTENSIONS } from '@lyricistant/common-platform/files/Files';
 import { runIgnoringAbortErrors } from '@lyricistant/core-dom-platform/platform/DOMFiles';
 import { BufferFileSystem } from '@web-common/BufferFileSystem';
@@ -42,6 +46,22 @@ const getFileSystem: () => BufferFileSystem = () =>
         return { cancelled: true };
       }
       return { handle: result, cancelled: false };
+    },
+    openAudioFile: async () => {
+      const { result } = await runIgnoringAbortErrors(logger, () =>
+        fileOpen({
+          extensions: SUPPORTED_AUDIO_EXTENSIONS,
+          mimeTypes: SUPPORTED_AUDIO_MIME_TYPES,
+        }),
+      );
+      if (result) {
+        const data = await result.arrayBuffer();
+        return {
+          name: result.name,
+          type: result.type,
+          data: transfer(data, [data]),
+        };
+      }
     },
     openFile: async () => {
       const { result } = await runIgnoringAbortErrors(logger, () =>

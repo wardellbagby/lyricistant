@@ -1,4 +1,5 @@
 import { registerPlugin } from '@capacitor/core';
+import { base64ToBuffer, bufferToBase64 } from '@mobile-app/platform/Base64';
 import {
   LyricsRemote,
   RemoteChanges,
@@ -55,22 +56,3 @@ export class CloudKitLyricsRemote implements LyricsRemote {
   public remove = async (ids: string[]): Promise<string[]> =>
     (await CloudSync.remove({ ids })).failed;
 }
-
-const bufferToBase64 = (buffer: ArrayBuffer): string => {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-};
-
-const base64ToBuffer = (base64: string): ArrayBuffer => {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes.buffer;
-};

@@ -1,5 +1,9 @@
 import { MessageChannel } from 'worker_threads';
 import {
+  decodeAudioAttachment,
+  encodeAudioAttachment,
+} from '@lyricistant/common-platform/audio/AudioAttachmentExtension';
+import {
   InThreadLyricsCodec,
   LyricsCodec,
 } from '@lyricistant/common-platform/files/LyricsCodec';
@@ -36,6 +40,44 @@ const contractTests = (name: string, create: () => Created) =>
       expect(new Uint8Array(decoded.extensions.history)).toEqual(
         new Uint8Array(extension),
       );
+    });
+
+    it('round-trips attached audio alongside the other extensions', async () => {
+      const history = new TextEncoder().encode('history').buffer;
+      const song = {
+        name: 'Demo.mp3',
+        mimeType: 'audio/mpeg',
+        data: new Uint8Array([0, 255, 3, 128]).buffer,
+      };
+
+      const decoded = await codec.decode(
+        await codec.encode({
+          lyrics: 'hello',
+          extensions: { history, audio: encodeAudioAttachment(song) },
+        }),
+      );
+
+      expect(decodeAudioAttachment(decoded.extensions.audio)).toEqual(song);
+      expect(new Uint8Array(decoded.extensions.history)).toEqual(
+        new Uint8Array(history),
+      );
+    });
+
+    it('indexes lyrics that have audio attached', async () => {
+      const data = await codec.encode({
+        lyrics: 'With audio',
+        extensions: {
+          audio: encodeAudioAttachment({
+            name: 'Demo.wav',
+            mimeType: 'audio/wav',
+            data: new Uint8Array(1024).buffer,
+          }),
+        },
+      });
+
+      expect(await codec.index('b.lyrics', 1, data)).toMatchObject({
+        name: 'With audio',
+      });
     });
 
     it('rejects bytes that are not a .lyrics file', async () => {

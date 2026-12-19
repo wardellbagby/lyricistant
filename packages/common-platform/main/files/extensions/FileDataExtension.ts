@@ -34,6 +34,11 @@ export type Change = {
  */
 export interface ExtensionData extends Record<string, Serializable> {
   history?: HistoryData[];
+  /**
+   * Binary: an attached audio file. See
+   * {@link AudioAttachmentExtension} for its format.
+   */
+  audio?: null;
 }
 export type FileDataExtensionKey = keyof ExtensionData;
 
@@ -105,11 +110,15 @@ export const onVersion = async <R = void>(
   }
 };
 
-/** Represents an optional extension onto {@link FileData}. */
+/**
+ * Represents an optional extension onto {@link FileData}, whose data is saved
+ * as JSON.
+ */
 export interface FileDataExtension<
   KeyT extends FileDataExtensionKey = FileDataExtensionKey,
 > {
   readonly key: KeyT;
+  readonly format?: 'json';
   /**
    * Calls right before {@link serialize} will be called to give the extension a
    * change to prepare itself.
@@ -145,4 +154,38 @@ export interface FileDataExtension<
   reset: () => void;
 }
 
-export type FileDataExtensions = FileDataExtension[];
+/**
+ * Represents an optional extension onto {@link FileData} whose data isn't
+ * suited to JSON, like an audio file, so it reads and writes its own bytes.
+ */
+export interface BinaryFileDataExtension<
+  KeyT extends FileDataExtensionKey = FileDataExtensionKey,
+> {
+  readonly key: KeyT;
+  readonly format: 'binary';
+
+  /**
+   * Serialize this extension's state such that when {@link deserialize} is
+   * called with the data returned from this function, this extension will have
+   * the same state as before.
+   *
+   * @returns The data, or null if there's nothing to save, in which case the
+   *   extension is left out of the file entirely.
+   */
+  serialize: () => Promise<ArrayBuffer | null>;
+
+  /**
+   * Deserialize and restore the state of this extension from the provided
+   * {@link data}, a result of a previous {@link serialize} call. Like
+   * {@link FileDataExtension.deserialize}, prefer restoring to an empty state
+   * over throwing when the data isn't what's expected.
+   */
+  deserialize: (data: ArrayBuffer) => Promise<void>;
+
+  /** Reset this extension back to its default state. */
+  reset: () => void;
+}
+
+export type FileDataExtensions = Array<
+  FileDataExtension | BinaryFileDataExtension
+>;

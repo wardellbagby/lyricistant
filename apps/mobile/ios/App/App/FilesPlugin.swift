@@ -46,15 +46,32 @@ public class FilesPlugin: CAPPlugin, UIDocumentPickerDelegate, UINavigationContr
         }
     }
 
-    @objc func saveFile(_ call: CAPPluginCall) {
-        guard let dataBytes = call.getArray("data")?.map({ value in
-            (value as! NSNumber).uint8Value
-        })
-        else {
-            call.reject("Couldn't convert data to UTF")
+    /// Lets the user pick an MP3 or WAV file, resolving with its name, mime type and
+    /// base64 data, or with nothing if they cancel.
+    @objc func openAudioFile(_ call: CAPPluginCall) {
+        guard let viewController = self.bridge?.viewController else {
             return
         }
-        let data = Data(bytes: dataBytes, count: dataBytes.count)
+
+        DispatchQueue.main.async {
+            let documentPickerController = UIDocumentPickerViewController(
+                forOpeningContentTypes: [UTType.mp3, UTType.wav]
+            )
+
+            self.delegate = OpenAudioFileDelegate(call)
+            documentPickerController.delegate = self.delegate
+
+            viewController.present(documentPickerController, animated: true, completion: nil)
+        }
+    }
+
+    @objc func saveFile(_ call: CAPPluginCall) {
+        guard let encodedData = call.getString("data"),
+              let data = Data(base64Encoded: encodedData)
+        else {
+            call.reject("Couldn't decode the data to save")
+            return
+        }
         guard let url = getPathFromCall(call) else {
             showSaveFilePicker(call, data);
             return;
@@ -131,8 +148,8 @@ private func FileMetadata(_ path: URL) -> [String: Any] {
     }
 }
 
-private func PlatformFile(_ path: URL, _ data: [UInt8]) -> [String: Any] {
-    FileMetadata(path).merging(["data": data]) { (current, _) in
+private func PlatformFile(_ path: URL, _ data: Data) -> [String: Any] {
+    FileMetadata(path).merging(["data": data.base64EncodedString()]) { (current, _) in
         current
     }
 }
@@ -153,7 +170,7 @@ private class OpenFileDelegate: NSObject, UIDocumentPickerDelegate {
             let coordinator = NSFileCoordinator(filePresenter: nil)
             coordinator.coordinate(readingItemAt: filePath, error: error) { url in
                 do {
-                    let data = [UInt8](try Data(contentsOf: url))
+                    let data = try Data(contentsOf: url)
                     call.resolve(PlatformFile(filePath, data));
                 } catch {
                     call.reject("Unable to read the selected file", nil, error);
@@ -195,7 +212,7 @@ private class OpenFilesDelegate: NSObject, UIDocumentPickerDelegate {
             let coordinator = NSFileCoordinator(filePresenter: nil)
             coordinator.coordinate(readingItemAt: url, error: error) { readableUrl in
                 if let data = try? Data(contentsOf: readableUrl) {
-                    var file = PlatformFile(url, [UInt8](data))
+                    var file = PlatformFile(url, data)
                     // Kept so that imported lyrics don't look newly written.
                     if let modified = try? readableUrl
                         .resourceValues(forKeys: [.contentModificationDateKey])
@@ -215,6 +232,55 @@ private class OpenFilesDelegate: NSObject, UIDocumentPickerDelegate {
 
     public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         self.call.resolve(["files": [], "unreadable": 0])
+    }
+}
+
+private class OpenAudioFileDelegate: NSObject, UIDocumentPickerDelegate {
+    private let call: CAPPluginCall
+
+    init(_ call: CAPPluginCall) {
+        self.call = call
+    }
+
+    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else {
+            call.resolve()
+            return
+        }
+        // The audio is copied into the lyrics, so access is only needed while reading it.
+        let isAccessing = url.startAccessingSecurityScopedResource()
+        defer {
+            if isAccessing {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        var readError: Error? = nil
+        var data: Data? = nil
+        let error: NSErrorPointer = nil
+        NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, error: error) { readableUrl in
+            do {
+                data = try Data(contentsOf: readableUrl)
+            } catch {
+                readError = error
+            }
+        }
+        guard let data = data else {
+            call.reject("Unable to read the selected audio", nil, readError ?? error?.pointee)
+            return
+        }
+        var result: [String: Any] = [
+            "name": url.lastPathComponent,
+            "data": data.base64EncodedString(),
+        ]
+        if let mimeType = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType {
+            result["mimeType"] = mimeType
+        }
+        call.resolve(result)
+    }
+
+    public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        self.call.resolve()
     }
 }
 
