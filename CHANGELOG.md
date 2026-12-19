@@ -1,3 +1,19 @@
+## [3.5.6](https://github.com/wardellbagby/lyricistant/compare/v3.5.5...v3.5.6) (2026-12-19)
+
+
+### Bug Fixes
+
+* let full screen dialogs cover the safe areas and pad their content instead ([7d5cdcc](https://github.com/wardellbagby/lyricistant/commit/7d5cdcc96081f706ed6c5db2d725690927461e3e))
+
+
+### Features
+
+* always save as .lyrics in the notebook and hide the default file type preference ([54b4f82](https://github.com/wardellbagby/lyricistant/commit/54b4f82e629ff05beb401b69b744e91b12cc324d))
+* shadow the notebook's header once its lyrics scroll under it ([b40a1ba](https://github.com/wardellbagby/lyricistant/commit/b40a1baa409a1766b637188d96c1f39c39b1b351))
+* sit the notebook's search bar lower and fade the lyrics under it ([05662ab](https://github.com/wardellbagby/lyricistant/commit/05662ab04d9028be361e43e4eecb7a8108dcdcf6))
+
+
+
 ## [3.5.5](https://github.com/wardellbagby/lyricistant/compare/v3.5.4...v3.5.5) (2026-12-18)
 
 
