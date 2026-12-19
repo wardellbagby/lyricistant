@@ -8,6 +8,7 @@ import {
   StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
+import { safeAreaPadding } from '@lyricistant/renderer/theme';
 import {
   Close as CloseIcon,
   Info,
@@ -182,11 +183,27 @@ export const Preferences = (props: PreferencesProps) => {
       slots={{ transition: DialogTransition }}
       slotProps={{
         paper: {
-          sx: { background: (theme) => theme.palette.background.default },
+          sx: {
+            background: (theme) => theme.palette.background.default,
+            paddingTop: 0,
+          },
         },
       }}
     >
-      <AppBar color={'primary'} position="sticky" enableColorOnDark>
+      {/* Let the app bar's color fill the top and side safe areas. */}
+      <AppBar
+        color={'primary'}
+        position="sticky"
+        enableColorOnDark
+        sx={{
+          width: 'auto',
+          paddingTop: safeAreaPadding.paddingTop,
+          paddingLeft: safeAreaPadding.paddingLeft,
+          paddingRight: safeAreaPadding.paddingRight,
+          marginLeft: `calc(-1 * ${safeAreaPadding.paddingLeft})`,
+          marginRight: `calc(-1 * ${safeAreaPadding.paddingRight})`,
+        }}
+      >
         <Toolbar>
           <IconButton
             color={'inherit'}

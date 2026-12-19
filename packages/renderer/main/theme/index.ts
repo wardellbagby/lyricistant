@@ -9,6 +9,17 @@ import {
   Theme,
 } from '@mui/material';
 
+const safeAreaInset = (side: 'top' | 'right' | 'bottom' | 'left') =>
+  `env(safe-area-inset-${side}, 0px)`;
+
+/** Padding that keeps content out of the screen's safe areas. */
+export const safeAreaPadding = {
+  paddingTop: safeAreaInset('top'),
+  paddingRight: safeAreaInset('right'),
+  paddingBottom: safeAreaInset('bottom'),
+  paddingLeft: safeAreaInset('left'),
+};
+
 /**
  * Get a theme palette based on the given theme data.
  *
@@ -94,6 +105,18 @@ export const createTheme = (themeData?: ThemeData): Theme => {
                 default:
                   return {};
               }
+            },
+          },
+        },
+        // Keep regular dialogs out of the safe areas. Full screen dialogs cover
+        // them instead and pad their content.
+        MuiDialog: {
+          styleOverrides: {
+            root: ({ ownerState }) =>
+              ownerState.fullScreen ? {} : safeAreaPadding,
+            paperFullScreen: {
+              ...safeAreaPadding,
+              boxSizing: 'border-box',
             },
           },
         },
