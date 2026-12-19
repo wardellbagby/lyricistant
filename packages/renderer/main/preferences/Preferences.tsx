@@ -295,7 +295,7 @@ export const Preferences = (props: PreferencesProps) => {
                     label: 'Files (saved on device)',
                   },
                 ]}
-                label={'Where lyrics are kept'}
+                label={'Lyrics storage location'}
               />
             )}
 
