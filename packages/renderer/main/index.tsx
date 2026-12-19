@@ -3,7 +3,7 @@ import { App } from '@lyricistant/renderer/app/App';
 import { PlatformEventsReadyHandler } from '@lyricistant/renderer/app/PlatformEventsReadyHandler';
 import { SupportedBrowserWarning } from '@lyricistant/renderer/app/SupportedBrowserWarning';
 import { setWindowErrorHandler } from '@lyricistant/renderer/errors/ErrorHandlers';
-import { LibraryScreen } from '@lyricistant/renderer/library/LibraryScreen';
+import { NotebookScreen } from '@lyricistant/renderer/notebook/NotebookScreen';
 import { onPageLoaded, onThemeUpdated } from '@lyricistant/renderer/preload';
 import { Themed } from '@lyricistant/renderer/theme/Themed';
 import { SnackbarProvider } from 'notistack';
@@ -59,9 +59,9 @@ root.render(
         >
           <SupportedBrowserWarning>
             <Router hook={useHashLocation}>
-              <LibraryScreen>
+              <NotebookScreen>
                 <App />
-              </LibraryScreen>
+              </NotebookScreen>
             </Router>
           </SupportedBrowserWarning>
         </SnackbarProvider>

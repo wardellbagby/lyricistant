@@ -12,8 +12,8 @@ export interface StoredLyrics {
 
 /**
  * A flat, app-private store of raw `.lyrics` file bytes. This is the only part
- * of the lyrics library that is platform-specific; everything else lives in
- * {@link LyricsLibrary}.
+ * of the lyrics notebook that is platform-specific; everything else lives in
+ * {@link LyricsNotebook}.
  *
  * Implementations must keep their data in a location that persists across app
  * launches and, where the OS supports it, is included in the OS's app data

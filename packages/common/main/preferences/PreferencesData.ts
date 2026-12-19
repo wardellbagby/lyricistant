@@ -25,7 +25,7 @@ export enum DetailPaneVisibility {
 /**
  * How the user keeps their lyrics.
  *
- * - Notebook: lyrics live in a library inside the app, listed on a Notebook
+ * - Notebook: lyrics live in a notebook inside the app, listed on a Notebook
  *   page, and save on their own.
  * - Files: the app opens on a blank editor, and lyrics are opened from and
  *   saved to files the user chooses.

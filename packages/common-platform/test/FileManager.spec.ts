@@ -15,7 +15,7 @@ import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { FileHandler } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
-import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 import { RecentFiles } from '@lyricistant/common-platform/files/RecentFiles';
 import { Preferences } from '@lyricistant/common-platform/preferences/Preferences';
 import { MockRendererDelegate } from '@testing/utilities/MockRendererDelegate';
@@ -36,7 +36,7 @@ describe('File Manager', () => {
   let lyricsFileHandler: MockProxy<FileHandler>;
   let textFileHandler: MockProxy<FileHandler>;
   let preferences: MockProxy<Preferences>;
-  let lyricsLibrary: MockProxy<LyricsLibrary>;
+  let lyricsNotebook: MockProxy<LyricsNotebook>;
   let buffers: MockProxy<Buffers>;
   let mockExtension: MockProxy<Writable<FileDataExtension>>;
   let rendererDelegate: MockRendererDelegate;
@@ -88,7 +88,7 @@ describe('File Manager', () => {
       defaultFileType: DefaultFileType.Lyricistant_Lyrics,
     });
 
-    lyricsLibrary = mock();
+    lyricsNotebook = mock();
     buffers = mock();
     buffers.stringToBuffer.mockImplementation(encode);
     buffers.bufferToString.mockImplementation(decode);
@@ -119,7 +119,7 @@ describe('File Manager', () => {
       [mockExtension],
       preferences,
       mock(),
-      lyricsLibrary,
+      lyricsNotebook,
     );
   });
 
@@ -769,20 +769,20 @@ describe('File Manager', () => {
     expect(files.saveFile).not.toHaveBeenCalled();
   });
 
-  describe('library files', () => {
+  describe('notebook files', () => {
     beforeEach(() => {
-      lyricsLibrary.load.mockResolvedValue({
+      lyricsNotebook.load.mockResolvedValue({
         lyrics: 'Hello',
         name: 'My Song',
       });
       manager.register();
     });
 
-    it('opens library files without touching recents', async () => {
+    it('opens notebook files without touching recents', async () => {
       const listener = jest.fn();
       manager.addOnFileChangedListener(listener);
 
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
         'file-opened',
@@ -792,85 +792,85 @@ describe('File Manager', () => {
       );
       expect(listener).toHaveBeenCalledWith('My Song', ['1', '2', '3']);
       expect(recentFiles.setRecentFiles).not.toHaveBeenCalled();
-      expect(manager.getCurrentLibraryId()).toBe('Song.lyrics');
+      expect(manager.getCurrentNotebookId()).toBe('Song.lyrics');
     });
 
     it('titles unnamed lyrics by their first line', async () => {
-      lyricsLibrary.load.mockResolvedValue({ lyrics: '\nHello\nthere' });
+      lyricsNotebook.load.mockResolvedValue({ lyrics: '\nHello\nthere' });
       const listener = jest.fn();
       manager.addOnFileChangedListener(listener);
 
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
       expect(listener).toHaveBeenCalledWith('Hello', expect.anything());
     });
 
     it('titles empty, unnamed lyrics Untitled, whatever the id is', async () => {
-      lyricsLibrary.load.mockResolvedValue({ lyrics: '' });
+      lyricsNotebook.load.mockResolvedValue({ lyrics: '' });
       const listener = jest.fn();
       manager.addOnFileChangedListener(listener);
 
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
       expect(listener).toHaveBeenCalledWith('Untitled', expect.anything());
     });
 
-    it('tells the renderer which library file is open', async () => {
-      await manager.openLibraryFile('Song.lyrics');
+    it('tells the renderer which notebook file is open', async () => {
+      await manager.openNotebookFile('Song.lyrics');
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-file-changed',
+        'notebook-file-changed',
         { id: 'Song.lyrics', name: 'My Song' },
       );
 
-      await manager.closeLibraryFile('Hello');
+      await manager.closeNotebookFile('Hello');
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-file-changed',
+        'notebook-file-changed',
         null,
       );
     });
 
     it('restores lyrics with the modified date of the restored version', async () => {
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
-      const restored = await manager.restoreLibraryFile('Older', 1234);
+      const restored = await manager.restoreNotebookFile('Older', 1234);
 
       expect(restored).toBe(true);
-      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
         'Song.lyrics',
         expect.objectContaining({ lyrics: 'Older', name: 'My Song' }),
         1234,
       );
       // The restored text is now what's saved, so autosaving it again doesn't
       // bump the modified date back to now.
-      lyricsLibrary.save.mockClear();
-      await manager.saveLibraryFile('Older');
-      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+      lyricsNotebook.save.mockClear();
+      await manager.saveNotebookFile('Older');
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
     });
 
-    it('does not restore into files outside of the library', async () => {
-      expect(await manager.restoreLibraryFile('Older', 1234)).toBe(false);
-      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+    it('does not restore into files outside of the notebook', async () => {
+      expect(await manager.restoreNotebookFile('Older', 1234)).toBe(false);
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
     });
 
-    it('renames the open library file and saves its latest text', async () => {
+    it('renames the open notebook file and saves its latest text', async () => {
       const listener = jest.fn();
       manager.addOnFileChangedListener(listener);
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
-      await manager.renameCurrentLibraryFile('  New Name ', 'Edited');
+      await manager.renameCurrentNotebookFile('  New Name ', 'Edited');
 
-      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
         'Song.lyrics',
         expect.objectContaining({ lyrics: 'Edited', name: 'New Name' }),
       );
       expect(rendererDelegate.send).toHaveBeenLastCalledWith(
-        'library-file-changed',
+        'notebook-file-changed',
         { id: 'Song.lyrics', name: 'New Name' },
       );
       expect(listener).toHaveBeenLastCalledWith('New Name', expect.anything());
       // Later saves keep the new name.
-      await manager.saveLibraryFile('Edited more');
-      expect(lyricsLibrary.save).toHaveBeenLastCalledWith(
+      await manager.saveNotebookFile('Edited more');
+      expect(lyricsNotebook.save).toHaveBeenLastCalledWith(
         'Song.lyrics',
         expect.objectContaining({ lyrics: 'Edited more', name: 'New Name' }),
       );
@@ -879,16 +879,16 @@ describe('File Manager', () => {
     it('derives the title again when renamed to empty', async () => {
       const listener = jest.fn();
       manager.addOnFileChangedListener(listener);
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
-      await manager.renameCurrentLibraryFile('  ', 'First line\nSecond');
+      await manager.renameCurrentNotebookFile('  ', 'First line\nSecond');
 
-      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
         'Song.lyrics',
         expect.objectContaining({ name: undefined }),
       );
       expect(rendererDelegate.send).toHaveBeenLastCalledWith(
-        'library-file-changed',
+        'notebook-file-changed',
         { id: 'Song.lyrics', name: undefined },
       );
       expect(listener).toHaveBeenLastCalledWith(
@@ -897,27 +897,27 @@ describe('File Manager', () => {
       );
     });
 
-    it('does not rename files that are not in the library', async () => {
-      await manager.renameCurrentLibraryFile('Name', 'Text');
+    it('does not rename files that are not in the notebook', async () => {
+      await manager.renameCurrentNotebookFile('Name', 'Text');
 
-      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
     });
 
-    it('creates and opens new library files', async () => {
-      lyricsLibrary.create.mockResolvedValue('Untitled.lyrics');
+    it('creates and opens new notebook files', async () => {
+      lyricsNotebook.create.mockResolvedValue('Untitled.lyrics');
 
-      await manager.createLibraryFile();
+      await manager.createNotebookFile();
 
-      expect(lyricsLibrary.load).toHaveBeenCalledWith('Untitled.lyrics');
-      expect(manager.getCurrentLibraryId()).toBe('Untitled.lyrics');
+      expect(lyricsNotebook.load).toHaveBeenCalledWith('Untitled.lyrics');
+      expect(manager.getCurrentNotebookId()).toBe('Untitled.lyrics');
     });
 
-    it('saves into the library, preserving the name, when saving', async () => {
-      await manager.openLibraryFile('Song.lyrics');
+    it('saves into the notebook, preserving the name, when saving', async () => {
+      await manager.openNotebookFile('Song.lyrics');
 
       await rendererDelegate.invoke('save-file-attempt', 'Edited');
 
-      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
         'Song.lyrics',
         expect.objectContaining({ lyrics: 'Edited', name: 'My Song' }),
       );
@@ -931,7 +931,7 @@ describe('File Manager', () => {
 
     describe('unsaved changes', () => {
       it('has none to ask about for notebook lyrics, which autosave', async () => {
-        await manager.openLibraryFile('Song.lyrics');
+        await manager.openNotebookFile('Song.lyrics');
         rendererDelegate.send.mockClear();
 
         expect(await manager.confirmDiscardUnsaved()).toBe(true);
@@ -990,20 +990,20 @@ describe('File Manager', () => {
     });
 
     it('saves the open notebook lyrics right away when asked to flush', async () => {
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
-      const flushed = manager.flushLibraryFile();
+      const flushed = manager.flushNotebookFile();
       await rendererDelegate.invoke('editor-text', 'Typed just now');
       await flushed;
 
-      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
         'Song.lyrics',
         expect.objectContaining({ lyrics: 'Typed just now' }),
       );
     });
 
     it('does not ask the renderer for anything to flush when nothing is open', async () => {
-      await manager.flushLibraryFile();
+      await manager.flushNotebookFile();
 
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
         'request-editor-text',
@@ -1012,8 +1012,8 @@ describe('File Manager', () => {
 
     it('makes new notebook lyrics from "New" in the notebook, after saving the open ones', async () => {
       manager.setNotebookModeProvider(async () => true);
-      lyricsLibrary.create.mockResolvedValue('Next.lyrics');
-      await manager.openLibraryFile('Song.lyrics');
+      lyricsNotebook.create.mockResolvedValue('Next.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
       const created = manager.onNewFile();
       // Let it get as far as asking the renderer for the text.
@@ -1021,100 +1021,100 @@ describe('File Manager', () => {
       await rendererDelegate.invoke('editor-text', 'Last words');
       await created;
 
-      expect(lyricsLibrary.save).toHaveBeenCalledWith(
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
         'Song.lyrics',
         expect.objectContaining({ lyrics: 'Last words' }),
       );
-      expect(manager.getCurrentLibraryId()).toBe('Next.lyrics');
+      expect(manager.getCurrentNotebookId()).toBe('Next.lyrics');
     });
 
     it('can start new lyrics with some text in them', async () => {
-      lyricsLibrary.create.mockResolvedValue('Next.lyrics');
+      lyricsNotebook.create.mockResolvedValue('Next.lyrics');
 
-      await manager.createLibraryFile('Already written');
+      await manager.createNotebookFile('Already written');
 
-      expect(lyricsLibrary.create).toHaveBeenCalledWith('Already written');
+      expect(lyricsNotebook.create).toHaveBeenCalledWith('Already written');
     });
 
     it('skips saving text that has not changed', async () => {
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
-      await manager.saveLibraryFile('Hello');
-      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+      await manager.saveNotebookFile('Hello');
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
 
-      await manager.saveLibraryFile('Hello again');
-      await manager.saveLibraryFile('Hello again');
-      expect(lyricsLibrary.save).toHaveBeenCalledTimes(1);
+      await manager.saveNotebookFile('Hello again');
+      await manager.saveNotebookFile('Hello again');
+      expect(lyricsNotebook.save).toHaveBeenCalledTimes(1);
     });
 
-    it('does nothing when saving a non-library file to the library', async () => {
-      await manager.saveLibraryFile('Edited');
+    it('does nothing when saving a non-notebook file to the notebook', async () => {
+      await manager.saveNotebookFile('Edited');
 
-      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
     });
 
-    it('saves then resets when closing a library file', async () => {
-      await manager.openLibraryFile('Song.lyrics');
+    it('saves then resets when closing a notebook file', async () => {
+      await manager.openNotebookFile('Song.lyrics');
 
-      await manager.closeLibraryFile('Edited');
+      await manager.closeNotebookFile('Edited');
 
-      expect(lyricsLibrary.save).toHaveBeenCalled();
-      expect(manager.getCurrentLibraryId()).toBeNull();
+      expect(lyricsNotebook.save).toHaveBeenCalled();
+      expect(manager.getCurrentNotebookId()).toBeNull();
       expect(rendererDelegate.send).toHaveBeenCalledWith('new-file-created');
     });
 
     it('keeps closed lyrics open, unsaved, until the editor is reset', async () => {
-      await manager.openLibraryFile('Song.lyrics');
+      await manager.openNotebookFile('Song.lyrics');
 
       expect(
-        await manager.closeLibraryFile('Edited', { resetEditor: false }),
+        await manager.closeNotebookFile('Edited', { resetEditor: false }),
       ).toBe(true);
-      expect(lyricsLibrary.save).toHaveBeenCalledTimes(1);
+      expect(lyricsNotebook.save).toHaveBeenCalledTimes(1);
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
         'new-file-created',
       );
-      expect(manager.getCurrentLibraryId()).toBe('Song.lyrics');
+      expect(manager.getCurrentNotebookId()).toBe('Song.lyrics');
 
       // E.g., an autosave from the last keystrokes, arriving late.
-      await manager.saveLibraryFile('Edited again');
-      await manager.renameCurrentLibraryFile('Renamed', 'Edited again');
-      expect(lyricsLibrary.save).toHaveBeenCalledTimes(1);
+      await manager.saveNotebookFile('Edited again');
+      await manager.renameCurrentNotebookFile('Renamed', 'Edited again');
+      expect(lyricsNotebook.save).toHaveBeenCalledTimes(1);
 
-      expect(manager.resetClosedLibraryFile()).toBe(true);
+      expect(manager.resetClosedNotebookFile()).toBe(true);
       expect(rendererDelegate.send).toHaveBeenCalledWith('new-file-created');
-      expect(manager.getCurrentLibraryId()).toBeNull();
-      expect(manager.resetClosedLibraryFile()).toBe(false);
+      expect(manager.getCurrentNotebookId()).toBeNull();
+      expect(manager.resetClosedNotebookFile()).toBe(false);
     });
 
     it('does not reset the editor for lyrics opened since closing', async () => {
-      await manager.openLibraryFile('Song.lyrics');
-      await manager.closeLibraryFile('Edited', { resetEditor: false });
+      await manager.openNotebookFile('Song.lyrics');
+      await manager.closeNotebookFile('Edited', { resetEditor: false });
 
-      await manager.openLibraryFile('Other.lyrics');
+      await manager.openNotebookFile('Other.lyrics');
 
-      expect(manager.resetClosedLibraryFile()).toBe(false);
-      expect(manager.getCurrentLibraryId()).toBe('Other.lyrics');
-      await manager.saveLibraryFile('Typed in the other lyrics');
-      expect(lyricsLibrary.save).toHaveBeenCalledTimes(2);
+      expect(manager.resetClosedNotebookFile()).toBe(false);
+      expect(manager.getCurrentNotebookId()).toBe('Other.lyrics');
+      await manager.saveNotebookFile('Typed in the other lyrics');
+      expect(lyricsNotebook.save).toHaveBeenCalledTimes(2);
     });
 
-    it('leaves non-library files alone when closing', async () => {
-      await manager.closeLibraryFile('Edited');
+    it('leaves non-notebook files alone when closing', async () => {
+      await manager.closeNotebookFile('Edited');
 
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
         'new-file-created',
       );
-      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
     });
 
-    it('deletes blank unnamed library files when closing', async () => {
-      lyricsLibrary.load.mockResolvedValue({ lyrics: '' });
-      await manager.openLibraryFile('Untitled.lyrics');
+    it('deletes blank unnamed notebook files when closing', async () => {
+      lyricsNotebook.load.mockResolvedValue({ lyrics: '' });
+      await manager.openNotebookFile('Untitled.lyrics');
 
-      await manager.closeLibraryFile('  \n');
+      await manager.closeNotebookFile('  \n');
 
-      expect(lyricsLibrary.delete).toHaveBeenCalledWith('Untitled.lyrics');
-      expect(lyricsLibrary.save).not.toHaveBeenCalled();
+      expect(lyricsNotebook.delete).toHaveBeenCalledWith('Untitled.lyrics');
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
     });
   });
 });

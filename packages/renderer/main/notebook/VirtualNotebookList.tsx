@@ -1,13 +1,13 @@
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
 import {
-  LibrarySearchResult,
+  NotebookSearchResult,
   TextRange,
-} from '@lyricistant/common/files/LibrarySearchResult';
-import { formatLastModified } from '@lyricistant/renderer/library/formatLastModified';
+} from '@lyricistant/common/files/NotebookSearchResult';
+import { formatLastModified } from '@lyricistant/renderer/notebook/formatLastModified';
 import {
   PressPosition,
   useLongPress,
-} from '@lyricistant/renderer/library/useLongPress';
+} from '@lyricistant/renderer/notebook/useLongPress';
 import {
   alpha,
   Box,
@@ -21,9 +21,9 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import React, { memo, useEffect, useRef, useState } from 'react';
 
 /** A lyric to show in the list, and where it matched a search, if it did. */
-export interface LibraryListRow {
-  entry: LibraryEntry;
-  match?: LibrarySearchResult;
+export interface NotebookListRow {
+  entry: NotebookEntry;
+  match?: NotebookSearchResult;
 }
 
 /** The space between cards, in px. The theme's `spacing(1)`. */
@@ -66,7 +66,7 @@ const Highlighted: React.FC<{ text: string; highlights?: TextRange[] }> = ({
   return <>{parts}</>;
 };
 
-interface LibraryRowProps extends LibraryListRow {
+interface NotebookRowProps extends NotebookListRow {
   /** The index of the row of cards this is in, for measuring. */
   index: number;
   /** Where the row of cards this is in starts, in px from the top. */
@@ -77,7 +77,7 @@ interface LibraryRowProps extends LibraryListRow {
   measureRef?: (element: HTMLElement | null) => void;
   onOpen: (id: string) => void;
   /** Called when the user long presses the card, to ask for its menu. */
-  onMenu: (entry: LibraryEntry, position: PressPosition) => void;
+  onMenu: (entry: NotebookEntry, position: PressPosition) => void;
 }
 
 /**
@@ -86,7 +86,7 @@ interface LibraryRowProps extends LibraryListRow {
  * Memoized, and only given values that stay the same between renders, so that
  * cards are only re-rendered when what they show or where they are changes.
  */
-const LibraryRow = memo(
+const NotebookRow = memo(
   ({
     entry,
     match,
@@ -97,7 +97,7 @@ const LibraryRow = memo(
     measureRef,
     onOpen,
     onMenu,
-  }: LibraryRowProps) => {
+  }: NotebookRowProps) => {
     const { handlers, consumeLongPress } = useLongPress((position) =>
       onMenu(entry, position),
     );
@@ -184,10 +184,10 @@ const LibraryRow = memo(
     );
   },
 );
-LibraryRow.displayName = 'LibraryRow';
+NotebookRow.displayName = 'NotebookRow';
 
-interface VirtualLibraryListProps {
-  rows: LibraryListRow[];
+interface VirtualNotebookListProps {
+  rows: NotebookListRow[];
   /** Stack the cards in one column, rather than as many as fit. */
   isSingleColumn: boolean;
   /** Scrolls back to the top whenever this changes, e.g., a new search. */
@@ -202,7 +202,7 @@ interface VirtualLibraryListProps {
   /** Must be stable, or every card re-renders. */
   onOpen: (id: string) => void;
   /** Must be stable, or every card re-renders. */
-  onMenu: (entry: LibraryEntry, position: PressPosition) => void;
+  onMenu: (entry: NotebookEntry, position: PressPosition) => void;
   /** Called with whether the list is scrolled away from its top. */
   onScrolledChange?: (isScrolled: boolean) => void;
 }
@@ -212,7 +212,7 @@ interface VirtualLibraryListProps {
  * screen, so that it stays fast with thousands of lyrics. The cards stack in
  * one column, or fill the width with as many columns as fit.
  */
-export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
+export const VirtualNotebookList: React.FC<VirtualNotebookListProps> = ({
   rows,
   isSingleColumn,
   scrollResetKey,
@@ -275,7 +275,7 @@ export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
                 (virtualRow.index + 1) * columns,
               )
               .map(({ entry, match }, column) => (
-                <LibraryRow
+                <NotebookRow
                   key={entry.id}
                   entry={entry}
                   match={match}

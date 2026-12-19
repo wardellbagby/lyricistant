@@ -1,14 +1,14 @@
 import expect from 'expect';
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
 import {
   HighlightedText,
   TextRange,
-} from '@lyricistant/common/files/LibrarySearchResult';
+} from '@lyricistant/common/files/NotebookSearchResult';
 import {
   searchLyrics,
   toSearchableLyrics,
   toSearchTerms,
-} from '@lyricistant/common-platform/files/LibrarySearch';
+} from '@lyricistant/common-platform/files/NotebookSearch';
 
 const lyric = (
   id: string,
@@ -16,7 +16,7 @@ const lyric = (
   lyrics: string,
   options: { hasCustomName?: boolean; lastModified?: number } = {},
 ) => {
-  const entry: LibraryEntry = {
+  const entry: NotebookEntry = {
     id,
     name,
     hasCustomName: options.hasCustomName ?? true,
@@ -32,7 +32,7 @@ const marked = (text: string, highlights: TextRange[]) =>
 const markedSnippet = (snippet: HighlightedText) =>
   marked(snippet.text, snippet.highlights);
 
-describe('Library search', () => {
+describe('Notebook search', () => {
   it('splits queries into distinct, folded words', () => {
     expect(toSearchTerms('  Rock-N-Roll  rock ')).toEqual([
       'rock',

@@ -1,12 +1,12 @@
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
-import { LibrarySyncStatus } from '@lyricistant/common/files/LibrarySyncStatus';
-import { LibrarySearchField } from '@lyricistant/renderer/library/LibrarySearchField';
-import { useLibrarySearch } from '@lyricistant/renderer/library/useLibrarySearch';
-import { PressPosition } from '@lyricistant/renderer/library/useLongPress';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
+import { NotebookSyncStatus } from '@lyricistant/common/files/NotebookSyncStatus';
+import { NotebookSearchField } from '@lyricistant/renderer/notebook/NotebookSearchField';
+import { useNotebookSearch } from '@lyricistant/renderer/notebook/useNotebookSearch';
+import { PressPosition } from '@lyricistant/renderer/notebook/useLongPress';
 import {
-  LibraryListRow,
-  VirtualLibraryList,
-} from '@lyricistant/renderer/library/VirtualLibraryList';
+  NotebookListRow,
+  VirtualNotebookList,
+} from '@lyricistant/renderer/notebook/VirtualNotebookList';
 import {
   Add,
   CheckCircle,
@@ -64,10 +64,10 @@ export const SAFE_AREA_BOTTOM = 'env(safe-area-inset-bottom, 0px)';
  */
 const SEARCH_BAR_BOTTOM = `max(${SAFE_AREA_BOTTOM}, 12px)`;
 
-/** The props needed to render {@link LibraryList}. */
-export interface LibraryListProps {
+/** The props needed to render {@link NotebookList}. */
+export interface NotebookListProps {
   /** The entries to show, in the order they should be shown. */
-  entries: LibraryEntry[];
+  entries: NotebookEntry[];
   onNewClicked: () => void;
   onOpenClicked: (id: string) => void;
   onRenameConfirmed: (id: string, name: string) => void;
@@ -80,11 +80,11 @@ export interface LibraryListProps {
   /** Called when the user wants to delete every lyric. The platform confirms first. */
   onDeleteAllClicked: () => void;
   /**
-   * Where syncing the library stands. A spinner is shown while it's syncing, and
+   * Where syncing the notebook stands. A spinner is shown while it's syncing, and
    * a checkmark once it's synced. Nothing is shown if it's omitted, or if the
-   * library isn't synced.
+   * notebook isn't synced.
    */
-  syncStatus?: LibrarySyncStatus;
+  syncStatus?: NotebookSyncStatus;
   /** Called when the user presses the checkmark to sync again right now. */
   onSyncClicked?: () => void;
 }
@@ -102,7 +102,7 @@ const useStableCallback = <Args extends unknown[]>(
 };
 
 /**
- * A full-height, vertical list of all of the lyrics in the library, showing
+ * A full-height, vertical list of all of the lyrics in the notebook, showing
  * each one's name, when it was last updated, and its first line as rounded
  * cards. Long pressing a card opens its rename and delete menu. Has a search
  * bar (which searches the full text of the lyrics, showing where each matched)
@@ -111,20 +111,20 @@ const useStableCallback = <Args extends unknown[]>(
  * and new lyrics button give way to one large button to start writing. Only the
  * cards on screen are rendered, so it stays fast with thousands of lyrics.
  */
-export const LibraryList: React.FC<LibraryListProps> = (props) => {
+export const NotebookList: React.FC<NotebookListProps> = (props) => {
   const isEmpty = props.entries.length === 0;
-  const [renaming, setRenaming] = useState<LibraryEntry>(null);
+  const [renaming, setRenaming] = useState<NotebookEntry>(null);
   const [renameValue, setRenameValue] = useState('');
-  const [deleting, setDeleting] = useState<LibraryEntry>(null);
+  const [deleting, setDeleting] = useState<NotebookEntry>(null);
   const {
     query: search,
     setQuery: setSearch,
     results,
     isLoading,
-  } = useLibrarySearch(props.entries);
+  } = useNotebookSearch(props.entries);
   const onOpen = useStableCallback(props.onOpenClicked);
   const onMenu = useCallback(
-    (entry: LibraryEntry, position: PressPosition) =>
+    (entry: NotebookEntry, position: PressPosition) =>
       setRowMenu({ position, entry }),
     [],
   );
@@ -136,11 +136,11 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
   const [overflowAnchor, setOverflowAnchor] = useState<HTMLElement>(null);
   const [rowMenu, setRowMenu] = useState<{
     position: PressPosition;
-    entry: LibraryEntry;
+    entry: NotebookEntry;
   }>(null);
 
   // Until the first results come back, keep showing everything.
-  const rows: LibraryListRow[] = useMemo(
+  const rows: NotebookListRow[] = useMemo(
     () =>
       results?.map((match) => ({ entry: match.entry, match })) ??
       props.entries.map((entry) => ({ entry })),
@@ -315,7 +315,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             </Typography>
           </Box>
         ) : (
-          <VirtualLibraryList
+          <VirtualNotebookList
             rows={rows}
             isSingleColumn={isSmallLayout}
             scrollResetKey={search.trim()}
@@ -399,7 +399,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             '& > *': { pointerEvents: 'auto' },
           })}
         >
-          <LibrarySearchField onQueryChange={setSearch} />
+          <NotebookSearchField onQueryChange={setSearch} />
           <Fab
             color={'primary'}
             size={'small'}

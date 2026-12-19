@@ -28,7 +28,7 @@ describe('App component', () => {
       asyncUtilTimeout: process.env.CI ? 3_000 : 1_000,
       getElementError: (message) => {
         const error = new Error(message);
-        error.name = 'TestingLibraryElementError';
+        error.name = 'TestingNotebookElementError';
         return error;
       },
     });
@@ -110,7 +110,7 @@ describe('App component', () => {
 
   it('never has unsaved changes in notebook lyrics, which autosave', async () => {
     await act(() => render(<App />));
-    await platformDelegate.invoke('library-file-changed', { id: 'a.lyrics' });
+    await platformDelegate.invoke('notebook-file-changed', { id: 'a.lyrics' });
 
     const editor = await screen.findByRole('textbox');
     await userEvent.type(editor, 'written a moment ago');
@@ -187,10 +187,10 @@ describe('App component', () => {
     const editor = await screen.findByRole('textbox');
     await userEvent.type(editor, 'Going back');
 
-    await platformDelegate.invoke('library-list-requested');
+    await platformDelegate.invoke('notebook-list-requested');
 
     expect<unknown>(platformDelegate.send).toHaveBeenCalledWith(
-      'library-list-attempt',
+      'notebook-list-attempt',
       'Going back',
     );
   });

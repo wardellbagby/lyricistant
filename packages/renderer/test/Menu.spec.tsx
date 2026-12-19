@@ -16,7 +16,7 @@ describe('Menu component', () => {
     configure({
       getElementError: (message) => {
         const error = new Error(message);
-        error.name = 'TestingLibraryElementError';
+        error.name = 'TestingNotebookElementError';
         return error;
       },
     });
@@ -102,7 +102,7 @@ describe('Menu component', () => {
     expect(onDownloadClicked).toHaveBeenCalled();
   });
 
-  it('shows file history for files outside the library', async () => {
+  it('shows file history for files outside the notebook', async () => {
     render(<Menu />);
     await platformDelegate.invoke('ui-config', {
       showOpen: true,
@@ -118,31 +118,31 @@ describe('Menu component', () => {
     ).toBeTruthy();
   });
 
-  it('goes back to the library with a back button', async () => {
-    const onLibraryClicked = jest.fn();
+  it('goes back to the notebook with a back button', async () => {
+    const onNotebookClicked = jest.fn();
 
-    render(<Menu onLibraryClicked={onLibraryClicked} />);
+    render(<Menu onNotebookClicked={onNotebookClicked} />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Back to library' }),
+      screen.getByRole('button', { name: 'Back to notebook' }),
     );
 
-    expect(onLibraryClicked).toHaveBeenCalled();
+    expect(onNotebookClicked).toHaveBeenCalled();
   });
 
   it('hides the back button in readonly mode', () => {
     render(
       <ReadOnlyModeContext.Provider value={true}>
-        <Menu onLibraryClicked={jest.fn()} isLibraryFile />
+        <Menu onNotebookClicked={jest.fn()} isNotebookFile />
       </ReadOnlyModeContext.Provider>,
     );
 
     expect(
-      screen.queryByRole('button', { name: 'Back to library' }),
+      screen.queryByRole('button', { name: 'Back to notebook' }),
     ).toBeNull();
   });
 
-  it('hides new, open, and save for lyrics in the library', async () => {
-    render(<Menu onLibraryClicked={jest.fn()} isLibraryFile />);
+  it('hides new, open, and save for lyrics in the notebook', async () => {
+    render(<Menu onNotebookClicked={jest.fn()} isNotebookFile />);
     await platformDelegate.invoke('ui-config', {
       showOpen: true,
       showNotebook: true,
@@ -153,14 +153,14 @@ describe('Menu component', () => {
     });
 
     expect(
-      screen.getByRole('button', { name: 'Back to library' }),
+      screen.getByRole('button', { name: 'Back to notebook' }),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'New file' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open file' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save file' })).toBeNull();
   });
 
-  it('keeps file history for lyrics in the library in the overflow menu', async () => {
+  it('keeps file history for lyrics in the notebook in the overflow menu', async () => {
     const onFileHistoryClicked = jest.fn();
     window.matchMedia = ((query: string) => ({
       matches: true,
@@ -169,7 +169,7 @@ describe('Menu component', () => {
       removeEventListener: jest.fn(),
     })) as unknown as typeof window.matchMedia;
 
-    render(<Menu isLibraryFile onFileHistoryClicked={onFileHistoryClicked} />);
+    render(<Menu isNotebookFile onFileHistoryClicked={onFileHistoryClicked} />);
     await platformDelegate.invoke('ui-config', {
       showOpen: false,
       showNotebook: true,

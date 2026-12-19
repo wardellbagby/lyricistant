@@ -4,11 +4,11 @@ import {
   StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 import { UiConfig } from '@lyricistant/common/ui/UiConfig';
-import { formatLastModified } from '@lyricistant/renderer/library/formatLastModified';
+import { formatLastModified } from '@lyricistant/renderer/notebook/formatLastModified';
 import {
-  LibraryScreen,
+  NotebookScreen,
   useLeaveEditor,
-} from '@lyricistant/renderer/library/LibraryScreen';
+} from '@lyricistant/renderer/notebook/NotebookScreen';
 import { configure, screen, within } from '@testing-library/dom';
 import { act, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -67,7 +67,7 @@ const fakeLayout = (
     });
 };
 
-describe('Library screen', () => {
+describe('Notebook screen', () => {
   let platformDelegate: MockPlatformDelegate;
   let restoreLayout: () => void;
 
@@ -104,8 +104,8 @@ describe('Library screen', () => {
     window.platformDelegate = platformDelegate;
     window.logger = new MockLogger();
 
-    await act(() => render(<LibraryScreen />));
-    await platformDelegate.invoke('library-listed', entries);
+    await act(() => render(<NotebookScreen />));
+    await platformDelegate.invoke('notebook-listed', entries);
   });
 
   afterEach(() => {
@@ -129,34 +129,34 @@ describe('Library screen', () => {
     });
 
     it('shows a spinner while syncing', async () => {
-      await platformDelegate.invoke('library-sync-status', 'syncing');
+      await platformDelegate.invoke('notebook-sync-status', 'syncing');
 
       expect(screen.getByLabelText('Syncing')).toBeTruthy();
       expect(screen.queryByLabelText('Synced. Sync again')).toBeNull();
     });
 
     it('shows a checkmark once synced', async () => {
-      await platformDelegate.invoke('library-sync-status', 'syncing');
-      await platformDelegate.invoke('library-sync-status', 'synced');
+      await platformDelegate.invoke('notebook-sync-status', 'syncing');
+      await platformDelegate.invoke('notebook-sync-status', 'synced');
 
       expect(screen.getByLabelText('Synced. Sync again')).toBeTruthy();
       expect(screen.queryByLabelText('Syncing')).toBeNull();
     });
 
     it('shows nothing when syncing is unavailable', async () => {
-      await platformDelegate.invoke('library-sync-status', 'synced');
-      await platformDelegate.invoke('library-sync-status', 'unavailable');
+      await platformDelegate.invoke('notebook-sync-status', 'synced');
+      await platformDelegate.invoke('notebook-sync-status', 'unavailable');
 
       expect(screen.queryByLabelText('Syncing')).toBeNull();
       expect(screen.queryByLabelText('Synced. Sync again')).toBeNull();
     });
 
     it('asks the platform to sync when the checkmark is pressed', async () => {
-      await platformDelegate.invoke('library-sync-status', 'synced');
+      await platformDelegate.invoke('notebook-sync-status', 'synced');
 
       await userEvent.click(screen.getByLabelText('Synced. Sync again'));
 
-      expect(sent()).toHaveBeenCalledWith('library-sync-attempt');
+      expect(sent()).toHaveBeenCalledWith('notebook-sync-attempt');
     });
   });
 
@@ -179,12 +179,12 @@ describe('Library screen', () => {
         screen.getByRole('menuitem', { name: 'Export all lyrics' }),
       );
 
-      expect(sent()).toHaveBeenCalledWith('library-export-attempt');
+      expect(sent()).toHaveBeenCalledWith('notebook-export-attempt');
     });
 
     it('cannot export when there is nothing to export', async () => {
       await showOpen(true);
-      await platformDelegate.invoke('library-listed', []);
+      await platformDelegate.invoke('notebook-listed', []);
 
       await userEvent.click(screen.getByLabelText('More options'));
 
@@ -206,13 +206,13 @@ describe('Library screen', () => {
     });
 
     it('says how many lyrics were exported', async () => {
-      await platformDelegate.invoke('library-export-ended', 1);
+      await platformDelegate.invoke('notebook-export-ended', 1);
 
       expect(await screen.findByText('Exported 1 lyric.')).toBeTruthy();
     });
 
     it('says when exporting failed', async () => {
-      await platformDelegate.invoke('library-export-ended', null);
+      await platformDelegate.invoke('notebook-export-ended', null);
 
       expect(
         await screen.findByText("Couldn't export your lyrics."),
@@ -227,11 +227,11 @@ describe('Library screen', () => {
         screen.getByRole('menuitem', { name: 'Delete all lyrics' }),
       );
 
-      expect(sent()).toHaveBeenCalledWith('library-delete-all-attempt');
+      expect(sent()).toHaveBeenCalledWith('notebook-delete-all-attempt');
     });
 
     it('cannot delete everything when there is nothing to delete', async () => {
-      await platformDelegate.invoke('library-listed', []);
+      await platformDelegate.invoke('notebook-listed', []);
 
       await userEvent.click(screen.getByLabelText('More options'));
 
@@ -243,13 +243,13 @@ describe('Library screen', () => {
     });
 
     it('says how many lyrics were deleted', async () => {
-      await platformDelegate.invoke('library-delete-all-ended', 2);
+      await platformDelegate.invoke('notebook-delete-all-ended', 2);
 
       expect(await screen.findByText('Deleted 2 lyrics.')).toBeTruthy();
     });
 
     it('says when there was nothing to delete', async () => {
-      await platformDelegate.invoke('library-delete-all-ended', 0);
+      await platformDelegate.invoke('notebook-delete-all-ended', 0);
 
       expect(
         await screen.findByText(
@@ -259,7 +259,7 @@ describe('Library screen', () => {
     });
 
     it('says when deleting failed', async () => {
-      await platformDelegate.invoke('library-delete-all-ended', null);
+      await platformDelegate.invoke('notebook-delete-all-ended', null);
 
       expect(
         await screen.findByText("Couldn't delete all of your lyrics."),
@@ -286,7 +286,7 @@ describe('Library screen', () => {
         screen.getByRole('menuitem', { name: 'Import lyrics' }),
       );
 
-      expect(sent()).toHaveBeenCalledWith('library-import-attempt');
+      expect(sent()).toHaveBeenCalledWith('notebook-import-attempt');
     });
 
     it('does not offer to import when the platform cannot', async () => {
@@ -301,13 +301,13 @@ describe('Library screen', () => {
     });
 
     it('says how many lyrics were imported', async () => {
-      await platformDelegate.invoke('library-import-ended', 3, 0);
+      await platformDelegate.invoke('notebook-import-ended', 3, 0);
 
       expect(await screen.findByText('Imported 3 lyrics.')).toBeTruthy();
     });
 
     it('says when some lyrics could not be imported', async () => {
-      await platformDelegate.invoke('library-import-ended', 1, 2);
+      await platformDelegate.invoke('notebook-import-ended', 1, 2);
 
       expect(
         await screen.findByText("Imported 1 lyric. 2 couldn't be imported."),
@@ -315,7 +315,7 @@ describe('Library screen', () => {
     });
 
     it('says when nothing could be imported', async () => {
-      await platformDelegate.invoke('library-import-ended', 0, 2);
+      await platformDelegate.invoke('notebook-import-ended', 0, 2);
 
       expect(
         await screen.findByText("Couldn't import any lyrics."),
@@ -331,7 +331,7 @@ describe('Library screen', () => {
     await platformDelegate.invoke('prefs-updated', {
       storageMode: StorageMode.Files,
     } as PreferencesData);
-    await platformDelegate.invoke('library-listed', entries);
+    await platformDelegate.invoke('notebook-listed', entries);
 
     await waitFor(() => expect(screen.queryByText('Notebook')).toBeNull());
   });
@@ -345,13 +345,13 @@ describe('Library screen', () => {
       showBrowserWarning: false,
       promptOnUrlChange: false,
     } as UiConfig);
-    await platformDelegate.invoke('library-listed', entries);
+    await platformDelegate.invoke('notebook-listed', entries);
 
     await waitFor(() => expect(screen.queryByText('Notebook')).toBeNull());
   });
 
   it('shows an empty state', async () => {
-    await platformDelegate.invoke('library-listed', []);
+    await platformDelegate.invoke('notebook-listed', []);
 
     expect(screen.getByText(/No lyrics yet/)).toBeTruthy();
     expect(screen.queryByPlaceholderText('Search')).toBeNull();
@@ -359,20 +359,20 @@ describe('Library screen', () => {
   });
 
   it('creates lyrics from the empty state', async () => {
-    await platformDelegate.invoke('library-listed', []);
+    await platformDelegate.invoke('notebook-listed', []);
     await userEvent.click(
       screen.getByRole('button', { name: 'Start writing' }),
     );
 
-    expect(sent()).toHaveBeenCalledWith('library-new-attempt');
+    expect(sent()).toHaveBeenCalledWith('notebook-new-attempt');
   });
 
   it('asks the platform to open and create lyrics', async () => {
     await userEvent.click(screen.getByText('First'));
     await userEvent.click(screen.getByLabelText('New lyrics'));
 
-    expect(sent()).toHaveBeenCalledWith('library-open-attempt', 'a.lyrics');
-    expect(sent()).toHaveBeenCalledWith('library-new-attempt');
+    expect(sent()).toHaveBeenCalledWith('notebook-open-attempt', 'a.lyrics');
+    expect(sent()).toHaveBeenCalledWith('notebook-new-attempt');
   });
 
   it('renames after confirmation', async () => {
@@ -384,7 +384,7 @@ describe('Library screen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
     expect(sent()).toHaveBeenCalledWith(
-      'library-rename-attempt',
+      'notebook-rename-attempt',
       'a.lyrics',
       'Renamed',
     );
@@ -410,7 +410,7 @@ describe('Library screen', () => {
     await userEvent.click(screen.getByText('First'));
 
     expect(screen.queryByRole('menuitem', { name: 'Rename' })).toBeNull();
-    expect(sent()).toHaveBeenCalledWith('library-open-attempt', 'a.lyrics');
+    expect(sent()).toHaveBeenCalledWith('notebook-open-attempt', 'a.lyrics');
   });
 
   it('does not open the lyrics when a long press ends', async () => {
@@ -418,7 +418,7 @@ describe('Library screen', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     expect(sent()).not.toHaveBeenCalledWith(
-      'library-open-attempt',
+      'notebook-open-attempt',
       expect.anything(),
     );
   });
@@ -452,13 +452,13 @@ describe('Library screen', () => {
     await longPress('First');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(sent()).not.toHaveBeenCalledWith(
-      'library-delete-attempt',
+      'notebook-delete-attempt',
       expect.anything(),
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(sent()).toHaveBeenCalledWith('library-delete-attempt', 'a.lyrics');
+    expect(sent()).toHaveBeenCalledWith('notebook-delete-attempt', 'a.lyrics');
   });
 
   describe('searching', () => {
@@ -470,7 +470,7 @@ describe('Library screen', () => {
     const waitForSearch = (query: string) =>
       waitFor(() =>
         expect(sent()).toHaveBeenLastCalledWith(
-          'library-search-attempt',
+          'notebook-search-attempt',
           query,
         ),
       );
@@ -489,7 +489,7 @@ describe('Library screen', () => {
       await waitForSearch('darkness');
       expect(
         sent().mock.calls.filter(
-          ([channel]) => channel === 'library-search-attempt',
+          ([channel]) => channel === 'notebook-search-attempt',
         ),
       ).toHaveLength(1);
     });
@@ -498,7 +498,7 @@ describe('Library screen', () => {
       await typeSearch('darkness');
       await waitForSearch('darkness');
 
-      await platformDelegate.invoke('library-searched', 'darkness', [
+      await platformDelegate.invoke('notebook-searched', 'darkness', [
         darknessResult,
       ]);
 
@@ -514,7 +514,7 @@ describe('Library screen', () => {
       await typeSearch('sec');
       await waitForSearch('sec');
 
-      await platformDelegate.invoke('library-searched', 'sec', [
+      await platformDelegate.invoke('notebook-searched', 'sec', [
         {
           entry: entries[0],
           titleHighlights: [{ start: 0, end: 3 }],
@@ -531,7 +531,7 @@ describe('Library screen', () => {
       await typeSearch('darkness');
       await waitForSearch('darkness');
 
-      await platformDelegate.invoke('library-searched', 'dark', []);
+      await platformDelegate.invoke('notebook-searched', 'dark', []);
 
       expect(screen.getAllByRole('listitem')).toHaveLength(2);
     });
@@ -541,7 +541,7 @@ describe('Library screen', () => {
       await waitForSearch('nothing like this');
 
       await platformDelegate.invoke(
-        'library-searched',
+        'notebook-searched',
         'nothing like this',
         [],
       );
@@ -550,12 +550,12 @@ describe('Library screen', () => {
       expect(screen.getByText(/No lyrics match/)).toBeTruthy();
     });
 
-    it('searches again when the library changes', async () => {
+    it('searches again when the notebook changes', async () => {
       await typeSearch('darkness');
       await waitForSearch('darkness');
       sent().mockClear();
 
-      await platformDelegate.invoke('library-listed', [entries[1]]);
+      await platformDelegate.invoke('notebook-listed', [entries[1]]);
 
       await waitForSearch('darkness');
     });
@@ -569,7 +569,7 @@ describe('Library screen', () => {
       );
       expect(screen.getByRole('status')).toBeTruthy();
 
-      await platformDelegate.invoke('library-searched', 'darkness', [
+      await platformDelegate.invoke('notebook-searched', 'darkness', [
         darknessResult,
       ]);
       // It stays up for a little while, so it doesn't flicker.
@@ -584,7 +584,7 @@ describe('Library screen', () => {
     it('does not show a loading screen for a quick search', async () => {
       await typeSearch('darkness');
       await waitForSearch('darkness');
-      await platformDelegate.invoke('library-searched', 'darkness', [
+      await platformDelegate.invoke('notebook-searched', 'darkness', [
         darknessResult,
       ]);
 
@@ -596,7 +596,7 @@ describe('Library screen', () => {
     it('shows everything again when the search is cleared', async () => {
       await typeSearch('darkness');
       await waitForSearch('darkness');
-      await platformDelegate.invoke('library-searched', 'darkness', [
+      await platformDelegate.invoke('notebook-searched', 'darkness', [
         darknessResult,
       ]);
 
@@ -618,7 +618,7 @@ describe('Library screen', () => {
     // Every card is 72px tall, so only about a dozen rows fit in the 800px list.
     const restoreCardLayout = fakeLayout({ offsetHeight: 72 });
     try {
-      await platformDelegate.invoke('library-listed', many);
+      await platformDelegate.invoke('notebook-listed', many);
 
       const items = screen.getAllByRole('listitem');
       expect(items.length).toBeGreaterThan(0);
@@ -650,7 +650,7 @@ describe('Library screen', () => {
     await platformDelegate.invoke('file-opened', undefined, 'text', true);
     await waitForHidden();
 
-    await platformDelegate.invoke('library-listed', entries);
+    await platformDelegate.invoke('notebook-listed', entries);
 
     expect(screen.getByLabelText('New lyrics')).toBeTruthy();
   });
@@ -658,26 +658,26 @@ describe('Library screen', () => {
   it('tells the platform once the editor has slid away', async () => {
     await platformDelegate.invoke('file-opened', undefined, 'text', true);
     await waitForHidden();
-    await platformDelegate.invoke('library-listed', entries);
+    await platformDelegate.invoke('notebook-listed', entries);
 
     // Not while it's still on its way out, or its reset would show.
-    expect(sent()).not.toHaveBeenCalledWith('library-shown');
-    await waitFor(() => expect(sent()).toHaveBeenCalledWith('library-shown'));
+    expect(sent()).not.toHaveBeenCalledWith('notebook-shown');
+    await waitFor(() => expect(sent()).toHaveBeenCalledWith('notebook-shown'));
   });
 
   it('keeps the hidden editor from taking focus while the notebook shows', async () => {
     cleanup();
     await act(() =>
       render(
-        <LibraryScreen>
+        <NotebookScreen>
           <button>Editor button</button>
-        </LibraryScreen>,
+        </NotebookScreen>,
       ),
     );
     const editorLayer = () =>
       screen.getByText('Editor button').parentElement as HTMLElement;
 
-    await platformDelegate.invoke('library-listed', entries);
+    await platformDelegate.invoke('notebook-listed', entries);
     // Focus left in the editor can scroll the notebook out of view.
     expect(editorLayer().hasAttribute('inert')).toBe(true);
 
@@ -699,9 +699,9 @@ describe('Library screen', () => {
       cleanup();
       await act(() =>
         render(
-          <LibraryScreen>
+          <NotebookScreen>
             <BackButton />
-          </LibraryScreen>,
+          </NotebookScreen>,
         ),
       );
       await platformDelegate.invoke('file-opened', undefined, 'text', true);
@@ -722,7 +722,7 @@ describe('Library screen', () => {
       expect(progress()).toBeNull();
       await waitFor(() => expect(progress()).not.toBeNull());
 
-      await platformDelegate.invoke('library-listed', entries);
+      await platformDelegate.invoke('notebook-listed', entries);
       await waitFor(() => expect(progress()).toBeNull());
     });
 

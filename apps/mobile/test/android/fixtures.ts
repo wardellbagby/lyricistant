@@ -75,7 +75,7 @@ export const test = base.extend<object, { device: AndroidDevice }>({
     // Mocks apply to new requests only, so reload with them in place.
     await page.reload();
     await waitForAppReady(page);
-    // The app launches into the lyrics library; the shared tests need the editor.
+    // The app launches into the lyrics notebook; the shared tests need the editor.
     await enterEditor(page);
 
     await use(page);

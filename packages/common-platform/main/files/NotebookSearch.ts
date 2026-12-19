@@ -1,9 +1,9 @@
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
 import {
   HighlightedText,
-  LibrarySearchResult,
+  NotebookSearchResult,
   TextRange,
-} from '@lyricistant/common/files/LibrarySearchResult';
+} from '@lyricistant/common/files/NotebookSearchResult';
 
 /**
  * Text folded into the form that searches match against, along with where each
@@ -21,7 +21,7 @@ export interface FoldedText {
 
 /** Lyrics prepared ahead of time so that searching them is quick. */
 export interface SearchableLyrics {
-  entry: LibraryEntry;
+  entry: NotebookEntry;
   title: FoldedText;
   /** Every non-empty line of the lyrics, trimmed. */
   lines: FoldedText[];
@@ -78,7 +78,7 @@ export const toSearchTerms = (query: string): string[] => [
 
 /** Prepares lyrics to be searched with {@link searchLyrics}. */
 export const toSearchableLyrics = (
-  entry: LibraryEntry,
+  entry: NotebookEntry,
   lyrics: string,
 ): SearchableLyrics => ({
   entry,
@@ -172,13 +172,13 @@ const toSnippet = (line: FoldedText, terms: string[]): HighlightedText => {
 export const searchLyrics = (
   query: string,
   lyrics: SearchableLyrics[],
-): LibrarySearchResult[] => {
+): NotebookSearchResult[] => {
   const terms = toSearchTerms(query);
   if (terms.length === 0) {
     return [];
   }
 
-  const ranked: Array<{ result: LibrarySearchResult; rank: number }> = [];
+  const ranked: Array<{ result: NotebookSearchResult; rank: number }> = [];
   for (const { entry, title, lines } of lyrics) {
     const termsInTitle = terms.filter((term) => title.folded.includes(term));
     const isEveryTermFound = terms.every(

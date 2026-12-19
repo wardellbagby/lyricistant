@@ -36,7 +36,7 @@ describe('Quit manager', () => {
     rendererDelegate = new MockRendererDelegate();
     appData = mock();
     fileManager = mock();
-    fileManager.flushLibraryFile.mockImplementation(async () => {
+    fileManager.flushNotebookFile.mockImplementation(async () => {
       order.push('flushed');
     });
     window = mock();
@@ -85,7 +85,7 @@ describe('Quit manager', () => {
   });
 
   it('closes anyway if saving fails', async () => {
-    fileManager.flushLibraryFile.mockRejectedValue(new Error('disk full'));
+    fileManager.flushNotebookFile.mockRejectedValue(new Error('disk full'));
 
     manager.attemptQuit();
     await flushPromises();
@@ -95,7 +95,7 @@ describe('Quit manager', () => {
   });
 
   it('closes anyway if the renderer never answers', async () => {
-    fileManager.flushLibraryFile.mockReturnValue(new Promise(() => undefined));
+    fileManager.flushNotebookFile.mockReturnValue(new Promise(() => undefined));
 
     manager.attemptQuit();
     jest.advanceTimersByTime(2500);

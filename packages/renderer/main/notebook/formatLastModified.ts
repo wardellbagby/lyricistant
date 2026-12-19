@@ -1,5 +1,5 @@
 /**
- * Formats when lyrics were last modified for the library list. Today's lyrics
+ * Formats when lyrics were last modified for the notebook list. Today's lyrics
  * show their time; everything else shows its date.
  *
  * @param lastModified Milliseconds since the epoch.

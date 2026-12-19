@@ -1,7 +1,7 @@
 import expect from 'expect';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
-import { LibraryManager } from '@lyricistant/common-platform/files/LibraryManager';
-import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
+import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 import {
   ColorScheme,
   DefaultFileType,
@@ -12,7 +12,7 @@ import {
   StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
 import { UiConfig } from '@lyricistant/common/ui/UiConfig';
-import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
+import { NotebookSearchResult } from '@lyricistant/common/files/NotebookSearchResult';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { FileHandler } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { Preferences } from '@lyricistant/common-platform/preferences/Preferences';
@@ -29,14 +29,14 @@ const fullPreferences: PreferencesData = {
   storageMode: StorageMode.Notebook,
 };
 
-describe('Library Manager', () => {
+describe('Notebook Manager', () => {
   let rendererDelegate: MockRendererDelegate;
   let fileManager: MockProxy<FileManager>;
-  let library: MockProxy<LyricsLibrary>;
+  let notebook: MockProxy<LyricsNotebook>;
   let preferences: MockProxy<Preferences>;
   let files: MockProxy<Files>;
   let textHandler: MockProxy<FileHandler>;
-  let libraryManager: LibraryManager;
+  let notebookManager: NotebookManager;
   let onLaunch: () => Promise<void> | void;
   let uiConfig: UiConfig;
   const entries = [
@@ -55,7 +55,7 @@ describe('Library Manager', () => {
     fileManager = mock();
     fileManager.confirmDiscardUnsaved.mockResolvedValue(true);
     fileManager.getUnsavedText.mockResolvedValue(null);
-    library = mock();
+    notebook = mock();
     preferences = mock();
     uiConfig = {
       showNotebook: true,
@@ -71,62 +71,62 @@ describe('Library Manager', () => {
       file.metadata.path.endsWith('.txt'),
     );
     preferences.getPreferences.mockResolvedValue({});
-    library.listEntries.mockResolvedValue(entries);
+    notebook.listEntries.mockResolvedValue(entries);
     fileManager.addRendererReadyListener.mockImplementation((listener) => {
       onLaunch = listener;
     });
-    libraryManager = new LibraryManager(
+    notebookManager = new NotebookManager(
       rendererDelegate,
       fileManager,
-      library,
+      notebook,
       preferences,
       files,
       [textHandler],
       () => uiConfig,
       mock(),
     );
-    libraryManager.register();
+    notebookManager.register();
   });
 
-  it('holds the library until the app has launched', async () => {
-    await rendererDelegate.invokeRendererListenerSetListener('library-listed');
+  it('holds the notebook until the app has launched', async () => {
+    await rendererDelegate.invokeRendererListenerSetListener('notebook-listed');
 
     expect(rendererDelegate.send).not.toHaveBeenCalled();
 
     await onLaunch();
 
     expect(rendererDelegate.send).toHaveBeenCalledWith(
-      'library-listed',
+      'notebook-listed',
       entries,
     );
   });
 
   it('starts new lyrics on launch when the notebook is empty', async () => {
-    library.listEntries.mockResolvedValue([]);
+    notebook.listEntries.mockResolvedValue([]);
 
     await onLaunch();
 
-    expect(fileManager.createLibraryFile).toHaveBeenCalled();
+    expect(fileManager.createNotebookFile).toHaveBeenCalled();
   });
 
   it('shows the notebook on launch when it has lyrics', async () => {
     await onLaunch();
 
-    expect(fileManager.createLibraryFile).not.toHaveBeenCalled();
+    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
   });
 
   it('keeps a file the app was launched with', async () => {
-    library.listEntries.mockResolvedValue([]);
+    notebook.listEntries.mockResolvedValue([]);
     fileManager.hasCurrentFile.mockReturnValue(true);
 
     await onLaunch();
 
-    expect(fileManager.createLibraryFile).not.toHaveBeenCalled();
+    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
   });
 
   it('never uses the notebook on platforms that cannot store lyrics', async () => {
     uiConfig.showNotebook = false;
-    library.listEntries.mockResolvedValue([]);
+    notebook.listEntries.mockResolvedValue([]);
 
     await onLaunch();
     await rendererDelegate.invoke('save-prefs', {
@@ -138,26 +138,26 @@ describe('Library Manager', () => {
       storageMode: StorageMode.Notebook,
     });
 
-    expect(fileManager.createLibraryFile).not.toHaveBeenCalled();
-    expect(fileManager.closeLibraryFile).not.toHaveBeenCalled();
+    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
+    expect(fileManager.closeNotebookFile).not.toHaveBeenCalled();
   });
 
   it('opens on a blank file instead of the notebook in files mode', async () => {
     preferences.getPreferences.mockResolvedValue({
       storageMode: StorageMode.Files,
     });
-    library.listEntries.mockResolvedValue([]);
+    notebook.listEntries.mockResolvedValue([]);
 
     await onLaunch();
 
-    expect(fileManager.createLibraryFile).not.toHaveBeenCalled();
+    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
   });
 
   it('keeps unsaved text as new lyrics when switched to the notebook', async () => {
     preferences.getPreferences.mockResolvedValue({
       storageMode: StorageMode.Files,
     });
-    library.listEntries.mockResolvedValue([]);
+    notebook.listEntries.mockResolvedValue([]);
     await onLaunch();
     fileManager.getUnsavedText.mockResolvedValue('Written in files mode');
 
@@ -166,7 +166,7 @@ describe('Library Manager', () => {
       storageMode: StorageMode.Notebook,
     });
 
-    expect(fileManager.createLibraryFile).toHaveBeenCalledWith(
+    expect(fileManager.createNotebookFile).toHaveBeenCalledWith(
       'Written in files mode',
     );
   });
@@ -183,10 +183,10 @@ describe('Library Manager', () => {
       storageMode: StorageMode.Notebook,
     });
 
-    expect(fileManager.createLibraryFile).toHaveBeenCalledWith(
+    expect(fileManager.createNotebookFile).toHaveBeenCalledWith(
       'Written in files mode',
     );
-    expect(fileManager.closeLibraryFile).toHaveBeenCalledWith(
+    expect(fileManager.closeNotebookFile).toHaveBeenCalledWith(
       'Written in files mode',
       { resetEditor: false },
     );
@@ -195,11 +195,11 @@ describe('Library Manager', () => {
   it('does not open new or existing lyrics over unsaved changes the user keeps', async () => {
     fileManager.confirmDiscardUnsaved.mockResolvedValue(false);
 
-    await rendererDelegate.invoke('library-new-attempt');
-    await rendererDelegate.invoke('library-open-attempt', 'a.lyrics');
+    await rendererDelegate.invoke('notebook-new-attempt');
+    await rendererDelegate.invoke('notebook-open-attempt', 'a.lyrics');
 
-    expect(fileManager.createLibraryFile).not.toHaveBeenCalled();
-    expect(fileManager.openLibraryFile).not.toHaveBeenCalled();
+    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
+    expect(fileManager.openNotebookFile).not.toHaveBeenCalled();
   });
 
   it('does not bring the notebook over lyrics being written when it refreshes', async () => {
@@ -207,31 +207,33 @@ describe('Library Manager', () => {
     rendererDelegate.send.mockClear();
     fileManager.hasCurrentFile.mockReturnValue(true);
 
-    await libraryManager.refreshLibrary();
+    await notebookManager.refreshNotebook();
 
     expect(rendererDelegate.send).not.toHaveBeenCalled();
     // Still listed again next time, since a sync changed the storage.
-    expect(library.invalidate).toHaveBeenCalled();
+    expect(notebook.invalidate).toHaveBeenCalled();
   });
 
   it('lists the storage again when it refreshes', async () => {
     await onLaunch();
 
-    await libraryManager.refreshLibrary();
+    await notebookManager.refreshNotebook();
 
-    const [listed] = library.listEntries.mock.invocationCallOrder.slice(-1);
-    expect(library.invalidate.mock.invocationCallOrder[0]).toBeLessThan(listed);
+    const [listed] = notebook.listEntries.mock.invocationCallOrder.slice(-1);
+    expect(notebook.invalidate.mock.invocationCallOrder[0]).toBeLessThan(
+      listed,
+    );
   });
 
   it('does not refresh before the app has launched', async () => {
-    await libraryManager.refreshLibrary();
+    await notebookManager.refreshNotebook();
 
     expect(rendererDelegate.send).not.toHaveBeenCalled();
   });
 
   it('tells listeners when the user switches between the notebook and files', async () => {
     const listener = jest.fn();
-    libraryManager.addStorageModeListener(listener);
+    notebookManager.addStorageModeListener(listener);
     await onLaunch();
 
     await rendererDelegate.invoke('save-prefs', {
@@ -249,7 +251,7 @@ describe('Library Manager', () => {
 
   it('does not tell listeners when the mode did not change', async () => {
     const listener = jest.fn();
-    libraryManager.addStorageModeListener(listener);
+    notebookManager.addStorageModeListener(listener);
     await onLaunch();
 
     await rendererDelegate.invoke('save-prefs', {
@@ -261,22 +263,22 @@ describe('Library Manager', () => {
   });
 
   it('says whether lyrics are kept in the notebook', async () => {
-    expect(await libraryManager.isNotebook()).toBe(true);
+    expect(await notebookManager.isNotebook()).toBe(true);
 
     uiConfig.showNotebook = false;
-    expect(await libraryManager.isNotebook()).toBe(false);
+    expect(await notebookManager.isNotebook()).toBe(false);
   });
 
   it('leaves the notebook when switched to files mode', async () => {
     await onLaunch();
-    fileManager.getCurrentLibraryId.mockReturnValue(null);
+    fileManager.getCurrentNotebookId.mockReturnValue(null);
 
     await rendererDelegate.invoke('save-prefs', {
       ...fullPreferences,
       storageMode: StorageMode.Files,
     });
 
-    expect(fileManager.closeLibraryFile).toHaveBeenCalled();
+    expect(fileManager.closeNotebookFile).toHaveBeenCalled();
   });
 
   it('shows the notebook when switched back from files mode', async () => {
@@ -291,92 +293,92 @@ describe('Library Manager', () => {
     });
 
     expect(rendererDelegate.send).toHaveBeenLastCalledWith(
-      'library-listed',
+      'notebook-listed',
       entries,
     );
   });
 
-  it('sends the library when the renderer starts listening after launch', async () => {
+  it('sends the notebook when the renderer starts listening after launch', async () => {
     await onLaunch();
     rendererDelegate.send.mockClear();
-    await rendererDelegate.invokeRendererListenerSetListener('library-listed');
+    await rendererDelegate.invokeRendererListenerSetListener('notebook-listed');
 
     expect(rendererDelegate.send).toHaveBeenCalledWith(
-      'library-listed',
+      'notebook-listed',
       entries,
     );
   });
 
   it('closes the current file then lists when asked to list', async () => {
-    await rendererDelegate.invoke('library-list-attempt', 'text');
+    await rendererDelegate.invoke('notebook-list-attempt', 'text');
 
-    expect(fileManager.closeLibraryFile).toHaveBeenCalledWith('text', {
+    expect(fileManager.closeNotebookFile).toHaveBeenCalledWith('text', {
       resetEditor: false,
     });
     expect(rendererDelegate.send).toHaveBeenCalledWith(
-      'library-listed',
+      'notebook-listed',
       entries,
     );
   });
 
   it('resets the editor only once the renderer has shown the list', async () => {
     const shown = jest.fn();
-    libraryManager.addLibraryShownListener(shown);
-    fileManager.closeLibraryFile.mockResolvedValue(true);
+    notebookManager.addNotebookShownListener(shown);
+    fileManager.closeNotebookFile.mockResolvedValue(true);
 
-    await rendererDelegate.invoke('library-list-attempt', 'text');
+    await rendererDelegate.invoke('notebook-list-attempt', 'text');
 
     expect(rendererDelegate.send).toHaveBeenCalledWith(
-      'library-listed',
+      'notebook-listed',
       entries,
     );
-    expect(fileManager.resetClosedLibraryFile).not.toHaveBeenCalled();
+    expect(fileManager.resetClosedNotebookFile).not.toHaveBeenCalled();
     expect(shown).not.toHaveBeenCalled();
 
-    fileManager.resetClosedLibraryFile.mockReturnValue(true);
-    await rendererDelegate.invoke('library-shown');
+    fileManager.resetClosedNotebookFile.mockReturnValue(true);
+    await rendererDelegate.invoke('notebook-shown');
 
-    expect(fileManager.resetClosedLibraryFile).toHaveBeenCalled();
+    expect(fileManager.resetClosedNotebookFile).toHaveBeenCalled();
     expect(shown).toHaveBeenCalledTimes(1);
   });
 
   it('says the list was shown right away when no lyrics were open', async () => {
     const shown = jest.fn();
-    libraryManager.addLibraryShownListener(shown);
-    fileManager.closeLibraryFile.mockResolvedValue(false);
+    notebookManager.addNotebookShownListener(shown);
+    fileManager.closeNotebookFile.mockResolvedValue(false);
 
-    await rendererDelegate.invoke('library-list-attempt');
+    await rendererDelegate.invoke('notebook-list-attempt');
     expect(shown).toHaveBeenCalledTimes(1);
 
     // The renderer still says so once it's done animating; that's not twice.
-    await rendererDelegate.invoke('library-shown');
+    await rendererDelegate.invoke('notebook-shown');
     expect(shown).toHaveBeenCalledTimes(1);
   });
 
-  it('creates and opens library files', async () => {
-    await rendererDelegate.invoke('library-new-attempt');
-    await rendererDelegate.invoke('library-open-attempt', 'a.lyrics');
+  it('creates and opens notebook files', async () => {
+    await rendererDelegate.invoke('notebook-new-attempt');
+    await rendererDelegate.invoke('notebook-open-attempt', 'a.lyrics');
 
-    expect(fileManager.createLibraryFile).toHaveBeenCalled();
-    expect(fileManager.openLibraryFile).toHaveBeenCalledWith('a.lyrics');
+    expect(fileManager.createNotebookFile).toHaveBeenCalled();
+    expect(fileManager.openNotebookFile).toHaveBeenCalledWith('a.lyrics');
   });
 
   it('renames and re-lists', async () => {
-    await rendererDelegate.invoke('library-rename-attempt', 'a.lyrics', 'New');
+    await rendererDelegate.invoke('notebook-rename-attempt', 'a.lyrics', 'New');
 
-    expect(library.rename).toHaveBeenCalledWith('a.lyrics', 'New');
+    expect(notebook.rename).toHaveBeenCalledWith('a.lyrics', 'New');
     expect(rendererDelegate.send).toHaveBeenCalledWith(
-      'library-listed',
+      'notebook-listed',
       entries,
     );
   });
 
   it('deletes and re-lists', async () => {
-    await rendererDelegate.invoke('library-delete-attempt', 'a.lyrics');
+    await rendererDelegate.invoke('notebook-delete-attempt', 'a.lyrics');
 
-    expect(library.delete).toHaveBeenCalledWith('a.lyrics');
+    expect(notebook.delete).toHaveBeenCalledWith('a.lyrics');
     expect(rendererDelegate.send).toHaveBeenCalledWith(
-      'library-listed',
+      'notebook-listed',
       entries,
     );
   });
@@ -391,9 +393,9 @@ describe('Library Manager', () => {
 
     it('asks first, then deletes every lyric and says how many', async () => {
       answer('Delete all');
-      library.deleteAll.mockResolvedValue(1);
+      notebook.deleteAll.mockResolvedValue(1);
 
-      await rendererDelegate.invoke('library-delete-all-attempt');
+      await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
         'show-dialog',
@@ -404,9 +406,9 @@ describe('Library Manager', () => {
           checkbox: { label: understood, required: true },
         }),
       );
-      expect(library.deleteAll).toHaveBeenCalled();
+      expect(notebook.deleteAll).toHaveBeenCalled();
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-delete-all-ended',
+        'notebook-delete-all-ended',
         1,
       );
     });
@@ -414,12 +416,12 @@ describe('Library Manager', () => {
     it('deletes nothing when the user cancels', async () => {
       answer('Cancel');
 
-      await rendererDelegate.invoke('library-delete-all-attempt');
+      await rendererDelegate.invoke('notebook-delete-all-attempt');
 
-      expect(library.deleteAll).not.toHaveBeenCalled();
-      expect(fileManager.closeLibraryFile).not.toHaveBeenCalled();
+      expect(notebook.deleteAll).not.toHaveBeenCalled();
+      expect(fileManager.closeNotebookFile).not.toHaveBeenCalled();
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
-        'library-delete-all-ended',
+        'notebook-delete-all-ended',
         expect.anything(),
       );
     });
@@ -427,24 +429,24 @@ describe('Library Manager', () => {
     it('deletes nothing unless the user checked that they understand', async () => {
       answer('Delete all', false);
 
-      await rendererDelegate.invoke('library-delete-all-attempt');
+      await rendererDelegate.invoke('notebook-delete-all-attempt');
 
-      expect(library.deleteAll).not.toHaveBeenCalled();
-      expect(fileManager.closeLibraryFile).not.toHaveBeenCalled();
+      expect(notebook.deleteAll).not.toHaveBeenCalled();
+      expect(fileManager.closeNotebookFile).not.toHaveBeenCalled();
     });
 
     it('does not ask when the notebook is already empty', async () => {
-      library.listEntries.mockResolvedValue([]);
+      notebook.listEntries.mockResolvedValue([]);
 
-      await rendererDelegate.invoke('library-delete-all-attempt');
+      await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
         'show-dialog',
         expect.anything(),
       );
-      expect(library.deleteAll).not.toHaveBeenCalled();
+      expect(notebook.deleteAll).not.toHaveBeenCalled();
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-delete-all-ended',
+        'notebook-delete-all-ended',
         0,
       );
     });
@@ -453,7 +455,7 @@ describe('Library Manager', () => {
       uiConfig.showOpen = false;
       answer('Cancel');
 
-      await rendererDelegate.invoke('library-delete-all-attempt');
+      await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
         'show-dialog',
@@ -465,32 +467,32 @@ describe('Library Manager', () => {
 
     it('closes the lyrics being edited without saving, then starts new ones', async () => {
       answer('Delete all');
-      fileManager.getCurrentLibraryId.mockReturnValue('a.lyrics');
+      fileManager.getCurrentNotebookId.mockReturnValue('a.lyrics');
       const order: string[] = [];
-      fileManager.closeLibraryFile.mockImplementation(async (text) => {
+      fileManager.closeNotebookFile.mockImplementation(async (text) => {
         expect(text).toBeUndefined();
         order.push('close');
         return true;
       });
-      library.deleteAll.mockImplementation(async () => {
+      notebook.deleteAll.mockImplementation(async () => {
         order.push('delete');
         return 1;
       });
 
-      await rendererDelegate.invoke('library-delete-all-attempt');
+      await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(order).toEqual(['close', 'delete']);
-      expect(fileManager.createLibraryFile).toHaveBeenCalled();
+      expect(fileManager.createNotebookFile).toHaveBeenCalled();
     });
 
     it('says when deleting failed', async () => {
       answer('Delete all');
-      library.deleteAll.mockRejectedValue(new Error('nope'));
+      notebook.deleteAll.mockRejectedValue(new Error('nope'));
 
-      await rendererDelegate.invoke('library-delete-all-attempt');
+      await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-delete-all-ended',
+        'notebook-delete-all-ended',
         null,
       );
     });
@@ -499,30 +501,30 @@ describe('Library Manager', () => {
   it('autosaves on editor idle', async () => {
     await rendererDelegate.invoke('editor-idle', 'text');
 
-    expect(fileManager.saveLibraryFile).toHaveBeenCalledWith('text');
+    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text');
   });
 
-  it('renames the open file without showing the library', async () => {
+  it('renames the open file without showing the notebook', async () => {
     await rendererDelegate.invoke(
-      'library-rename-current-attempt',
+      'notebook-rename-current-attempt',
       'N',
       'text',
     );
 
-    expect(fileManager.renameCurrentLibraryFile).toHaveBeenCalledWith(
+    expect(fileManager.renameCurrentNotebookFile).toHaveBeenCalledWith(
       'N',
       'text',
     );
     expect(rendererDelegate.send).not.toHaveBeenCalledWith(
-      'library-listed',
+      'notebook-listed',
       expect.anything(),
     );
   });
 
   it('saves promptly when the renderer asks', async () => {
-    await rendererDelegate.invoke('library-save-attempt', 'text');
+    await rendererDelegate.invoke('notebook-save-attempt', 'text');
 
-    expect(fileManager.saveLibraryFile).toHaveBeenCalledWith('text');
+    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text');
   });
 
   describe('importing', () => {
@@ -535,30 +537,30 @@ describe('Library Manager', () => {
       textHandler.load.mockResolvedValue({ lyrics: 'words' });
     });
 
-    it('adds every picked file to the library and reports it', async () => {
+    it('adds every picked file to the notebook and reports it', async () => {
       files.openFiles.mockResolvedValue({
         files: [file('a.txt'), file('b.txt')],
         unreadable: 0,
       });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
-      expect(library.import).toHaveBeenCalledWith(
+      expect(notebook.import).toHaveBeenCalledWith(
         'a.txt',
         { lyrics: 'words' },
         undefined,
       );
-      expect(library.import).toHaveBeenCalledWith(
+      expect(notebook.import).toHaveBeenCalledWith(
         'b.txt',
         { lyrics: 'words' },
         undefined,
       );
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-listed',
+        'notebook-listed',
         entries,
       );
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-import-ended',
+        'notebook-import-ended',
         2,
         0,
       );
@@ -570,9 +572,9 @@ describe('Library Manager', () => {
         unreadable: 0,
       });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
-      expect(library.import).toHaveBeenCalledWith(
+      expect(notebook.import).toHaveBeenCalledWith(
         'a.txt',
         { lyrics: 'words' },
         1234,
@@ -586,11 +588,11 @@ describe('Library Manager', () => {
       });
       textHandler.load.mockRejectedValueOnce(new Error('corrupt'));
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
-      expect(library.import).toHaveBeenCalledTimes(1);
+      expect(notebook.import).toHaveBeenCalledTimes(1);
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-import-ended',
+        'notebook-import-ended',
         1,
         2,
       );
@@ -602,11 +604,11 @@ describe('Library Manager', () => {
         unreadable: 2,
       });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
-      expect(library.import).toHaveBeenCalledTimes(1);
+      expect(notebook.import).toHaveBeenCalledTimes(1);
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-import-ended',
+        'notebook-import-ended',
         1,
         2,
       );
@@ -615,10 +617,10 @@ describe('Library Manager', () => {
     it('reports it when every file was unreadable', async () => {
       files.openFiles.mockResolvedValue({ files: [], unreadable: 3 });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-import-ended',
+        'notebook-import-ended',
         0,
         3,
       );
@@ -633,14 +635,14 @@ describe('Library Manager', () => {
         unreadable: 0,
       });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
-      expect(library.import).toHaveBeenCalledWith(
+      expect(notebook.import).toHaveBeenCalledWith(
         'My Song.txt',
         { lyrics: 'words' },
         undefined,
       );
-      expect(library.import).toHaveBeenCalledWith(
+      expect(notebook.import).toHaveBeenCalledWith(
         'Other.txt',
         { lyrics: 'words' },
         undefined,
@@ -650,11 +652,11 @@ describe('Library Manager', () => {
     it('does nothing when the user cancels', async () => {
       files.openFiles.mockResolvedValue({ files: [], unreadable: 0 });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
-      expect(library.import).not.toHaveBeenCalled();
+      expect(notebook.import).not.toHaveBeenCalled();
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
-        'library-import-ended',
+        'notebook-import-ended',
         expect.anything(),
         expect.anything(),
       );
@@ -666,7 +668,7 @@ describe('Library Manager', () => {
         unreadable: 0,
       });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
         'show-dialog',
@@ -678,13 +680,13 @@ describe('Library Manager', () => {
       );
     });
 
-    it('keeps its progress dialog up until the library is listed', async () => {
+    it('keeps its progress dialog up until the notebook is listed', async () => {
       files.openFiles.mockResolvedValue({
         files: [file('a.txt')],
         unreadable: 0,
       });
       const order: string[] = [];
-      library.listEntries.mockImplementation(async () => {
+      notebook.listEntries.mockImplementation(async () => {
         order.push('list');
         return [];
       });
@@ -692,7 +694,7 @@ describe('Library Manager', () => {
         order.push(channel);
       });
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
       expect(order.indexOf('close-dialog')).toBeGreaterThan(
         order.indexOf('list'),
@@ -702,40 +704,40 @@ describe('Library Manager', () => {
     it('ignores the request on platforms that cannot import', async () => {
       files.openFiles = undefined;
 
-      await rendererDelegate.invoke('library-import-attempt');
+      await rendererDelegate.invoke('notebook-import-attempt');
 
-      expect(library.import).not.toHaveBeenCalled();
+      expect(notebook.import).not.toHaveBeenCalled();
     });
   });
 
   describe('searching', () => {
     it('sends back the results along with the query', async () => {
-      const results: LibrarySearchResult[] = [
+      const results: NotebookSearchResult[] = [
         {
           entry: entries[0],
           titleHighlights: [{ start: 0, end: 1 }],
           snippet: null,
         },
       ];
-      library.search.mockResolvedValue(results);
+      notebook.search.mockResolvedValue(results);
 
-      await rendererDelegate.invoke('library-search-attempt', 'a');
+      await rendererDelegate.invoke('notebook-search-attempt', 'a');
 
-      expect(library.search).toHaveBeenCalledWith('a');
+      expect(notebook.search).toHaveBeenCalledWith('a');
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-searched',
+        'notebook-searched',
         'a',
         results,
       );
     });
 
     it('sends back no results when searching fails', async () => {
-      library.search.mockRejectedValue(new Error('unreadable'));
+      notebook.search.mockRejectedValue(new Error('unreadable'));
 
-      await rendererDelegate.invoke('library-search-attempt', 'a');
+      await rendererDelegate.invoke('notebook-search-attempt', 'a');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-searched',
+        'notebook-searched',
         'a',
         [],
       );
@@ -746,20 +748,20 @@ describe('Library Manager', () => {
     const zip = new ArrayBuffer(4);
 
     beforeEach(() => {
-      library.exportAll.mockResolvedValue({ data: zip, count: 3 });
+      notebook.exportAll.mockResolvedValue({ data: zip, count: 3 });
     });
 
     it('saves the zip and reports how many lyrics are in it', async () => {
       files.saveFile.mockResolvedValue({ path: 'Notebook.zip' });
 
-      await rendererDelegate.invoke('library-export-attempt');
+      await rendererDelegate.invoke('notebook-export-attempt');
 
       expect(files.saveFile).toHaveBeenCalledWith(
         zip,
         'Lyricistant Notebook.zip',
       );
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-export-ended',
+        'notebook-export-ended',
         3,
       );
       expect(rendererDelegate.send).toHaveBeenCalledWith(
@@ -771,10 +773,10 @@ describe('Library Manager', () => {
     it('says nothing when the user cancels saving', async () => {
       files.saveFile.mockResolvedValue(null);
 
-      await rendererDelegate.invoke('library-export-attempt');
+      await rendererDelegate.invoke('notebook-export-attempt');
 
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
-        'library-export-ended',
+        'notebook-export-ended',
         expect.anything(),
       );
       expect(rendererDelegate.send).toHaveBeenCalledWith(
@@ -786,18 +788,18 @@ describe('Library Manager', () => {
     it('reports a failure to save', async () => {
       files.saveFile.mockRejectedValue(new Error('disk full'));
 
-      await rendererDelegate.invoke('library-export-attempt');
+      await rendererDelegate.invoke('notebook-export-attempt');
 
       expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'library-export-ended',
+        'notebook-export-ended',
         null,
       );
     });
 
-    it('has nothing to save from an empty library', async () => {
-      library.exportAll.mockResolvedValue({ data: zip, count: 0 });
+    it('has nothing to save from an empty notebook', async () => {
+      notebook.exportAll.mockResolvedValue({ data: zip, count: 0 });
 
-      await rendererDelegate.invoke('library-export-attempt');
+      await rendererDelegate.invoke('notebook-export-attempt');
 
       expect(files.saveFile).not.toHaveBeenCalled();
     });

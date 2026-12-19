@@ -7,7 +7,7 @@ import { Logger } from '@lyricistant/common/Logger';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
-import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 import {
   getEditorText,
   Manager,
@@ -20,10 +20,10 @@ import {
 import { UiConfigProvider } from '@lyricistant/common-platform/ui/UiConfigProviders';
 
 /**
- * Connects the renderer's library list to the {@link LyricsLibrary}, and
- * autosaves the library file that's currently being edited.
+ * Connects the renderer's notebook list to the {@link LyricsNotebook}, and
+ * autosaves the notebook file that's currently being edited.
  */
-export class LibraryManager implements Manager {
+export class NotebookManager implements Manager {
   private static readonly IMPORT_DIALOG_TAG = 'import-lyrics';
   private static readonly EXPORT_DIALOG_TAG = 'export-lyrics';
   private static readonly EXPORT_FILE_NAME = 'Lyricistant Notebook.zip';
@@ -35,7 +35,7 @@ export class LibraryManager implements Manager {
   public constructor(
     private rendererDelegate: RendererDelegate,
     private fileManager: FileManager,
-    private lyricsLibrary: LyricsLibrary,
+    private lyricsNotebook: LyricsNotebook,
     private preferences: Preferences,
     private files: Files,
     private fileHandlers: FileHandlers,
@@ -53,27 +53,27 @@ export class LibraryManager implements Manager {
 
   public register(): void {
     this.rendererDelegate.addRendererListenerSetListener(
-      'library-listed',
-      () => (this.hasLaunched ? this.sendLibrary() : undefined),
+      'notebook-listed',
+      () => (this.hasLaunched ? this.sendNotebook() : undefined),
     );
     this.fileManager.addRendererReadyListener(this.onLaunch);
     this.fileManager.setNotebookModeProvider(this.isNotebook);
     this.rendererDelegate.on('save-prefs', this.onPreferencesSaved);
-    this.rendererDelegate.on('library-list-attempt', this.showLibrary);
-    this.rendererDelegate.on('library-shown', this.onLibraryShown);
-    this.rendererDelegate.on('library-new-attempt', this.onNew);
-    this.rendererDelegate.on('library-import-attempt', this.onImport);
-    this.rendererDelegate.on('library-export-attempt', this.onExport);
-    this.rendererDelegate.on('library-open-attempt', this.onOpen);
-    this.rendererDelegate.on('library-rename-attempt', this.onRename);
-    this.rendererDelegate.on('library-delete-attempt', this.onDelete);
-    this.rendererDelegate.on('library-delete-all-attempt', this.onDeleteAll);
-    this.rendererDelegate.on('library-search-attempt', this.onSearch);
+    this.rendererDelegate.on('notebook-list-attempt', this.showNotebook);
+    this.rendererDelegate.on('notebook-shown', this.onNotebookShown);
+    this.rendererDelegate.on('notebook-new-attempt', this.onNew);
+    this.rendererDelegate.on('notebook-import-attempt', this.onImport);
+    this.rendererDelegate.on('notebook-export-attempt', this.onExport);
+    this.rendererDelegate.on('notebook-open-attempt', this.onOpen);
+    this.rendererDelegate.on('notebook-rename-attempt', this.onRename);
+    this.rendererDelegate.on('notebook-delete-attempt', this.onDelete);
+    this.rendererDelegate.on('notebook-delete-all-attempt', this.onDeleteAll);
+    this.rendererDelegate.on('notebook-search-attempt', this.onSearch);
     this.rendererDelegate.on(
-      'library-rename-current-attempt',
+      'notebook-rename-current-attempt',
       this.onRenameCurrent,
     );
-    this.rendererDelegate.on('library-save-attempt', this.onSave);
+    this.rendererDelegate.on('notebook-save-attempt', this.onSave);
     this.rendererDelegate.on('editor-idle', this.onSave);
   }
 
@@ -102,9 +102,9 @@ export class LibraryManager implements Manager {
       if (
         !isInEditor &&
         (await this.isNotebook()) &&
-        (await this.lyricsLibrary.listEntries()).length === 0
+        (await this.lyricsNotebook.listEntries()).length === 0
       ) {
-        await this.fileManager.createLibraryFile();
+        await this.fileManager.createNotebookFile();
         isInEditor = true;
       }
     } catch (e) {
@@ -112,8 +112,8 @@ export class LibraryManager implements Manager {
     }
     this.hasLaunched = true;
     if (!isInEditor) {
-      // Sending the library would bring the notebook over the new lyrics.
-      await this.sendLibrary();
+      // Sending the notebook would bring the notebook over the new lyrics.
+      await this.sendNotebook();
     }
   };
 
@@ -138,25 +138,25 @@ export class LibraryManager implements Manager {
     try {
       if (data.storageMode === StorageMode.Files) {
         // Leave the notebook: save what's being written, and start fresh.
-        await this.fileManager.closeLibraryFile(
-          this.fileManager.getCurrentLibraryId()
+        await this.fileManager.closeNotebookFile(
+          this.fileManager.getCurrentNotebookId()
             ? await getEditorText(this.rendererDelegate)
             : undefined,
         );
       } else {
         const unsaved = await this.fileManager.getUnsavedText();
-        const wasEmpty = (await this.lyricsLibrary.listEntries()).length === 0;
+        const wasEmpty = (await this.lyricsNotebook.listEntries()).length === 0;
         if (unsaved !== null) {
           // Whatever's being written isn't saved anywhere yet, so it'd be lost
           // when the editor changes over. Keep it as new lyrics in the notebook.
-          await this.fileManager.createLibraryFile(unsaved);
+          await this.fileManager.createNotebookFile(unsaved);
           if (!wasEmpty) {
-            await this.showLibrary(unsaved);
+            await this.showNotebook(unsaved);
           }
         } else if (wasEmpty) {
-          await this.fileManager.createLibraryFile();
+          await this.fileManager.createNotebookFile();
         } else {
-          await this.showLibrary();
+          await this.showNotebook();
         }
       }
     } catch (e) {
@@ -173,8 +173,8 @@ export class LibraryManager implements Manager {
 
   private shownListeners: (() => void)[] = [];
 
-  /** Calls the listener each time the library has been shown to the user. */
-  public addLibraryShownListener = (listener: () => void) => {
+  /** Calls the listener each time the notebook has been shown to the user. */
+  public addNotebookShownListener = (listener: () => void) => {
     this.shownListeners.push(listener);
   };
 
@@ -185,60 +185,60 @@ export class LibraryManager implements Manager {
    * is still launching or anything is open in the editor: it'd come over the
    * lyrics being written. The list is sent next time the notebook is shown.
    *
-   * The library only lists its storage again when told to, since it otherwise
+   * The notebook only lists its storage again when told to, since it otherwise
    * knows about every change made through it. Anything that changes the
    * storage some other way has to call this.
    */
-  public refreshLibrary = async () => {
-    this.lyricsLibrary.invalidate();
+  public refreshNotebook = async () => {
+    this.lyricsNotebook.invalidate();
     if (!this.hasLaunched || this.fileManager.hasCurrentFile()) {
       return;
     }
-    await this.sendLibrary();
+    await this.sendNotebook();
   };
 
-  private sendLibrary = async () => {
+  private sendNotebook = async () => {
     try {
       this.rendererDelegate.send(
-        'library-listed',
-        await this.lyricsLibrary.listEntries(),
+        'notebook-listed',
+        await this.lyricsNotebook.listEntries(),
       );
     } catch (e) {
-      this.logger.error('Failed to list the library', e);
-      this.rendererDelegate.send('library-listed', []);
+      this.logger.error('Failed to list the notebook', e);
+      this.rendererDelegate.send('notebook-listed', []);
     }
   };
 
   /**
-   * Saves and closes the current library file (if any), then tells the renderer
-   * to show the library.
+   * Saves and closes the current notebook file (if any), then tells the renderer
+   * to show the notebook.
    *
    * @param editorText The current editor text, if known.
    */
-  public showLibrary = async (editorText?: string) => {
+  public showNotebook = async (editorText?: string) => {
     let isClosing = false;
     try {
       // The editor is reset once it's out of sight, rather than while it's
       // still animating away.
-      isClosing = await this.fileManager.closeLibraryFile(editorText, {
+      isClosing = await this.fileManager.closeNotebookFile(editorText, {
         resetEditor: false,
       });
     } catch (e) {
-      this.logger.error('Failed to close the current library file', e);
+      this.logger.error('Failed to close the current notebook file', e);
     }
-    await this.sendLibrary();
+    await this.sendNotebook();
     if (!isClosing) {
-      this.notifyLibraryShown();
+      this.notifyNotebookShown();
     }
   };
 
-  private onLibraryShown = () => {
-    if (this.fileManager.resetClosedLibraryFile()) {
-      this.notifyLibraryShown();
+  private onNotebookShown = () => {
+    if (this.fileManager.resetClosedNotebookFile()) {
+      this.notifyNotebookShown();
     }
   };
 
-  private notifyLibraryShown = () => {
+  private notifyNotebookShown = () => {
     this.shownListeners.forEach((listener) => listener());
   };
 
@@ -247,14 +247,14 @@ export class LibraryManager implements Manager {
       return;
     }
     try {
-      await this.fileManager.createLibraryFile();
+      await this.fileManager.createNotebookFile();
     } catch (e) {
-      this.logger.error('Failed to create library file', e);
+      this.logger.error('Failed to create notebook file', e);
       this.rendererDelegate.send('file-opened', e, undefined, true);
     }
   };
 
-  /** Lets the user pick files, and adds each of them to the library. */
+  /** Lets the user pick files, and adds each of them to the notebook. */
   private onImport = async () => {
     if (!this.files.openFiles) {
       this.logger.warn('Asked to import lyrics, but this platform cannot');
@@ -273,7 +273,7 @@ export class LibraryManager implements Manager {
       failed += opened.unreadable;
 
       this.rendererDelegate.send('show-dialog', {
-        tag: LibraryManager.IMPORT_DIALOG_TAG,
+        tag: NotebookManager.IMPORT_DIALOG_TAG,
         type: 'fullscreen',
         message: 'Importing lyrics',
         progress: 'indeterminate',
@@ -289,7 +289,7 @@ export class LibraryManager implements Manager {
             continue;
           }
           const data = await handler.load(file);
-          await this.lyricsLibrary.import(
+          await this.lyricsNotebook.import(
             // Not every platform names its files, and a path would name the
             // lyrics after the folders they were in.
             file.metadata.name ??
@@ -307,7 +307,7 @@ export class LibraryManager implements Manager {
 
       // Listing is the slow part of a big import, since every new lyric has to
       // be read and indexed, so keep the dialog up until it's done.
-      await this.sendLibrary();
+      await this.sendNotebook();
     } catch (e) {
       this.logger.error('Failed to import lyrics', e);
       failed++;
@@ -315,30 +315,30 @@ export class LibraryManager implements Manager {
       if (isDialogShowing) {
         this.rendererDelegate.send(
           'close-dialog',
-          LibraryManager.IMPORT_DIALOG_TAG,
+          NotebookManager.IMPORT_DIALOG_TAG,
         );
       }
     }
 
-    this.rendererDelegate.send('library-import-ended', imported, failed);
+    this.rendererDelegate.send('notebook-import-ended', imported, failed);
   };
 
-  /** Bundles the whole library into a zip, and lets the user save it. */
+  /** Bundles the whole notebook into a zip, and lets the user save it. */
   private onExport = async () => {
     let exported: number | null = null;
     let isCancelled = false;
     this.rendererDelegate.send('show-dialog', {
-      tag: LibraryManager.EXPORT_DIALOG_TAG,
+      tag: NotebookManager.EXPORT_DIALOG_TAG,
       type: 'fullscreen',
       message: 'Exporting lyrics',
       progress: 'indeterminate',
     });
     try {
-      const { data, count } = await this.lyricsLibrary.exportAll();
+      const { data, count } = await this.lyricsNotebook.exportAll();
       if (count > 0) {
         const saved = await this.files.saveFile(
           data,
-          LibraryManager.EXPORT_FILE_NAME,
+          NotebookManager.EXPORT_FILE_NAME,
         );
         if (saved) {
           exported = count;
@@ -349,16 +349,16 @@ export class LibraryManager implements Manager {
         isCancelled = true;
       }
     } catch (e) {
-      this.logger.error('Failed to export the library', e);
+      this.logger.error('Failed to export the notebook', e);
     } finally {
       this.rendererDelegate.send(
         'close-dialog',
-        LibraryManager.EXPORT_DIALOG_TAG,
+        NotebookManager.EXPORT_DIALOG_TAG,
       );
     }
 
     if (!isCancelled) {
-      this.rendererDelegate.send('library-export-ended', exported);
+      this.rendererDelegate.send('notebook-export-ended', exported);
     }
   };
 
@@ -366,47 +366,47 @@ export class LibraryManager implements Manager {
     if (!(await this.fileManager.confirmDiscardUnsaved())) {
       return;
     }
-    await this.fileManager.openLibraryFile(id);
+    await this.fileManager.openNotebookFile(id);
   };
 
   private onRename = async (id: string, name: string) => {
     try {
-      await this.lyricsLibrary.rename(id, name);
+      await this.lyricsNotebook.rename(id, name);
     } catch (e) {
-      this.logger.error('Failed to rename library file', e);
+      this.logger.error('Failed to rename notebook file', e);
     }
-    await this.sendLibrary();
+    await this.sendNotebook();
   };
 
   private onRenameCurrent = async (name: string, text: string) => {
     try {
-      await this.fileManager.renameCurrentLibraryFile(name, text);
+      await this.fileManager.renameCurrentNotebookFile(name, text);
     } catch (e) {
-      this.logger.error('Failed to rename the current library file', e);
+      this.logger.error('Failed to rename the current notebook file', e);
     }
   };
 
   private onDelete = async (id: string) => {
     try {
-      await this.lyricsLibrary.delete(id);
+      await this.lyricsNotebook.delete(id);
     } catch (e) {
-      this.logger.error('Failed to delete library file', e);
+      this.logger.error('Failed to delete notebook file', e);
     }
-    await this.sendLibrary();
+    await this.sendNotebook();
   };
 
-  /** Asks the user to confirm, then deletes every lyric in the library. */
+  /** Asks the user to confirm, then deletes every lyric in the notebook. */
   private onDeleteAll = async () => {
     let count: number;
     try {
-      count = (await this.lyricsLibrary.listEntries()).length;
+      count = (await this.lyricsNotebook.listEntries()).length;
     } catch (e) {
-      this.logger.error('Failed to list the library', e);
-      this.rendererDelegate.send('library-delete-all-ended', null);
+      this.logger.error('Failed to list the notebook', e);
+      this.rendererDelegate.send('notebook-delete-all-ended', null);
       return;
     }
     if (count === 0) {
-      this.rendererDelegate.send('library-delete-all-ended', 0);
+      this.rendererDelegate.send('notebook-delete-all-ended', 0);
       return;
     }
 
@@ -418,57 +418,60 @@ export class LibraryManager implements Manager {
     const { selectedButton, checkboxes } = await showRendererDialog(
       this.rendererDelegate,
       {
-        tag: LibraryManager.DELETE_ALL_DIALOG_TAG,
+        tag: NotebookManager.DELETE_ALL_DIALOG_TAG,
         type: 'alert',
         title: 'Delete all lyrics?',
         message: `${lyrics} in your notebook will be permanently deleted. This can't be undone.${exportHint}`,
-        buttons: ['Cancel', LibraryManager.DELETE_ALL_BUTTON],
-        checkbox: { label: LibraryManager.DELETE_ALL_CHECKBOX, required: true },
+        buttons: ['Cancel', NotebookManager.DELETE_ALL_BUTTON],
+        checkbox: {
+          label: NotebookManager.DELETE_ALL_CHECKBOX,
+          required: true,
+        },
       },
     );
     if (
-      selectedButton !== LibraryManager.DELETE_ALL_BUTTON ||
-      !checkboxes?.[LibraryManager.DELETE_ALL_CHECKBOX]
+      selectedButton !== NotebookManager.DELETE_ALL_BUTTON ||
+      !checkboxes?.[NotebookManager.DELETE_ALL_CHECKBOX]
     ) {
       return;
     }
 
     // Close the lyrics being edited first, without saving them, so that an
     // autosave doesn't bring them back.
-    const wasEditing = this.fileManager.getCurrentLibraryId() != null;
+    const wasEditing = this.fileManager.getCurrentNotebookId() != null;
     let deleted: number | null = null;
     try {
-      await this.fileManager.closeLibraryFile();
-      deleted = await this.lyricsLibrary.deleteAll();
+      await this.fileManager.closeNotebookFile();
+      deleted = await this.lyricsNotebook.deleteAll();
       if (wasEditing && (await this.isNotebook())) {
         // Like launching with an empty notebook: start on new lyrics.
-        await this.fileManager.createLibraryFile();
+        await this.fileManager.createNotebookFile();
       }
     } catch (e) {
-      this.logger.error('Failed to delete every library file', e);
+      this.logger.error('Failed to delete every notebook file', e);
     }
-    await this.refreshLibrary();
-    this.rendererDelegate.send('library-delete-all-ended', deleted);
+    await this.refreshNotebook();
+    this.rendererDelegate.send('notebook-delete-all-ended', deleted);
   };
 
   private onSearch = async (query: string) => {
     try {
       this.rendererDelegate.send(
-        'library-searched',
+        'notebook-searched',
         query,
-        await this.lyricsLibrary.search(query),
+        await this.lyricsNotebook.search(query),
       );
     } catch (e) {
-      this.logger.error('Failed to search the library', e);
-      this.rendererDelegate.send('library-searched', query, []);
+      this.logger.error('Failed to search the notebook', e);
+      this.rendererDelegate.send('notebook-searched', query, []);
     }
   };
 
   private onSave = async (text: string) => {
     try {
-      await this.fileManager.saveLibraryFile(text);
+      await this.fileManager.saveNotebookFile(text);
     } catch (e) {
-      this.logger.error('Failed to autosave library file', e);
+      this.logger.error('Failed to autosave notebook file', e);
     }
   };
 }

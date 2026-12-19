@@ -17,7 +17,7 @@ export class FileHistoryManager implements Manager {
       try {
         // Lyrics in the notebook are already saved, so they're saved again here
         // to keep the date of the version that was restored.
-        await this.fileManager.restoreLibraryFile(
+        await this.fileManager.restoreNotebookFile(
           history.text,
           history.timestamp,
         );

@@ -117,7 +117,7 @@ export class UnsavedDataManager implements Manager {
   };
 
   private performFileSave = async (text: string) => {
-    if (this.fileManager.getCurrentLibraryId()) {
+    if (this.fileManager.getCurrentNotebookId()) {
       // Lyrics in the notebook save on their own, so there's nothing to recover.
       // Keeping a copy anyway would ask about it on the next launch, long after
       // the lyrics were saved.

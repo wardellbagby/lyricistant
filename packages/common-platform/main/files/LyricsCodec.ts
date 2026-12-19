@@ -1,10 +1,10 @@
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
-import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
+import { NotebookSearchResult } from '@lyricistant/common/files/NotebookSearchResult';
 import {
   DEFAULT_LYRICS_TITLE,
   getLyricsPreview,
   getLyricsTitle,
-} from '@lyricistant/common/files/LibraryTitles';
+} from '@lyricistant/common/files/NotebookTitles';
 import { ExtensionData } from '@lyricistant/common-platform/files/extensions/FileDataExtension';
 import {
   FileData,
@@ -14,7 +14,7 @@ import {
   SearchableLyrics,
   searchLyrics,
   toSearchableLyrics,
-} from '@lyricistant/common-platform/files/LibrarySearch';
+} from '@lyricistant/common-platform/files/NotebookSearch';
 import JSZip from 'jszip';
 
 /**
@@ -61,7 +61,7 @@ export interface LyricsCodec {
     id: string,
     lastModified: number,
     data: ArrayBuffer | undefined,
-  ): Promise<LibraryEntry>;
+  ): Promise<NotebookEntry>;
 
   /** Forgets lyrics that were indexed, so that they're no longer found. */
   unindex(ids: string[]): Promise<void>;
@@ -71,7 +71,7 @@ export interface LyricsCodec {
    *
    * @see searchLyrics for how lyrics are matched and ranked.
    */
-  search(query: string): Promise<LibrarySearchResult[]>;
+  search(query: string): Promise<NotebookSearchResult[]>;
 }
 
 /**
@@ -130,7 +130,7 @@ export class InThreadLyricsCodec implements LyricsCodec {
     id: string,
     lastModified: number,
     data: ArrayBuffer | undefined,
-  ): Promise<LibraryEntry> => {
+  ): Promise<NotebookEntry> => {
     let searchable: SearchableLyrics;
     try {
       const { lyrics, name } = await this.decode(data);
@@ -166,7 +166,7 @@ export class InThreadLyricsCodec implements LyricsCodec {
     ids.forEach((id) => this.indexed.delete(id));
   };
 
-  public search = async (query: string): Promise<LibrarySearchResult[]> =>
+  public search = async (query: string): Promise<NotebookSearchResult[]> =>
     searchLyrics(query, [...this.indexed.values()]);
 }
 

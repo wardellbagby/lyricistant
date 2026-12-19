@@ -205,16 +205,16 @@ const MenuBar = (props: AppBarProps) => {
 /** The props needed to render {@link Menu}. */
 export interface MenuProps {
   /**
-   * Invoked when the back to library button is clicked. Omit to hide it. In
+   * Invoked when the back to notebook button is clicked. Omit to hide it. In
    * readonly mode, it's hidden but still takes up its space.
    */
-  onLibraryClicked?: () => void;
+  onNotebookClicked?: () => void;
   /**
-   * Whether the lyrics being edited live in the library. They save on their
-   * own and new lyrics are made from the library, so the new, open, and save
+   * Whether the lyrics being edited live in the notebook. They save on their
+   * own and new lyrics are made from the notebook, so the new, open, and save
    * buttons are hidden.
    */
-  isLibraryFile?: boolean;
+  isNotebookFile?: boolean;
   /** Shown inline in the bar when it's horizontal, e.g., the lyrics' title. */
   title?: ReactNode;
   onReadOnlyToggled: (readOnly: boolean) => void;
@@ -253,32 +253,32 @@ export const Menu: React.FC<MenuProps> = (props) => {
   const leadingIcons = useMemo(
     () =>
       [
-        props.onLibraryClicked && {
-          label: 'Back to library',
+        props.onNotebookClicked && {
+          label: 'Back to notebook',
           icon: ArrowBack,
           // Hidden, but still taking up space, so that the title doesn't move.
           hidden: isReadOnly,
-          onClick: props.onLibraryClicked,
+          onClick: props.onNotebookClicked,
         },
-        !props.isLibraryFile &&
+        !props.isNotebookFile &&
           !isReadOnly && {
             label: 'New file',
             icon: AddCircle,
             onClick: props.onNewClicked,
           },
-        !props.isLibraryFile &&
+        !props.isNotebookFile &&
           !isReadOnly &&
           uiConfig?.showOpen && {
             label: 'Open file',
             icon: FolderOpen,
             onClick: props.onOpenClicked,
           },
-        !props.isLibraryFile && {
+        !props.isNotebookFile && {
           label: 'Save file',
           icon: Save,
           onClick: props.onSaveClicked,
         },
-        !props.isLibraryFile &&
+        !props.isNotebookFile &&
           uiConfig?.showOpen && {
             label: 'View file history',
             icon: History,
@@ -292,7 +292,7 @@ export const Menu: React.FC<MenuProps> = (props) => {
       [
         // Lyrics in the notebook keep their history in the overflow menu, since
         // they have no other file buttons.
-        props.isLibraryFile && {
+        props.isNotebookFile && {
           label: 'View file history',
           icon: History,
           onClick: props.onFileHistoryClicked,

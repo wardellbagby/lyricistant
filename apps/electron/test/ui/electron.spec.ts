@@ -62,7 +62,7 @@ for (const { label, size } of windowSizes) {
           dialog.showOpenDialog = async () => ({ canceled: false, filePaths });
         }, files);
 
-        await clickMenuButton(page, 'Back to library');
+        await clickMenuButton(page, 'Back to notebook');
         await page.getByRole('button', { name: 'More options' }).click();
         await page.getByRole('menuitem', { name: 'Import lyrics' }).click();
 
@@ -101,7 +101,7 @@ for (const { label, size } of windowSizes) {
           dialog.showSaveDialog = async () => ({ canceled: false, filePath });
         }, zipPath);
 
-        await clickMenuButton(page, 'Back to library');
+        await clickMenuButton(page, 'Back to notebook');
         await page.getByRole('button', { name: 'More options' }).click();
         await page.getByRole('menuitem', { name: 'Export all lyrics' }).click();
 

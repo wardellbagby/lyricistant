@@ -32,7 +32,7 @@ describe('Editor component', function () {
     configure({
       getElementError: (message) => {
         const error = new Error(message);
-        error.name = 'TestingLibraryElementError';
+        error.name = 'TestingNotebookElementError';
         return error;
       },
     });

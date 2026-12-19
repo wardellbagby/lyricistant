@@ -6,12 +6,12 @@ import { Buffers } from '@lyricistant/common-platform/files/Buffers';
 import { FileDataExtensions } from '@lyricistant/common-platform/files/extensions/FileDataExtension';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
-import { LibraryManager } from '@lyricistant/common-platform/files/LibraryManager';
+import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
 import {
   InThreadLyricsCodec,
   LyricsCodec,
 } from '@lyricistant/common-platform/files/LyricsCodec';
-import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
 import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
@@ -80,7 +80,7 @@ export const registerCommonManagers = (
 ) => {
   component.registerSingleton<Managers>(() => [
     component.get<FileManager>(),
-    component.get<LibraryManager>(),
+    component.get<NotebookManager>(),
     component.get<PreferenceManager>(),
     component.get<UiConfigManager>(),
     component.get<UnsavedDataManager>(),
@@ -120,7 +120,7 @@ export const registerCommonPlatform = (
   component.registerTransient<Times>(dependencies.times);
 
   component.registerSingleton<FileManager>();
-  component.registerSingleton<LibraryManager>();
+  component.registerSingleton<NotebookManager>();
   component.registerSingleton<PreferenceManager>();
   component.registerSingleton<UiConfigManager>();
   component.registerSingleton<UnsavedDataManager>();
@@ -143,7 +143,7 @@ export const registerCommonPlatform = (
   } else {
     component.registerSingleton<LyricsCodec, InThreadLyricsCodec>();
   }
-  component.registerSingleton<LyricsLibrary>();
+  component.registerSingleton<LyricsNotebook>();
   component.registerSingleton<LyricistantFileHandler>();
   component.registerSingleton<TextFileHandler>();
 

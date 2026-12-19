@@ -1,4 +1,4 @@
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
 
 /** A span of text, from `start` (inclusive) to `end` (exclusive). */
 export interface TextRange {
@@ -13,10 +13,10 @@ export interface HighlightedText {
   highlights: TextRange[];
 }
 
-/** A set of lyrics in the library that matched what the user searched for. */
-export interface LibrarySearchResult {
-  entry: LibraryEntry;
-  /** The parts of {@link LibraryEntry.name} that matched. */
+/** A set of lyrics in the notebook that matched what the user searched for. */
+export interface NotebookSearchResult {
+  entry: NotebookEntry;
+  /** The parts of {@link NotebookEntry.name} that matched. */
   titleHighlights: TextRange[];
   /**
    * The line of the lyrics that best matched, or null if only the title did.

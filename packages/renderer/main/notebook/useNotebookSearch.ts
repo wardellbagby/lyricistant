@@ -1,6 +1,6 @@
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
-import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
-import { useDelayedFlag } from '@lyricistant/renderer/library/useDelayedFlag';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
+import { NotebookSearchResult } from '@lyricistant/common/files/NotebookSearchResult';
+import { useDelayedFlag } from '@lyricistant/renderer/notebook/useDelayedFlag';
 import { useChannel } from '@lyricistant/renderer/platform/useChannel';
 import { useEffect, useRef, useState } from 'react';
 
@@ -12,7 +12,7 @@ const LOADING_DELAY_MS = 250;
 /** Once loading is shown, the least time it's shown for, so it never flickers. */
 const LOADING_MINIMUM_MS = 500;
 
-export interface LibrarySearch {
+export interface NotebookSearch {
   /** What's being searched for. */
   query: string;
   /**
@@ -26,7 +26,7 @@ export interface LibrarySearch {
    * for. Until results for a new query come back, these are the results for
    * the one before.
    */
-  results: LibrarySearchResult[] | null;
+  results: NotebookSearchResult[] | null;
   /**
    * Whether to show that the search is loading. Only true once a search has
    * gone unanswered for a little while, and then stays true for at least a
@@ -36,16 +36,16 @@ export interface LibrarySearch {
 }
 
 /**
- * Searches the library on the platform as the user types, which matches
+ * Searches the notebook on the platform as the user types, which matches
  * against the full text of every lyric rather than only what's in the list.
  *
- * @param entries The library's entries. Whenever they change (e.g., lyrics were
+ * @param entries The notebook's entries. Whenever they change (e.g., lyrics were
  * renamed, deleted, or synced), the search is run again so the results stay
  * current.
  */
-export const useLibrarySearch = (entries: LibraryEntry[]): LibrarySearch => {
+export const useNotebookSearch = (entries: NotebookEntry[]): NotebookSearch => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<LibrarySearchResult[] | null>(null);
+  const [results, setResults] = useState<NotebookSearchResult[] | null>(null);
   // Whether a search has been sent, and results for the current query haven't
   // come back yet. Stays true when a new query comes in before they do.
   const [isWaiting, setWaiting] = useState(false);
@@ -54,7 +54,7 @@ export const useLibrarySearch = (entries: LibraryEntry[]): LibrarySearch => {
   const currentQuery = useRef(trimmed);
   currentQuery.current = trimmed;
 
-  useChannel('library-searched', (searched, newResults) => {
+  useChannel('notebook-searched', (searched, newResults) => {
     // Results can come back after the user has typed something else.
     if (searched === currentQuery.current) {
       setResults(newResults);
@@ -69,7 +69,7 @@ export const useLibrarySearch = (entries: LibraryEntry[]): LibrarySearch => {
       return;
     }
     setWaiting(true);
-    platformDelegate.send('library-search-attempt', trimmed);
+    platformDelegate.send('notebook-search-attempt', trimmed);
   }, [trimmed, entries]);
 
   const isLoading = useDelayedFlag(

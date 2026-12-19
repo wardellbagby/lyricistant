@@ -1,6 +1,6 @@
 import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
-import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 import { FileHistory } from '@lyricistant/common-platform/history/FileHistory';
 import { Managers } from '@lyricistant/common-platform/Managers';
 import { platformDelegate } from '@lyricistant/core-dom-platform/Delegates';
@@ -22,7 +22,7 @@ window.preferences = appComponent.get<ScreenshotterPreferences>();
 
 // The notebook has to be filled before the app launches, since that's when it
 // decides whether to show the notebook or go straight to new lyrics.
-fillSampleNotebook(appComponent.get<LyricsLibrary>())
+fillSampleNotebook(appComponent.get<LyricsNotebook>())
   .then(() => {
     appComponent.get<Managers>().forEach((manager) => manager.register());
   })
