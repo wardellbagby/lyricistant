@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
+      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         name: 'Cache Node Modules'
         with:
           path: '~/.npm'
@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
+      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         name: 'Cache Node Modules'
         with:
           path: '~/.npm'
@@ -116,7 +116,7 @@ jobs:
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
+      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         name: 'Cache Node Modules'
         with:
           path: '~/.npm'
@@ -148,7 +148,7 @@ jobs:
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57'
+      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         name: 'Cache Node Modules'
         with:
           path: '~/.npm'
