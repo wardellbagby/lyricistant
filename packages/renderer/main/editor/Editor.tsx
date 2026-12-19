@@ -3,7 +3,6 @@ import { Text, useCodeMirror } from '@lyricistant/codemirror/CodeMirror';
 import { TextSelectionData } from '@lyricistant/codemirror/textSelection';
 import { useReadOnlyMode } from '@lyricistant/renderer/app/useReadOnlyMode';
 import { Diagnostic } from '@lyricistant/renderer/diagnostics/DiagnosticsMachine';
-import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import { styled } from '@mui/material';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { toPlatformFile } from './to-platform-file';
@@ -81,7 +80,6 @@ export interface EditorProps {
 
 export const Editor: React.FC<EditorProps> = (props) => {
   const editor = useRef<HTMLDivElement>(null);
-  const [themeData] = useChannelData('theme-updated');
   const onFileDropped = useCallback((item: DataTransferItem | File) => {
     logger.debug('Attempted to drop a file.');
     toPlatformFile(item)
