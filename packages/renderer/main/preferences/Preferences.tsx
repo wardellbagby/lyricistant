@@ -3,7 +3,6 @@ import {
   ColorScheme,
   DefaultFileType,
   DetailPaneVisibility,
-  Font,
   RhymeSource,
   StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
@@ -134,13 +133,6 @@ export const Preferences = (props: PreferencesProps) => {
     });
   };
 
-  const onFontChanged = (font: Font) => {
-    setPreferencesData({
-      ...preferencesData,
-      font,
-    });
-  };
-
   const onDefaultFileTypeChanged = (defaultFileType: DefaultFileType) => {
     setPreferencesData({
       ...preferencesData,
@@ -232,6 +224,8 @@ export const Preferences = (props: PreferencesProps) => {
       <Container maxWidth={'md'} sx={{ height: '100%' }}>
         <Paper
           sx={{
+            borderTopLeftRadius: 0,
+            borderTopRightRadius: 0,
             paddingTop: '32px',
             paddingBottom: '32px',
             paddingLeft: '32px',
@@ -240,16 +234,6 @@ export const Preferences = (props: PreferencesProps) => {
         >
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <Header label={'Display'} />
-
-            <SelectBox
-              value={preferencesData.font}
-              onChange={onFontChanged}
-              items={[
-                { value: Font.Roboto_Mono, label: 'Roboto monospace' },
-                { value: Font.Roboto, label: 'Roboto' },
-              ]}
-              label={'Font'}
-            />
 
             <SelectBox
               value={preferencesData.textSize}
@@ -308,7 +292,7 @@ export const Preferences = (props: PreferencesProps) => {
                   },
                   {
                     value: StorageMode.Files,
-                    label: 'Files (open and save)',
+                    label: 'Files (saved on device)',
                   },
                 ]}
                 label={'Where lyrics are kept'}
@@ -349,10 +333,10 @@ export const Preferences = (props: PreferencesProps) => {
             )}
             <Button
               variant={'text'}
+              sx={{ flexGrow: 1, textTransform: 'none' }}
               startIcon={<Info />}
               size={'large'}
               onClick={props.onAboutClicked}
-              sx={{ flexGrow: 1 }}
             >
               About Lyricistant
             </Button>
