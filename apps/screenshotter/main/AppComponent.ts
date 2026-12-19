@@ -1,5 +1,5 @@
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
-import { LibraryManager } from '@lyricistant/common-platform/files/LibraryManager';
+import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
 import { UnsavedDataManager } from '@lyricistant/common-platform/files/UnsavedDataManager';
 import { FileHistoryManager } from '@lyricistant/common-platform/history/FileHistoryManager';
 import { LogManager } from '@lyricistant/common-platform/logging/LogManager';
@@ -30,7 +30,7 @@ const createComponent = (): DIContainer => {
   // Purposefully doesn't use getCoreDOMManagers, so it doesn't include the FirstLaunchManager.
   component.registerSingleton<Managers>(() => [
     component.get<FileManager>(),
-    component.get<LibraryManager>(),
+    component.get<NotebookManager>(),
     component.get<PreferenceManager>(),
     component.get<UiConfigManager>(),
     component.get<UnsavedDataManager>(),

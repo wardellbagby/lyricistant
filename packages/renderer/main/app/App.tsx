@@ -1,12 +1,12 @@
 import { Text } from '@lyricistant/codemirror/CodeMirror';
-import { LibraryFileInfo } from '@lyricistant/common/files/LibraryEntry';
+import { NotebookFileInfo } from '@lyricistant/common/files/NotebookEntry';
 import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
-import { getLyricsTitle } from '@lyricistant/common/files/LibraryTitles';
+import { getLyricsTitle } from '@lyricistant/common/files/NotebookTitles';
 import { TextSelectionData } from '@lyricistant/codemirror/textSelection';
 import { AppError } from '@lyricistant/renderer/app/AppError';
 import { Modals } from '@lyricistant/renderer/app/Modals';
 import { useNavigation } from '@lyricistant/renderer/app/Navigation';
-import { useLeaveEditor } from '@lyricistant/renderer/library/LibraryScreen';
+import { useLeaveEditor } from '@lyricistant/renderer/notebook/NotebookScreen';
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import { useWarmWorkers } from '@lyricistant/renderer/app/useWarmWorkers';
 import { DetailPane } from '@lyricistant/renderer/detail/DetailPane';
@@ -21,7 +21,7 @@ import {
   getRootError,
   isReportableError,
 } from '@lyricistant/renderer/errors/ErrorHandlers';
-import { LyricsTitle } from '@lyricistant/renderer/library/LyricsTitle';
+import { LyricsTitle } from '@lyricistant/renderer/notebook/LyricsTitle';
 import { Menu } from '@lyricistant/renderer/menu/Menu';
 import {
   useChannel,
@@ -44,7 +44,7 @@ import { ReadOnlyModeContext } from './useReadOnlyMode';
 import { useBeforeUnload } from '@lyricistant/renderer/app/useBeforeUnload';
 
 const MINIMUM_IDLE_TIME = 15_000;
-const LIBRARY_SAVE_DELAY = 1_000;
+const NOTEBOOK_SAVE_DELAY = 1_000;
 
 /**
  * The Lyricistant app.
@@ -82,14 +82,14 @@ export function App() {
   const isNotebook =
     uiConfig?.showNotebook !== false &&
     preferences?.storageMode !== StorageMode.Files;
-  const [libraryFile, setLibraryFile] = useState<LibraryFileInfo>(null);
+  const [notebookFile, setNotebookFile] = useState<NotebookFileInfo>(null);
 
-  useChannel('library-file-changed', setLibraryFile);
+  useChannel('notebook-file-changed', setNotebookFile);
   const lyricsTitle = useMemo(
     () =>
-      libraryFile &&
-      getLyricsTitle(editorTextData.text.toString(), libraryFile.name),
-    [libraryFile, editorTextData.text],
+      notebookFile &&
+      getLyricsTitle(editorTextData.text.toString(), notebookFile.name),
+    [notebookFile, editorTextData.text],
   );
 
   useEffect(() => {
@@ -143,7 +143,7 @@ export function App() {
 
   // Lyrics in the notebook save on their own, so there's never anything to ask
   // about, however recently they were edited.
-  const hasUnsavedChanges = isModified && libraryFile == null;
+  const hasUnsavedChanges = isModified && notebookFile == null;
   useFileEvents(hasUnsavedChanges, onPartialEditorTextDataUpdate, () =>
     setSelectedText({ from: 0, to: 0, text: '' }),
   );
@@ -180,17 +180,17 @@ export function App() {
     return () => clearTimeout(timer);
   }, [editorTextData]);
 
-  // Lyrics in the library save continuously, like a notes app, so nothing is
+  // Lyrics in the notebook save continuously, like a notes app, so nothing is
   // lost if the OS suspends or kills the app (which is common on mobile). The
-  // platform ignores this for files that aren't in the library, and skips
+  // platform ignores this for files that aren't in the notebook, and skips
   // unchanged text.
   useEffect(() => {
     const timer = setTimeout(() => {
       platformDelegate.send(
-        'library-save-attempt',
+        'notebook-save-attempt',
         editorTextData.text.toString(),
       );
-    }, LIBRARY_SAVE_DELAY);
+    }, NOTEBOOK_SAVE_DELAY);
     return () => clearTimeout(timer);
   }, [editorTextData]);
 
@@ -198,7 +198,7 @@ export function App() {
     const saveNow = () => {
       if (document.visibilityState === 'hidden') {
         platformDelegate.send(
-          'library-save-attempt',
+          'notebook-save-attempt',
           editorTextData.text.toString(),
         );
       }
@@ -232,17 +232,17 @@ export function App() {
   );
   const onPreferencesClicked = useEventCallback(() => navigate('/preferences'));
   const leaveEditor = useLeaveEditor();
-  const onLibraryClicked = useEventCallback(() => {
+  const onNotebookClicked = useEventCallback(() => {
     leaveEditor();
     platformDelegate.send(
-      'library-list-attempt',
+      'notebook-list-attempt',
       editorTextData.text.toString(),
     );
   });
-  useChannel('library-list-requested', onLibraryClicked);
+  useChannel('notebook-list-requested', onNotebookClicked);
   const onTitleRenamed = useEventCallback((name: string) =>
     platformDelegate.send(
-      'library-rename-current-attempt',
+      'notebook-rename-current-attempt',
       name,
       editorTextData.text.toString(),
     ),
@@ -295,8 +295,8 @@ export function App() {
               onDownloadClicked={onDownloadClicked}
               onFileHistoryClicked={onFileHistoryClicked}
               onPreferencesClicked={onPreferencesClicked}
-              onLibraryClicked={isNotebook ? onLibraryClicked : undefined}
-              isLibraryFile={libraryFile != null}
+              onNotebookClicked={isNotebook ? onNotebookClicked : undefined}
+              isNotebookFile={notebookFile != null}
               title={isSmallLayout ? titleNode : null}
               onNewClicked={onNewClicked}
               onOpenClicked={onOpenClicked}

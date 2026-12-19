@@ -1,4 +1,4 @@
-import { LyricsLibrary } from '@lyricistant/common-platform/files/LyricsLibrary';
+import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -51,9 +51,9 @@ const samples: SampleLyrics[] = [
   },
 ];
 
-export const fillSampleNotebook = async (library: LyricsLibrary) => {
+export const fillSampleNotebook = async (notebook: LyricsNotebook) => {
   const now = Date.now();
   for (const { name, lyrics, age } of samples) {
-    await library.import('', { name, lyrics: lyrics.join('\n') }, now - age);
+    await notebook.import('', { name, lyrics: lyrics.join('\n') }, now - age);
   }
 };

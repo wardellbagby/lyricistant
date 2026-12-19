@@ -5,7 +5,7 @@ import React, { memo, useEffect, useState } from 'react';
 /** How long to wait after the user stops typing before searching. */
 const SEARCH_DELAY_MS = 150;
 
-interface LibrarySearchFieldProps {
+interface NotebookSearchFieldProps {
   /**
    * Called with what's in the field once the user stops typing, or right away
    * when it's emptied. Must be stable, since a new one restarts the wait.
@@ -21,8 +21,8 @@ interface LibrarySearchFieldProps {
  * notebook, which is slow enough with thousands of lyrics that typed text lags
  * behind.
  */
-export const LibrarySearchField = memo(
-  ({ onQueryChange }: LibrarySearchFieldProps) => {
+export const NotebookSearchField = memo(
+  ({ onQueryChange }: NotebookSearchFieldProps) => {
     const [value, setValue] = useState('');
 
     useEffect(() => {
@@ -77,4 +77,4 @@ export const LibrarySearchField = memo(
     );
   },
 );
-LibrarySearchField.displayName = 'LibrarySearchField';
+NotebookSearchField.displayName = 'NotebookSearchField';

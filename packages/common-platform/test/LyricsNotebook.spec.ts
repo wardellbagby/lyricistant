@@ -5,8 +5,8 @@ import { TextFileHandler } from '@lyricistant/common-platform/files/handlers/Tex
 import { InThreadLyricsCodec } from '@lyricistant/common-platform/files/LyricsCodec';
 import {
   generateUuid,
-  LyricsLibrary,
-} from '@lyricistant/common-platform/files/LyricsLibrary';
+  LyricsNotebook,
+} from '@lyricistant/common-platform/files/LyricsNotebook';
 import {
   LyricsStorage,
   StoredLyrics,
@@ -57,50 +57,50 @@ describe('generateUuid', () => {
   });
 });
 
-describe('LyricsLibrary', () => {
+describe('LyricsNotebook', () => {
   let storage: InMemoryStorage;
-  let library: LyricsLibrary;
+  let notebook: LyricsNotebook;
 
   beforeEach(() => {
     process.env.APP_VERSION = '0.0.0';
     storage = new InMemoryStorage();
-    library = new LyricsLibrary(storage, new InThreadLyricsCodec());
+    notebook = new LyricsNotebook(storage, new InThreadLyricsCodec());
   });
 
   it('stores lyrics under random ids, not names', async () => {
-    const first = await library.create();
-    const second = await library.create();
+    const first = await notebook.create();
+    const second = await notebook.create();
 
     expect(first).toMatch(/^[0-9a-f-]{36}\.lyrics$/);
     expect(second).not.toBe(first);
-    expect(await library.listEntries()).toHaveLength(2);
+    expect(await notebook.listEntries()).toHaveLength(2);
   });
 
   it('titles new, empty lyrics Untitled, even when there are several', async () => {
-    await library.create();
-    await library.create();
+    await notebook.create();
+    await notebook.create();
 
-    expect((await library.listEntries()).map((it) => it.name)).toEqual([
+    expect((await notebook.listEntries()).map((it) => it.name)).toEqual([
       'Untitled',
       'Untitled',
     ]);
   });
 
   it('names imported lyrics after their file, without its extension', async () => {
-    const id = await library.import('My Song.txt', { lyrics: 'hello' });
+    const id = await notebook.import('My Song.txt', { lyrics: 'hello' });
 
     expect(id).not.toContain('My Song');
-    expect(await library.load(id)).toMatchObject({
+    expect(await notebook.load(id)).toMatchObject({
       lyrics: 'hello',
       name: 'My Song',
     });
   });
 
   it('keeps the modified time of an imported file', async () => {
-    const id = await library.import('My Song.txt', { lyrics: 'hello' }, 1234);
+    const id = await notebook.import('My Song.txt', { lyrics: 'hello' }, 1234);
 
     expect(storage.files.get(id).lastModified).toBe(1234);
-    expect((await library.listEntries())[0]).toMatchObject({
+    expect((await notebook.listEntries())[0]).toMatchObject({
       id,
       lastModified: 1234,
     });
@@ -120,7 +120,7 @@ describe('LyricsLibrary', () => {
     };
     expect(handler.canHandle(file)).toBe(true);
 
-    const id = await library.import(
+    const id = await notebook.import(
       file.metadata.name,
       await handler.load(file),
       file.lastModified,
@@ -134,7 +134,7 @@ describe('LyricsLibrary', () => {
     expect(await zip.file('lyrics.txt').async('string')).toBe(
       'First line\nsecond line',
     );
-    expect((await library.listEntries())[0]).toMatchObject({
+    expect((await notebook.listEntries())[0]).toMatchObject({
       id,
       name: 'My Song',
       lastModified: 1234,
@@ -142,30 +142,30 @@ describe('LyricsLibrary', () => {
   });
 
   it('searches the full text of the lyrics', async () => {
-    library.save('a.lyrics', {
+    notebook.save('a.lyrics', {
       lyrics: 'First line\nsecond line\nthe needle is here',
     });
-    await library.save('b.lyrics', { lyrics: 'nothing to see' });
+    await notebook.save('b.lyrics', { lyrics: 'nothing to see' });
 
-    const results = await library.search('needle');
+    const results = await notebook.search('needle');
 
     expect(results.map(({ entry }) => entry.id)).toEqual(['a.lyrics']);
     expect(results[0].snippet.text).toBe('the needle is here');
   });
 
   it('searches the latest version of lyrics that were changed', async () => {
-    await library.save('a.lyrics', { lyrics: 'old words' });
-    expect(await library.search('new')).toHaveLength(0);
+    await notebook.save('a.lyrics', { lyrics: 'old words' });
+    expect(await notebook.search('new')).toHaveLength(0);
 
-    await library.save('a.lyrics', { lyrics: 'new words' });
+    await notebook.save('a.lyrics', { lyrics: 'new words' });
 
-    expect(await library.search('new')).toHaveLength(1);
-    expect(await library.search('old')).toHaveLength(0);
+    expect(await notebook.search('new')).toHaveLength(1);
+    expect(await notebook.search('old')).toHaveLength(0);
   });
 
-  it('lists a big library without reading everything at once', async () => {
+  it('lists a big notebook without reading everything at once', async () => {
     for (let i = 0; i < 60; i++) {
-      await library.save(`${i}.lyrics`, { lyrics: `words ${i}` });
+      await notebook.save(`${i}.lyrics`, { lyrics: `words ${i}` });
     }
     let reading = 0;
     let mostReading = 0;
@@ -177,40 +177,40 @@ describe('LyricsLibrary', () => {
       return read(id);
     });
 
-    expect(await library.listEntries()).toHaveLength(60);
+    expect(await notebook.listEntries()).toHaveLength(60);
     expect(mostReading).toBeLessThan(60);
   });
 
   it('does not search lyrics that were deleted', async () => {
-    await library.save('a.lyrics', { lyrics: 'words' });
-    await library.listEntries();
-    await library.delete('a.lyrics');
+    await notebook.save('a.lyrics', { lyrics: 'words' });
+    await notebook.listEntries();
+    await notebook.delete('a.lyrics');
 
-    expect(await library.search('words')).toEqual([]);
+    expect(await notebook.search('words')).toEqual([]);
   });
 
   it('searches what was last listed, without listing the storage again', async () => {
-    await library.save('a.lyrics', { lyrics: 'words' });
-    await library.listEntries();
+    await notebook.save('a.lyrics', { lyrics: 'words' });
+    await notebook.listEntries();
     const list = jest.spyOn(storage, 'list');
 
-    expect(await library.search('words')).toHaveLength(1);
-    expect(await library.search('other')).toHaveLength(0);
+    expect(await notebook.search('words')).toHaveLength(1);
+    expect(await notebook.search('other')).toHaveLength(0);
     expect(list).not.toHaveBeenCalled();
   });
 
   it('keeps up with its own changes without listing the storage again', async () => {
-    await library.save('a.lyrics', { lyrics: 'words' });
-    await library.save('b.lyrics', { lyrics: 'old' });
-    await library.listEntries();
+    await notebook.save('a.lyrics', { lyrics: 'words' });
+    await notebook.save('b.lyrics', { lyrics: 'old' });
+    await notebook.listEntries();
     const list = jest.spyOn(storage, 'list');
 
-    await library.save('b.lyrics', { lyrics: 'more words' });
-    await library.import('c.txt', { lyrics: 'imported words' });
-    await library.delete('a.lyrics');
+    await notebook.save('b.lyrics', { lyrics: 'more words' });
+    await notebook.import('c.txt', { lyrics: 'imported words' });
+    await notebook.delete('a.lyrics');
 
-    expect(await library.search('words')).toHaveLength(2);
-    expect((await library.listEntries()).map(({ name }) => name)).toEqual([
+    expect(await notebook.search('words')).toHaveLength(2);
+    expect((await notebook.listEntries()).map(({ name }) => name)).toEqual([
       'c',
       'more words',
     ]);
@@ -218,8 +218,8 @@ describe('LyricsLibrary', () => {
   });
 
   it('lists the storage again once told it changed', async () => {
-    await library.save('a.lyrics', { lyrics: 'words' });
-    await library.listEntries();
+    await notebook.save('a.lyrics', { lyrics: 'words' });
+    await notebook.listEntries();
     // Like a sync, which writes to the storage directly.
     await storage.write(
       'b.lyrics',
@@ -227,60 +227,60 @@ describe('LyricsLibrary', () => {
     );
     await storage.delete('a.lyrics');
 
-    library.invalidate();
+    notebook.invalidate();
 
-    expect((await library.listEntries()).map(({ id }) => id)).toEqual([
+    expect((await notebook.listEntries()).map(({ id }) => id)).toEqual([
       'b.lyrics',
     ]);
     expect(
-      (await library.search('words')).map(({ entry }) => entry.id),
+      (await notebook.search('words')).map(({ entry }) => entry.id),
     ).toEqual(['b.lyrics']);
   });
 
   it('does not bring back lyrics deleted while listing', async () => {
-    await library.save('a.lyrics', { lyrics: 'words' });
-    await library.listEntries();
-    await library.save('a.lyrics', { lyrics: 'new words' });
+    await notebook.save('a.lyrics', { lyrics: 'words' });
+    await notebook.listEntries();
+    await notebook.save('a.lyrics', { lyrics: 'new words' });
 
-    const listing = library.listEntries();
-    await library.delete('a.lyrics');
+    const listing = notebook.listEntries();
+    await notebook.delete('a.lyrics');
 
     await listing;
-    expect(await library.listEntries()).toEqual([]);
-    expect(await library.search('words')).toEqual([]);
+    expect(await notebook.listEntries()).toEqual([]);
+    expect(await notebook.search('words')).toEqual([]);
   });
 
   it('deletes every lyric', async () => {
-    await library.create('one');
-    await library.create('two');
+    await notebook.create('one');
+    await notebook.create('two');
 
-    expect(await library.deleteAll()).toBe(2);
-    expect(await library.listEntries()).toEqual([]);
+    expect(await notebook.deleteAll()).toBe(2);
+    expect(await notebook.listEntries()).toEqual([]);
   });
 
   it('keeps the name an imported file already has', async () => {
-    const id = await library.import('Downloads copy.lyrics', {
+    const id = await notebook.import('Downloads copy.lyrics', {
       lyrics: 'hello',
       name: 'Real Name',
     });
 
-    expect((await library.load(id)).name).toBe('Real Name');
+    expect((await notebook.load(id)).name).toBe('Real Name');
   });
 
   it('lets imports with the same name coexist', async () => {
-    await library.import('Song.lyrics', { lyrics: 'a' });
-    await library.import('Song.TXT', { lyrics: 'b' });
+    await notebook.import('Song.lyrics', { lyrics: 'a' });
+    await notebook.import('Song.TXT', { lyrics: 'b' });
 
-    const entries = await library.listEntries();
+    const entries = await notebook.listEntries();
     expect(entries.map((it) => it.name)).toEqual(['Song', 'Song']);
     expect(new Set(entries.map((it) => it.id)).size).toBe(2);
   });
 
   it('exports every lyric into one zip, named after its lyrics', async () => {
-    const one = await library.import('One.txt', { lyrics: 'first' });
-    await library.save('x.lyrics', { lyrics: 'second line' });
+    const one = await notebook.import('One.txt', { lyrics: 'first' });
+    await notebook.save('x.lyrics', { lyrics: 'second line' });
 
-    const { data, count } = await library.exportAll();
+    const { data, count } = await notebook.exportAll();
 
     expect(count).toBe(2);
     const zip = await JSZip.loadAsync(data);
@@ -295,10 +295,10 @@ describe('LyricsLibrary', () => {
   });
 
   it('gives exported lyrics with the same name different file names', async () => {
-    await library.import('Song.txt', { lyrics: 'a' });
-    await library.import('Song.txt', { lyrics: 'b' });
+    await notebook.import('Song.txt', { lyrics: 'a' });
+    await notebook.import('Song.txt', { lyrics: 'b' });
 
-    const { data } = await library.exportAll();
+    const { data } = await notebook.exportAll();
 
     expect(Object.keys((await JSZip.loadAsync(data)).files).sort()).toEqual([
       'Song 2.lyrics',
@@ -307,10 +307,10 @@ describe('LyricsLibrary', () => {
   });
 
   it('makes exported file names safe, whatever the name', async () => {
-    await library.save('a.lyrics', { lyrics: '', name: 'a/b:c?' });
-    await library.save('b.lyrics', { lyrics: '', name: '///' });
+    await notebook.save('a.lyrics', { lyrics: '', name: 'a/b:c?' });
+    await notebook.save('b.lyrics', { lyrics: '', name: '///' });
 
-    const { data } = await library.exportAll();
+    const { data } = await notebook.exportAll();
 
     expect(Object.keys((await JSZip.loadAsync(data)).files).sort()).toEqual([
       'Untitled.lyrics',
@@ -318,28 +318,28 @@ describe('LyricsLibrary', () => {
     ]);
   });
 
-  it('exports an empty library as an empty zip', async () => {
-    const { data, count } = await library.exportAll();
+  it('exports an empty notebook as an empty zip', async () => {
+    const { data, count } = await notebook.exportAll();
 
     expect(count).toBe(0);
     expect(Object.keys((await JSZip.loadAsync(data)).files)).toEqual([]);
   });
 
   it('round-trips lyrics and name', async () => {
-    await library.save('Song.lyrics', { lyrics: 'hello', name: 'My Song' });
+    await notebook.save('Song.lyrics', { lyrics: 'hello', name: 'My Song' });
 
-    expect(await library.load('Song.lyrics')).toMatchObject({
+    expect(await notebook.load('Song.lyrics')).toMatchObject({
       lyrics: 'hello',
       name: 'My Song',
     });
   });
 
   it('titles lyrics by their first line when there is no name', async () => {
-    await library.save('Song.lyrics', {
+    await notebook.save('Song.lyrics', {
       lyrics: '\n\n  first line \n\nsecond line\nthird',
     });
 
-    expect(await library.listEntries()).toEqual([
+    expect(await notebook.listEntries()).toEqual([
       {
         id: 'Song.lyrics',
         name: 'first line',
@@ -352,12 +352,12 @@ describe('LyricsLibrary', () => {
   });
 
   it('previews the first line when the user chose the name', async () => {
-    await library.save('Song.lyrics', {
+    await notebook.save('Song.lyrics', {
       lyrics: 'first line\nsecond line',
       name: 'Mine',
     });
 
-    expect(await library.listEntries()).toEqual([
+    expect(await notebook.listEntries()).toEqual([
       {
         id: 'Song.lyrics',
         name: 'Mine',
@@ -369,30 +369,30 @@ describe('LyricsLibrary', () => {
   });
 
   it('titles empty, unnamed lyrics Untitled, whatever their id is', async () => {
-    await library.save('Song.lyrics', { lyrics: '  \n' });
+    await notebook.save('Song.lyrics', { lyrics: '  \n' });
 
-    expect((await library.listEntries())[0].name).toBe('Untitled');
+    expect((await notebook.listEntries())[0].name).toBe('Untitled');
   });
 
   it('derives the title again when renamed to empty', async () => {
-    await library.save('Song.lyrics', { lyrics: 'a line', name: 'Named' });
-    await library.rename('Song.lyrics', '   ');
+    await notebook.save('Song.lyrics', { lyrics: 'a line', name: 'Named' });
+    await notebook.rename('Song.lyrics', '   ');
 
-    const [entry] = await library.listEntries();
+    const [entry] = await notebook.listEntries();
     expect(entry.name).toBe('a line');
     expect(entry.hasCustomName).toBe(false);
   });
 
   it('sorts most recently modified first and refreshes after saves', async () => {
-    await library.save('a.lyrics', { lyrics: 'a' });
-    await library.save('b.lyrics', { lyrics: 'b' });
-    expect((await library.listEntries()).map((e) => e.id)).toEqual([
+    await notebook.save('a.lyrics', { lyrics: 'a' });
+    await notebook.save('b.lyrics', { lyrics: 'b' });
+    expect((await notebook.listEntries()).map((e) => e.id)).toEqual([
       'b.lyrics',
       'a.lyrics',
     ]);
 
-    await library.save('a.lyrics', { lyrics: 'a2' });
-    const entries = await library.listEntries();
+    await notebook.save('a.lyrics', { lyrics: 'a2' });
+    const entries = await notebook.listEntries();
     expect(entries.map((e) => e.id)).toEqual(['a.lyrics', 'b.lyrics']);
     expect(entries[0].name).toBe('a2');
   });
@@ -403,7 +403,7 @@ describe('LyricsLibrary', () => {
       lastModified: 5,
     });
 
-    expect(await library.listEntries()).toEqual([
+    expect(await notebook.listEntries()).toEqual([
       {
         id: 'bad.lyrics',
         name: 'Untitled',
@@ -412,7 +412,7 @@ describe('LyricsLibrary', () => {
         firstLine: '',
       },
     ]);
-    await library.delete('bad.lyrics');
-    expect(await library.listEntries()).toEqual([]);
+    await notebook.delete('bad.lyrics');
+    expect(await notebook.listEntries()).toEqual([]);
   });
 });

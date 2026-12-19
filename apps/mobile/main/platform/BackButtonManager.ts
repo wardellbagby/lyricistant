@@ -13,10 +13,10 @@ export class BackButtonManager implements Manager {
     App.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack) {
         window.history.back();
-      } else if (this.fileManager.getCurrentLibraryId()) {
+      } else if (this.fileManager.getCurrentNotebookId()) {
         // Like a notes app: back from the editor returns to the list. The
         // renderer leaves the editor just as it does for its own back button.
-        this.rendererDelegate.send('library-list-requested');
+        this.rendererDelegate.send('notebook-list-requested');
       } else {
         App.exitApp();
       }

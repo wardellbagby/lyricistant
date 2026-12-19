@@ -1,7 +1,7 @@
 import { LYRICS_EXTENSION } from '@lyricistant/common-platform/files/Files';
 import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
 
-/** A lyrics file as it exists in the remote copy of the library. */
+/** A lyrics file as it exists in the remote copy of the notebook. */
 export interface RemoteLyrics {
   id: string;
   data: ArrayBuffer;
@@ -25,7 +25,7 @@ export interface RemoteChanges {
 }
 
 /**
- * A remote copy of the lyrics library, such as an iCloud (CloudKit) database.
+ * A remote copy of the lyrics notebook, such as an iCloud (CloudKit) database.
  * Implementations hide paging; each call returns the whole result.
  */
 export interface LyricsRemote {
@@ -68,7 +68,7 @@ export interface SyncStateStore {
  *
  * Local changes are found by comparing each file's `lastModified` with what was
  * recorded at the last sync, and local deletions by ids that were synced but
- * are now missing, so nothing needs to hook into the library's writes.
+ * are now missing, so nothing needs to hook into the notebook's writes.
  *
  * When both sides changed the same lyrics, the most recently modified wins. The
  * local version is never discarded, though: if it loses, it's kept as a

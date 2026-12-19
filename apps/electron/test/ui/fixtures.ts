@@ -92,7 +92,7 @@ export const test = base.extend<ElectronOptions & ElectronFixtures>({
       );
     }
 
-    // The app launches into the lyrics library; the shared tests need the editor.
+    // The app launches into the lyrics notebook; the shared tests need the editor.
     await enterEditor(appWindow);
 
     await use(appWindow);

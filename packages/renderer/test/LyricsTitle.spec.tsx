@@ -1,5 +1,5 @@
 import { expect } from '@jest/globals';
-import { LyricsTitle } from '@lyricistant/renderer/library/LyricsTitle';
+import { LyricsTitle } from '@lyricistant/renderer/notebook/LyricsTitle';
 import { screen } from '@testing-library/dom';
 import { act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

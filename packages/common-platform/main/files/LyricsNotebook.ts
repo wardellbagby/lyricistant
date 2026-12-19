@@ -1,6 +1,6 @@
-import { LibraryEntry } from '@lyricistant/common/files/LibraryEntry';
-import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
-import { DEFAULT_LYRICS_TITLE } from '@lyricistant/common/files/LibraryTitles';
+import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
+import { NotebookSearchResult } from '@lyricistant/common/files/NotebookSearchResult';
+import { DEFAULT_LYRICS_TITLE } from '@lyricistant/common/files/NotebookTitles';
 import {
   FileData,
   LYRICS_EXTENSION,
@@ -58,27 +58,27 @@ const yieldToEventLoop = (): Promise<void> =>
  * files are named with random ids, so naming and storage never get in each
  * other's way: renaming never moves a file, and two lyrics can share a name.
  */
-export class LyricsLibrary {
+export class LyricsNotebook {
   /**
    * Every lyric's entry. Reading and unzipping every file is the slow part of
    * listing, so this is only redone for lyrics that changed since. The text
    * ready to be searched is kept by the {@link LyricsCodec}, which may be in a
    * worker.
    */
-  private entryCache = new Map<string, LibraryEntry>();
+  private entryCache = new Map<string, NotebookEntry>();
   /**
-   * Lyrics changed through the library that the cache hasn't caught up with
-   * yet: when they were modified, or null if they were deleted. The library
+   * Lyrics changed through the notebook that the cache hasn't caught up with
+   * yet: when they were modified, or null if they were deleted. The notebook
    * makes these changes itself, so it knows about them without listing the
    * storage again.
    */
   private pendingChanges = new Map<string, number | null>();
   /**
-   * Whether the storage may hold changes the library didn't make (e.g., at
+   * Whether the storage may hold changes the notebook didn't make (e.g., at
    * launch, or after a sync), so it has to be listed again.
    */
   private isStorageStale = true;
-  private lastModifiedByLibrary = 0;
+  private lastModifiedByNotebook = 0;
   private cacheUpdate: Promise<unknown> = Promise.resolve();
 
   public constructor(
@@ -87,7 +87,7 @@ export class LyricsLibrary {
   ) {}
 
   /** @returns Every entry, most recently modified first. */
-  public listEntries = async (): Promise<LibraryEntry[]> =>
+  public listEntries = async (): Promise<NotebookEntry[]> =>
     (await this.updateCache()).sort((a, b) => b.lastModified - a.lastModified);
 
   /**
@@ -99,14 +99,14 @@ export class LyricsLibrary {
    *
    * @see searchLyrics for how lyrics are matched and ranked.
    */
-  public search = async (query: string): Promise<LibrarySearchResult[]> => {
+  public search = async (query: string): Promise<NotebookSearchResult[]> => {
     await this.updateCache();
     return this.codec.search(query);
   };
 
   /**
-   * Tells the library that its storage was changed by something other than
-   * the library (e.g., a sync), so that it's listed again next time.
+   * Tells the notebook that its storage was changed by something other than
+   * the notebook (e.g., a sync), so that it's listed again next time.
    */
   public invalidate = (): void => {
     this.isStorageStale = true;
@@ -116,7 +116,7 @@ export class LyricsLibrary {
    * Brings the cache up to date, and returns all of it. Only one update runs
    * at a time, so that one that's half done is never returned.
    */
-  private updateCache = (): Promise<LibraryEntry[]> => {
+  private updateCache = (): Promise<NotebookEntry[]> => {
     const update = this.cacheUpdate.then(async () => {
       // Anything changed while catching up is caught up with too.
       while (this.isStorageStale || this.pendingChanges.size > 0) {
@@ -151,7 +151,7 @@ export class LyricsLibrary {
 
   /** Lists the storage, and re-reads every lyric that changed since. */
   private refreshFromStorage = async () => {
-    // Listing the storage takes in whatever the library changed before now.
+    // Listing the storage takes in whatever the notebook changed before now.
     this.isStorageStale = false;
     this.pendingChanges.clear();
     const stored = await this.storage.list();
@@ -172,7 +172,7 @@ export class LyricsLibrary {
   };
 
   private indexInBatches = async (lyrics: [string, number][]) => {
-    // Unzipping and indexing is CPU-heavy, so with a big library, do it in
+    // Unzipping and indexing is CPU-heavy, so with a big notebook, do it in
     // batches and let the event loop breathe in between, rather than hogging
     // the thread until every lyric is done.
     for (let i = 0; i < lyrics.length; i += REFRESH_BATCH_SIZE) {
@@ -192,8 +192,8 @@ export class LyricsLibrary {
     // listed again, so use the clock. Saves in the same millisecond still
     // need to sort in the order they happened.
     const time =
-      lastModified ?? Math.max(Date.now(), this.lastModifiedByLibrary + 1);
-    this.lastModifiedByLibrary = Math.max(this.lastModifiedByLibrary, time);
+      lastModified ?? Math.max(Date.now(), this.lastModifiedByNotebook + 1);
+    this.lastModifiedByNotebook = Math.max(this.lastModifiedByNotebook, time);
     this.pendingChanges.set(id, time);
   };
 
@@ -226,7 +226,7 @@ export class LyricsLibrary {
 
   /**
    * Adds lyrics that came from a file, e.g., a `.txt` or `.lyrics` file the user
-   * picked, to the library.
+   * picked, to the notebook.
    *
    * @param fileName The name of the file the lyrics came from. It becomes the
    * name of the lyrics, unless they already have one.
@@ -252,7 +252,7 @@ export class LyricsLibrary {
   };
 
   /**
-   * Bundles every lyrics file in the library into a single zip, each named after
+   * Bundles every lyrics file in the notebook into a single zip, each named after
    * its lyrics (made unique if two share a name). They're already `.lyrics`
    * files, so they can be imported again as they are.
    *
@@ -304,7 +304,7 @@ export class LyricsLibrary {
   };
 
   /**
-   * Deletes every lyric in the library.
+   * Deletes every lyric in the notebook.
    *
    * @returns How many were deleted.
    */
@@ -330,7 +330,7 @@ export class LyricsLibrary {
   private toEntry = async (
     id: string,
     lastModified: number,
-  ): Promise<LibraryEntry> => {
+  ): Promise<NotebookEntry> => {
     let data: ArrayBuffer | undefined;
     try {
       data = await this.storage.read(id);

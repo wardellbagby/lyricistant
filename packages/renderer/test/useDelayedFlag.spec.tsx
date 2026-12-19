@@ -1,5 +1,5 @@
 import { expect } from '@jest/globals';
-import { useDelayedFlag } from '@lyricistant/renderer/library/useDelayedFlag';
+import { useDelayedFlag } from '@lyricistant/renderer/notebook/useDelayedFlag';
 import { act, renderHook } from '@testing-library/react';
 
 describe('useDelayedFlag', () => {

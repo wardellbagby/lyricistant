@@ -167,7 +167,7 @@ describe('Unsaved Data Manager', () => {
 
   describe('notebook lyrics', () => {
     it('keeps no copy of lyrics that save themselves', async () => {
-      fileManager.getCurrentLibraryId.mockReturnValue('Song.lyrics');
+      fileManager.getCurrentNotebookId.mockReturnValue('Song.lyrics');
       times.elapsed.mockReturnValue(100_000);
       manager.register();
 
@@ -178,7 +178,7 @@ describe('Unsaved Data Manager', () => {
     });
 
     it('still keeps a copy of lyrics from anywhere else', async () => {
-      fileManager.getCurrentLibraryId.mockReturnValue(null);
+      fileManager.getCurrentNotebookId.mockReturnValue(null);
       times.elapsed.mockReturnValue(100_000);
       manager.register();
 

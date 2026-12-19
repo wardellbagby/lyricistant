@@ -3,11 +3,11 @@ import {
   DialogInteractionData,
 } from '@lyricistant/common/dialogs/Dialog';
 import {
-  LibraryEntry,
-  LibraryFileInfo,
-} from '@lyricistant/common/files/LibraryEntry';
-import { LibrarySyncStatus } from '@lyricistant/common/files/LibrarySyncStatus';
-import { LibrarySearchResult } from '@lyricistant/common/files/LibrarySearchResult';
+  NotebookEntry,
+  NotebookFileInfo,
+} from '@lyricistant/common/files/NotebookEntry';
+import { NotebookSyncStatus } from '@lyricistant/common/files/NotebookSyncStatus';
+import { NotebookSearchResult } from '@lyricistant/common/files/NotebookSearchResult';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { ParsedHistoryData } from '@lyricistant/common/history/ParsedHistoryData';
 import {
@@ -107,87 +107,87 @@ export interface RendererToPlatformListener {
    */
   'editor-idle': (text: string) => void;
   /**
-   * Fired when the renderer wants to show the library list. If a library file
+   * Fired when the renderer wants to show the notebook list. If a notebook file
    * is being edited, the platform saves it first (or discards it if it was left
-   * blank), then responds with {@link library-listed}.
+   * blank), then responds with {@link notebook-listed}.
    *
    * @param editorText The current editor text, if the editor is showing.
    */
-  'library-list-attempt': (editorText?: string) => void;
+  'notebook-list-attempt': (editorText?: string) => void;
   /**
-   * Fired when the user wants to create new lyrics in the library. The platform
+   * Fired when the user wants to create new lyrics in the notebook. The platform
    * responds with {@link file-opened}.
    */
-  'library-new-attempt': () => void;
+  'notebook-new-attempt': () => void;
   /**
-   * Fired when the user wants to open lyrics from the library. The platform
+   * Fired when the user wants to open lyrics from the notebook. The platform
    * responds with {@link file-opened}.
    *
-   * @param id The id of the library entry to open.
+   * @param id The id of the notebook entry to open.
    */
-  'library-open-attempt': (id: string) => void;
+  'notebook-open-attempt': (id: string) => void;
   /**
-   * Fired when the user wants to rename lyrics in the library. An empty name
-   * clears it, so the title comes from the lyrics again. The platform responds with {@link library-listed}.
+   * Fired when the user wants to rename lyrics in the notebook. An empty name
+   * clears it, so the title comes from the lyrics again. The platform responds with {@link notebook-listed}.
    */
-  'library-rename-attempt': (id: string, name: string) => void;
+  'notebook-rename-attempt': (id: string, name: string) => void;
   /**
-   * Fired when the user wants to delete lyrics from the library. The platform
-   * responds with {@link library-listed}.
+   * Fired when the user wants to delete lyrics from the notebook. The platform
+   * responds with {@link notebook-listed}.
    */
-  'library-delete-attempt': (id: string) => void;
+  'notebook-delete-attempt': (id: string) => void;
   /**
-   * Fired when the user wants to delete every lyric in the library. The
+   * Fired when the user wants to delete every lyric in the notebook. The
    * platform asks them to confirm first, then responds with
-   * {@link library-delete-all-ended}. Nothing happens if they cancel.
+   * {@link notebook-delete-all-ended}. Nothing happens if they cancel.
    */
-  'library-delete-all-attempt': () => void;
+  'notebook-delete-all-attempt': () => void;
   /**
-   * Fired when the user searches the library. The platform matches the query
+   * Fired when the user searches the notebook. The platform matches the query
    * against the title and the full text of every lyric, then responds with
-   * {@link library-searched}.
+   * {@link notebook-searched}.
    *
    * @param query What the user searched for. Never empty.
    */
-  'library-search-attempt': (query: string) => void;
+  'notebook-search-attempt': (query: string) => void;
   /**
-   * Fired when the user wants to import lyrics from files into the library. The
+   * Fired when the user wants to import lyrics from files into the notebook. The
    * platform asks them to pick any number of files, adds each one to the
-   * library, then responds with {@link library-listed} and
-   * {@link library-import-ended}. Nothing happens if they cancel.
+   * notebook, then responds with {@link notebook-listed} and
+   * {@link notebook-import-ended}. Nothing happens if they cancel.
    */
-  'library-import-attempt': () => void;
+  'notebook-import-attempt': () => void;
   /**
-   * Fired when the user wants to export every lyric in the library as one zip
+   * Fired when the user wants to export every lyric in the notebook as one zip
    * file. The platform asks them where to save it, then responds with
-   * {@link library-export-ended}. Nothing happens if they cancel.
+   * {@link notebook-export-ended}. Nothing happens if they cancel.
    */
-  'library-export-attempt': () => void;
+  'notebook-export-attempt': () => void;
   /**
-   * Fired when the user asks to sync the library now, rather than waiting for
+   * Fired when the user asks to sync the notebook now, rather than waiting for
    * the next time it would happen. The platform responds with
-   * {@link library-sync-status}, and does nothing if it can't sync.
+   * {@link notebook-sync-status}, and does nothing if it can't sync.
    */
-  'library-sync-attempt': () => void;
+  'notebook-sync-attempt': () => void;
   /**
-   * Saves the text into the library file being edited, if any. Sent shortly
+   * Saves the text into the notebook file being edited, if any. Sent shortly
    * after the user stops typing, and when the app is hidden. Unlike
    * {@link editor-idle}, this is meant to be prompt so edits aren't lost if the
    * OS suspends or kills the app.
    */
-  'library-save-attempt': (editorText: string) => void;
+  'notebook-save-attempt': (editorText: string) => void;
   /**
-   * Renames the library lyrics currently open in the editor, without leaving
+   * Renames the notebook lyrics currently open in the editor, without leaving
    * the editor. An empty name clears the name, so the title is derived from the
-   * lyrics again. Does nothing if the open file isn't in the library.
+   * lyrics again. Does nothing if the open file isn't in the notebook.
    */
-  'library-rename-current-attempt': (name: string, editorText: string) => void;
+  'notebook-rename-current-attempt': (name: string, editorText: string) => void;
   /**
-   * Fired once the editor has finished animating away to show the library. The
+   * Fired once the editor has finished animating away to show the notebook. The
    * platform waits for this before resetting the editor, so that the editor
    * doesn't visibly change while it's leaving.
    */
-  'library-shown': () => void;
+  'notebook-shown': () => void;
   /**
    * Fired when the renderer changes from its small layout to its normal layout,
    * and vice-versa.
@@ -290,64 +290,64 @@ export interface PlatformToRendererListener {
    */
   'file-history': (history: ParsedHistoryData[]) => void;
   /**
-   * Fired with the current contents of the library, most recently modified
-   * first. Sent in response to the `library-*-attempt` channels, and when the
+   * Fired with the current contents of the notebook, most recently modified
+   * first. Sent in response to the `notebook-*-attempt` channels, and when the
    * renderer starts listening on this channel.
    *
-   * @param entries Every set of lyrics in the library.
+   * @param entries Every set of lyrics in the notebook.
    */
-  'library-listed': (entries: LibraryEntry[]) => void;
+  'notebook-listed': (entries: NotebookEntry[]) => void;
   /**
-   * Asks the renderer to leave the editor for the library, the same as if the
+   * Asks the renderer to leave the editor for the notebook, the same as if the
    * user had tapped its back button (e.g., for Android's back button). The
-   * renderer stops taking input, then sends {@link library-list-attempt}.
+   * renderer stops taking input, then sends {@link notebook-list-attempt}.
    */
-  'library-list-requested': () => void;
+  'notebook-list-requested': () => void;
   /**
-   * Fired in response to {@link library-search-attempt}.
+   * Fired in response to {@link notebook-search-attempt}.
    *
    * @param query The query that was searched for, so that the renderer can
    * ignore results for anything other than what's in the search bar now.
    * @param results The lyrics that matched, best match first.
    */
-  'library-searched': (query: string, results: LibrarySearchResult[]) => void;
+  'notebook-searched': (query: string, results: NotebookSearchResult[]) => void;
   /**
-   * Fired when an import into the library has finished.
+   * Fired when an import into the notebook has finished.
    *
-   * @param imported How many files were added to the library.
+   * @param imported How many files were added to the notebook.
    * @param failed How many files couldn't be added, e.g., because they aren't
    * lyrics.
    */
-  'library-import-ended': (imported: number, failed: number) => void;
+  'notebook-import-ended': (imported: number, failed: number) => void;
   /**
-   * Fired when an export of the library has finished.
+   * Fired when an export of the notebook has finished.
    *
    * @param exported How many lyrics are in the saved zip, or null if it
    * couldn't be saved.
    */
-  'library-export-ended': (exported: number | null) => void;
+  'notebook-export-ended': (exported: number | null) => void;
   /**
-   * Fired whenever syncing the library changes status, and when the renderer
+   * Fired whenever syncing the notebook changes status, and when the renderer
    * becomes ready so that it learns the current one. Platforms that don't sync
    * never send it.
    *
    * @param status Where syncing stands.
    */
-  'library-sync-status': (status: LibrarySyncStatus) => void;
+  'notebook-sync-status': (status: NotebookSyncStatus) => void;
   /**
-   * Fired when deleting every lyric in the library has finished.
+   * Fired when deleting every lyric in the notebook has finished.
    *
    * @param deleted How many lyrics were deleted, or null if they couldn't all
    * be deleted.
    */
-  'library-delete-all-ended': (deleted: number | null) => void;
+  'notebook-delete-all-ended': (deleted: number | null) => void;
   /**
    * Fired whenever the file open in the editor changes, or is renamed.
    *
-   * @param file The library lyrics now open, or null if the open file isn't in
-   * the library.
+   * @param file The notebook lyrics now open, or null if the open file isn't in
+   * the notebook.
    */
-  'library-file-changed': (file: LibraryFileInfo | null) => void;
+  'notebook-file-changed': (file: NotebookFileInfo | null) => void;
   /** Fired when the platform wants to request that the renderer shows the detail pane. */
   'show-detail-pane': () => void;
   /** Fired when the platform wants to request that the renderer hides the detail pane. */

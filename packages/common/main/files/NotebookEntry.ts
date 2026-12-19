@@ -1,7 +1,7 @@
-/** What the library list shows for a single set of lyrics. */
-export interface LibraryEntry {
+/** What the notebook list shows for a single set of lyrics. */
+export interface NotebookEntry {
   /**
-   * The unique id of the lyrics in the library. It's what the lyrics are stored
+   * The unique id of the lyrics in the notebook. It's what the lyrics are stored
    * under, and has nothing to do with what the user sees.
    */
   id: string;
@@ -21,9 +21,9 @@ export interface LibraryEntry {
   firstLine: string;
 }
 
-/** The library lyrics that are currently open in the editor. */
-export interface LibraryFileInfo {
-  /** The unique id of the lyrics in the library. */
+/** The notebook lyrics that are currently open in the editor. */
+export interface NotebookFileInfo {
+  /** The unique id of the lyrics in the notebook. */
   id: string;
   /** The name of the lyrics, if any. Otherwise the title is derived. */
   name?: string;

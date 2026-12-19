@@ -50,7 +50,7 @@ export class QuitManager implements Manager {
     // Notebook lyrics autosave a moment after the last keystroke, and quitting
     // would lose whatever was typed since. (Nothing to do for other files.)
     this.fileManager
-      .flushLibraryFile()
+      .flushNotebookFile()
       .catch((e) =>
         this.logger.error('Failed to save lyrics before quitting', e),
       )

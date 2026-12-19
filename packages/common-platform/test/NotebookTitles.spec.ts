@@ -3,9 +3,9 @@ import {
   firstNonEmptyLines,
   getLyricsPreview,
   getLyricsTitle,
-} from '@lyricistant/common/files/LibraryTitles';
+} from '@lyricistant/common/files/NotebookTitles';
 
-describe('Library titles', () => {
+describe('Notebook titles', () => {
   it('finds the first non-empty lines, trimmed', () => {
     expect(firstNonEmptyLines('\n  one  \r\n\n two\nthree', 2)).toEqual([
       'one',

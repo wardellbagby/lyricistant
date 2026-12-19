@@ -39,8 +39,8 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
     page,
   }) => {
     const text = 'The Soul';
-    // Lyrics in the library save on their own and have no new file button, so
-    // start from a file opened from outside the library.
+    // Lyrics in the notebook save on their own and have no new file button, so
+    // start from a file opened from outside the notebook.
     await dropFile(page, HELLO_WORLD_PLAIN_TEXT_FILE);
     await expect(page.getByText('Hello World!')).toBeVisible();
 
@@ -119,7 +119,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
   // Platforms that can't store lyrics durably (e.g., the web) don't have a
   // notebook, so none of its tests apply to them.
   if (options.supportsNotebook !== false) {
-    test('shows saved lyrics in the library and reopens them', async ({
+    test('shows saved lyrics in the notebook and reopens them', async ({
       page,
     }) => {
       const text = `Hello darkness ${Date.now()}`;
@@ -129,7 +129,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await editor.pressSequentially(text);
       await expect(editor).toHaveText(text);
 
-      await clickMenuButton(page, 'Back to library');
+      await clickMenuButton(page, 'Back to notebook');
       await expect(getNewLyricsButton(page)).toBeVisible();
 
       const entry = page.getByRole('listitem').filter({ hasText: text });
@@ -160,7 +160,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
         page.getByRole('button', { name: `Rename ${name}` }),
       ).toBeVisible();
 
-      await clickMenuButton(page, 'Back to library');
+      await clickMenuButton(page, 'Back to notebook');
       await expect(getNewLyricsButton(page)).toBeVisible();
 
       await expect(
@@ -169,25 +169,25 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
     });
 
     /** Writes new lyrics with the given first line, then goes back to the list. */
-    const writeLyricsAndReturnToLibrary = async (page: Page, text: string) => {
+    const writeLyricsAndReturnToNotebook = async (page: Page, text: string) => {
       const editor = getEditor(page);
       await editor.click();
       await editor.pressSequentially(text);
       await expect(editor).toHaveText(text);
 
-      await clickMenuButton(page, 'Back to library');
+      await clickMenuButton(page, 'Back to notebook');
       await expect(getNewLyricsButton(page)).toBeVisible();
       // The editor slides out over the notebook; let it finish so that it isn't
       // in the way of what the test does next (e.g., a long press).
       await expect(editor).toBeHidden();
     };
 
-    test('renames lyrics from the library with a long press', async ({
+    test('renames lyrics from the notebook with a long press', async ({
       page,
     }) => {
       const text = `Long press rename ${Date.now()}`;
       const name = `Renamed ${Date.now()}`;
-      await writeLyricsAndReturnToLibrary(page, text);
+      await writeLyricsAndReturnToNotebook(page, text);
 
       // Rename and delete aren't available until the row is long pressed.
       const rename = page.getByRole('menuitem', { name: 'Rename' });
@@ -211,11 +211,11 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await expect(getEditor(page)).toBeHidden();
     });
 
-    test('deletes lyrics from the library with a long press', async ({
+    test('deletes lyrics from the notebook with a long press', async ({
       page,
     }) => {
       const text = `Long press delete ${Date.now()}`;
-      await writeLyricsAndReturnToLibrary(page, text);
+      await writeLyricsAndReturnToNotebook(page, text);
 
       const entry = page.getByRole('listitem').filter({ hasText: text });
       const deleteItem = page.getByRole('menuitem', { name: 'Delete' });
@@ -242,7 +242,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       };
 
       // Lyrics in the notebook have a way back to it; plain files don't.
-      const backButton = page.getByRole('button', { name: 'Back to library' });
+      const backButton = page.getByRole('button', { name: 'Back to notebook' });
       await expect(backButton).toBeVisible();
       await setMode('Files (open and save)');
       await expect(backButton).toBeHidden();
@@ -250,7 +250,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       // With nothing saved, the notebook opens straight into new lyrics.
       await setMode('Notebook (saved in the app)');
       await expect(backButton).toBeVisible();
-      await clickMenuButton(page, 'Back to library');
+      await clickMenuButton(page, 'Back to notebook');
       await expect(getNewLyricsButton(page)).toBeVisible();
     });
   }

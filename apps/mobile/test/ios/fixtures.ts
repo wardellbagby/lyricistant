@@ -13,7 +13,7 @@ export const test = base.extend({
 
     await page.goto('/');
     await waitForAppReady(page);
-    // The app launches into the lyrics library; the shared tests need the editor.
+    // The app launches into the lyrics notebook; the shared tests need the editor.
     await enterEditor(page);
 
     await use(page);
