@@ -203,6 +203,8 @@ interface VirtualLibraryListProps {
   onOpen: (id: string) => void;
   /** Must be stable, or every card re-renders. */
   onMenu: (entry: LibraryEntry, position: PressPosition) => void;
+  /** Called with whether the list is scrolled away from its top. */
+  onScrolledChange?: (isScrolled: boolean) => void;
 }
 
 /**
@@ -218,6 +220,7 @@ export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
   bottomInset,
   onOpen,
   onMenu,
+  onScrolledChange,
 }) => {
   const scrollElement = useRef<HTMLDivElement>(null);
   // The width the virtualizer measured, which decides how many columns fit.
@@ -248,6 +251,9 @@ export const VirtualLibraryList: React.FC<VirtualLibraryListProps> = ({
   return (
     <Box
       ref={scrollElement}
+      onScroll={(event) =>
+        onScrolledChange?.(event.currentTarget.scrollTop > 0)
+      }
       sx={{
         overflowY: 'auto',
         flexGrow: 1,

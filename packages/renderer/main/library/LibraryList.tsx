@@ -132,6 +132,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
     '(prefers-reduced-motion: reduce)',
   );
   const isSmallLayout = useSmallLayout();
+  const [isListScrolled, setListScrolled] = useState(false);
   const [overflowAnchor, setOverflowAnchor] = useState<HTMLElement>(null);
   const [rowMenu, setRowMenu] = useState<{
     position: PressPosition;
@@ -145,6 +146,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
       props.entries.map((entry) => ({ entry })),
     [results, props.entries],
   );
+  const hasList = !isEmpty && rows.length > 0;
 
   return (
     <Box
@@ -160,8 +162,22 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
       role={'region'}
       aria-label={'Notebook'}
     >
-      {/* The same side padding as the cards, so the edges line up. */}
-      <Toolbar sx={{ paddingX: 2 }}>
+      {/* Reaches past the side padding so its shadow spans the whole width,
+          but pads its content back in to line up with the cards' edges. Once
+          the list scrolls, the shadow makes the cards seem to pass under it. */}
+      <Toolbar
+        sx={(theme) => ({
+          marginX: isSmallLayout ? -1 : -6,
+          paddingX: isSmallLayout ? 3 : 8,
+          position: 'relative',
+          zIndex: 1,
+          backgroundColor: 'background.default',
+          boxShadow: isListScrolled && hasList ? theme.shadows[4] : 'none',
+          transition: theme.transitions.create('box-shadow', {
+            duration: theme.transitions.duration.short,
+          }),
+        })}
+      >
         <Typography variant={'h6'} component={'h1'} sx={{ flexGrow: 1 }}>
           Notebook
         </Typography>
@@ -308,6 +324,7 @@ export const LibraryList: React.FC<LibraryListProps> = (props) => {
             bottomInset={SEARCH_BAR_BOTTOM}
             onOpen={onOpen}
             onMenu={onMenu}
+            onScrolledChange={setListScrolled}
           />
         )}
         <Fade
