@@ -1,7 +1,14 @@
+import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
 import { Managers } from '@lyricistant/common-platform/Managers';
 import { platformDelegate } from '@lyricistant/core-dom-platform/Delegates';
 import { DIContainer } from '@wessberg/di';
+
+declare global {
+  interface Window {
+    rendererDelegate: RendererDelegate;
+  }
+}
 
 /**
  * Starts the mobile app: registers its managers, then loads the renderer.
@@ -14,6 +21,7 @@ export const startApp = (appComponent: DIContainer) => {
 
   window.logger = logger;
   window.platformDelegate = platformDelegate;
+  window.rendererDelegate = appComponent.get<RendererDelegate>();
   window.onerror = (message, url, line, col, error) => {
     const availableLogger = logger ?? console;
     availableLogger.error(

@@ -58,6 +58,17 @@ class LyricistantViewController: CAPBridgeViewController {
 
         bridge?.registerPluginInstance(FilesPlugin())
         bridge?.registerPluginInstance(CloudSyncPlugin())
+
+        NotificationCenter.default.addObserver(
+            forName: .menuCommandRequested,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let command = notification.object as? String else { return }
+            self?.webView?.evaluateJavaScript(
+                "window.rendererDelegate.send('\(command)');"
+            )
+        }
     }
 
     override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
