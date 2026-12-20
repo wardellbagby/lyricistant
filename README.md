@@ -30,7 +30,7 @@ Its features include:
 - Automatically updating!
 - _[Android 12+ only]_ Matching your device's theme colors to effortlessly match Material You.
 - Available on your favorite platforms!
-  - [Mac](https://lyricistant.app/#download)
+  - [Mac](https://apps.apple.com/om/app/lyricistant/id1561506174)
   - [Windows](https://lyricistant.app/#download)
   - [Linux](https://lyricistant.app/#download)
   - [Web](https://lyricistant.app)
