@@ -6,7 +6,10 @@ export interface Release {
 }
 
 export const supportedReleases: Release[] = [
-  { platform: 'Mac', asset: 'lyricistant-mac_x64.dmg' },
+  {
+    platform: 'Mac',
+    url: 'https://apps.apple.com/om/app/lyricistant/id1561506174',
+  },
   {
     platform: 'Windows',
     asset: 'lyricistant-win.exe',
