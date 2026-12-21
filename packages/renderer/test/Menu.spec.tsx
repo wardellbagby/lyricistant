@@ -193,6 +193,35 @@ describe('Menu component', () => {
     Reflect.deleteProperty(window, 'matchMedia');
   });
 
+  describe('link', () => {
+    it('asks to add a link when the lyrics have none', async () => {
+      const onInstrumentalLinkClicked = jest.fn();
+      render(<Menu onInstrumentalLinkClicked={onInstrumentalLinkClicked} />);
+
+      expect(screen.queryByRole('button', { name: 'Edit link' })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Add link' }));
+
+      expect(onInstrumentalLinkClicked).toHaveBeenCalled();
+    });
+
+    it('asks to edit the link when the lyrics have one', () => {
+      render(<Menu hasInstrumentalLink />);
+
+      expect(screen.getByRole('button', { name: 'Edit link' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Add link' })).toBeNull();
+    });
+
+    it('is hidden in readonly mode', () => {
+      render(
+        <ReadOnlyModeContext.Provider value={true}>
+          <Menu />
+        </ReadOnlyModeContext.Provider>,
+      );
+
+      expect(screen.queryByRole('button', { name: 'Add link' })).toBeNull();
+    });
+  });
+
   describe('title', () => {
     afterEach(() => {
       Reflect.deleteProperty(window, 'matchMedia');
@@ -234,6 +263,7 @@ describe('Menu component', () => {
       onPreferencesClicked={jest.fn()}
       onDownloadClicked={jest.fn()}
       onFileHistoryClicked={jest.fn()}
+      onInstrumentalLinkClicked={jest.fn()}
       onReadOnlyToggled={jest.fn()}
       {...props}
     />
