@@ -43,4 +43,29 @@ describe('Notebook titles', () => {
       expect(getLyricsPreview('', true)).toBe('');
     });
   });
+
+  describe('header link', () => {
+    it('ignores a link-only comment on the first line', () => {
+      const lyrics = '// [Song](https://example.com/song)\nTitle\nNext';
+      expect(getLyricsTitle(lyrics)).toBe('Title');
+      expect(getLyricsPreview(lyrics, false)).toBe('Next');
+    });
+
+    it('keeps link comments that are not on the first line', () => {
+      const lyrics = 'Title\n// [Song](https://example.com/song)';
+      expect(getLyricsPreview(lyrics, false)).toBe(
+        '// [Song](https://example.com/song)',
+      );
+    });
+
+    it('ignores a bare url comment on the first line', () => {
+      expect(getLyricsTitle('// https://example.com\nTitle')).toBe('Title');
+    });
+
+    it('keeps first line comments that have more than a link', () => {
+      expect(getLyricsTitle('// see https://example.com')).toBe(
+        '// see https://example.com',
+      );
+    });
+  });
 });
