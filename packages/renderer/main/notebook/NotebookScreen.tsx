@@ -1,10 +1,8 @@
 import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
 import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
 import { useNavigation } from '@lyricistant/renderer/app/Navigation';
-import {
-  NotebookList,
-  SAFE_AREA_BOTTOM,
-} from '@lyricistant/renderer/notebook/NotebookList';
+import { BOTTOM_EDGE_PADDING } from '@lyricistant/renderer/app/layout';
+import { NotebookList } from '@lyricistant/renderer/notebook/NotebookList';
 import {
   useChannel,
   useChannelData,
@@ -148,9 +146,7 @@ export const NotebookScreen: React.FC<NotebookScreenProps> = ({ children }) => {
         minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
-        // Reach down past the app's bottom safe area padding, so the notebook
-        // scrolls under the home indicator. The editor keeps clear of it.
-        marginBottom: `calc(-1 * ${SAFE_AREA_BOTTOM})`,
+        marginBottom: `calc(-1 * ${BOTTOM_EDGE_PADDING})`,
         // The hidden editor is moved off to the side rather than unmounted.
         // Clip it instead of hiding the overflow: an overflow: hidden box can
         // still be scrolled, and the browser scrolls it to bring something
@@ -208,11 +204,8 @@ export const NotebookScreen: React.FC<NotebookScreenProps> = ({ children }) => {
         onExited={() => platformDelegate.send('notebook-shown')}
       >
         {/* While hidden, nothing in the editor can be focused or clicked. */}
-        <Box sx={{ ...layer, paddingBottom: SAFE_AREA_BOTTOM }}>
-          <Box
-            sx={{ ...layer, paddingBottom: 'inherit' }}
-            inert={!isEditorShowing || isLeaving}
-          >
+        <Box sx={layer}>
+          <Box sx={layer} inert={!isEditorShowing || isLeaving}>
             <LeaveEditorContext.Provider value={() => setLeaving(true)}>
               {children}
             </LeaveEditorContext.Provider>

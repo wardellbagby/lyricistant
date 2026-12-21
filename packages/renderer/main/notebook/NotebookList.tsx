@@ -42,6 +42,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
+import { BOTTOM_EDGE_PADDING } from '@lyricistant/renderer/app/layout';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 /**
@@ -49,20 +50,6 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
  * FAB's 40px plus 24px of padding above it.
  */
 const SEARCH_BAR_HEIGHT = 64;
-
-/**
- * The space the system UI (e.g., the iPhone's home indicator) takes at the
- * bottom of the screen. The notebook reaches under it, so the list scrolls
- * beneath it, but nothing that can be pressed goes there.
- */
-export const SAFE_AREA_BOTTOM = 'env(safe-area-inset-bottom, 0px)';
-
-/**
- * How far the search bar sits from the bottom: right on top of the safe area,
- * so it sits as low as it can, but never closer than 12px to the edge of the
- * screen when there's no safe area.
- */
-const SEARCH_BAR_BOTTOM = `max(${SAFE_AREA_BOTTOM}, 12px)`;
 
 /** The props needed to render {@link NotebookList}. */
 export interface NotebookListProps {
@@ -321,7 +308,7 @@ export const NotebookList: React.FC<NotebookListProps> = (props) => {
             scrollResetKey={search.trim()}
             // Room to scroll the last cards out from under the search bar.
             paddingBottom={SEARCH_BAR_HEIGHT}
-            bottomInset={SEARCH_BAR_BOTTOM}
+            bottomInset={BOTTOM_EDGE_PADDING}
             onOpen={onOpen}
             onMenu={onMenu}
             onScrolledChange={setListScrolled}
@@ -344,8 +331,7 @@ export const NotebookList: React.FC<NotebookListProps> = (props) => {
               justifyContent: 'center',
               gap: 2,
               backgroundColor: 'background.default',
-              // Centered in what the search bar leaves visible.
-              paddingBottom: `calc(${SEARCH_BAR_HEIGHT}px + ${SEARCH_BAR_BOTTOM})`,
+              paddingBottom: `calc(${SEARCH_BAR_HEIGHT}px + ${BOTTOM_EDGE_PADDING})`,
             }}
           >
             <CircularProgress aria-label={'Searching'} />
@@ -368,7 +354,7 @@ export const NotebookList: React.FC<NotebookListProps> = (props) => {
               left: 0,
               right: 0,
               bottom: 0,
-              height: `calc(${SEARCH_BAR_BOTTOM} + ${SEARCH_BAR_HEIGHT}px)`,
+              height: `calc(${BOTTOM_EDGE_PADDING} + ${SEARCH_BAR_HEIGHT}px)`,
               // Fades in toward the bottom, so the cards scrolling under the
               // search bar and the system UI are obscured, but still visible.
               background: `linear-gradient(to top, ${alpha(background, 0.9)}, ${alpha(background, 0)})`,
@@ -383,14 +369,12 @@ export const NotebookList: React.FC<NotebookListProps> = (props) => {
             display: 'flex',
             alignItems: 'center',
             gap: 2,
-            // More than the cards' 16px, so it's inset from their edges, but
-            // none below, where SEARCH_BAR_BOTTOM sets the gap instead.
             padding: 3,
             paddingBottom: 0,
             height: SEARCH_BAR_HEIGHT,
             boxSizing: 'border-box',
             position: 'absolute',
-            bottom: SEARCH_BAR_BOTTOM,
+            bottom: BOTTOM_EDGE_PADDING,
             left: theme.spacing(isSmallLayout ? 1 : 6),
             right: theme.spacing(isSmallLayout ? 1 : 6),
             // Only the field and button take the pointer, so the list can

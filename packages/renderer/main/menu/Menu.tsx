@@ -335,7 +335,6 @@ export const Menu: React.FC<MenuProps> = (props) => {
         paddingTop: '8px',
         paddingLeft: '8px',
         paddingRight: isSmallLayout ? '8px' : undefined,
-        paddingBottom: isSmallLayout ? undefined : '8px',
         // The bar's shadow spills past this box. Stack it above the editor,
         // whose background and edge-faded scroller (a stacking context, since
         // it has a mask) would otherwise paint over that shadow and make the
