@@ -1,6 +1,11 @@
 import { Text } from '@lyricistant/codemirror/CodeMirror';
 import { NotebookFileInfo } from '@lyricistant/common/files/NotebookEntry';
 import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
+import {
+  getHeaderLink,
+  HeaderLink,
+  setHeaderLink,
+} from '@lyricistant/common/files/HeaderLink';
 import { getLyricsTitle } from '@lyricistant/common/files/NotebookTitles';
 import { TextSelectionData } from '@lyricistant/codemirror/textSelection';
 import { AppError } from '@lyricistant/renderer/app/AppError';
@@ -22,6 +27,7 @@ import {
   isReportableError,
 } from '@lyricistant/renderer/errors/ErrorHandlers';
 import { LyricsTitle } from '@lyricistant/renderer/notebook/LyricsTitle';
+import { InstrumentalLinkDialog } from '@lyricistant/renderer/instrumental/InstrumentalLinkDialog';
 import { Menu } from '@lyricistant/renderer/menu/Menu';
 import {
   useChannel,
@@ -254,6 +260,26 @@ export function App() {
       onRename={onTitleRenamed}
     />
   );
+  const [isInstrumentalDialogOpen, setInstrumentalDialogOpen] = useState(false);
+  const instrumentalLink = useMemo(
+    () => getHeaderLink(editorTextData.text.line(1).text),
+    [editorTextData.text],
+  );
+  const onInstrumentalLinkSaved = useEventCallback((link: HeaderLink) => {
+    const current = editorTextData.text.toString();
+    const next = setHeaderLink(current, link);
+    const oldFirstLineEnd = editorTextData.text.line(1).to;
+    const newFirstLineEnd = next.indexOf('\n');
+    const cursor = editorTextData.cursorPosition ?? 0;
+    setEditorTextData({
+      text: Text.of(next.split('\n')),
+      isTransactional: true,
+      cursorPosition:
+        cursor <= oldFirstLineEnd
+          ? newFirstLineEnd
+          : cursor + next.length - current.length,
+    });
+  });
   const onNewClicked = useEventCallback(() =>
     platformDelegate.send('new-file-attempt'),
   );
@@ -294,6 +320,8 @@ export function App() {
               onReadOnlyToggled={setReadOnly}
               onDownloadClicked={onDownloadClicked}
               onFileHistoryClicked={onFileHistoryClicked}
+              onInstrumentalLinkClicked={() => setInstrumentalDialogOpen(true)}
+              hasInstrumentalLink={!!instrumentalLink}
               onPreferencesClicked={onPreferencesClicked}
               onNotebookClicked={isNotebook ? onNotebookClicked : undefined}
               isNotebookFile={notebookFile != null}
@@ -358,6 +386,12 @@ export function App() {
           }
         />
         <Modals />
+        <InstrumentalLinkDialog
+          open={isInstrumentalDialogOpen}
+          initialLink={instrumentalLink}
+          onClose={() => setInstrumentalDialogOpen(false)}
+          onSave={onInstrumentalLinkSaved}
+        />
         <DiagnosticActionPopover
           diagnostic={selectedDiagnostic}
           domRect={selectedDiagnosticRect}

@@ -3,6 +3,7 @@ import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import {
   AddCircle,
+  AddLink,
   ArrowBack,
   Edit,
   EditOff,
@@ -230,6 +231,10 @@ export interface MenuProps {
   onDownloadClicked: () => void;
   /** Invoked when the file history button is clicked */
   onFileHistoryClicked: () => void;
+  /** Invoked when the instrumental link button is clicked */
+  onInstrumentalLinkClicked: () => void;
+  /** Whether the lyrics already have an instrumental link. */
+  hasInstrumentalLink?: boolean;
 }
 
 /**
@@ -301,6 +306,11 @@ export const Menu: React.FC<MenuProps> = (props) => {
           label: 'Download Lyricistant',
           icon: GetApp,
           onClick: props.onDownloadClicked,
+        },
+        !isReadOnly && {
+          label: props.hasInstrumentalLink ? 'Edit link' : 'Add link',
+          icon: AddLink,
+          onClick: props.onInstrumentalLinkClicked,
         },
         {
           label: 'Enable readonly mode',
