@@ -15,12 +15,36 @@ platform :ios do
       issuer_id: ENV["APP_STORE_ISSUER_ID"],
       key_filepath: "apps/mobile/ios/authkey.p8"
     )
+
+    # TestFlight rejects builds for a version that's already been released
+    if options[:testflight]
+      major, minor, patch = package["version"].split(".").map(&:to_i)
+      nightly_version = "#{major}.#{minor}.#{patch + 1}"
+      increment_version_number(
+        xcodeproj: "apps/mobile/ios/App/App.xcodeproj",
+        version_number: nightly_version
+      )
+    end
+
+    if options[:testflight] || options[:deploy]
+      increment_build_number(
+        xcodeproj: "apps/mobile/ios/App/App.xcodeproj",
+        build_number: latest_testflight_build_number(api_key: api_key).to_i + 1
+      )
+    end
+
     build_app(
         workspace: "apps/mobile/ios/App/App.xcworkspace",
         scheme: "Lyricistant",
         output_directory: "apps/mobile/dist/ios",
         output_name: "lyricistant.ipa"
     )
+    if options[:testflight]
+      upload_to_testflight(
+        api_key: api_key,
+        changelog: "Nightly #{nightly_version} (#{last_git_commit[:abbreviated_commit_hash]})"
+      )
+    end
     if options[:deploy]
       upload_to_app_store(
         metadata_path: "./fastlane/metadata/ios",

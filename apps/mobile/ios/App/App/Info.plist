@@ -33,6 +33,8 @@
     <string>3.6.0</string>
     <key>CFBundleVersion</key>
     <string>78</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>UILaunchStoryboardName</key>
