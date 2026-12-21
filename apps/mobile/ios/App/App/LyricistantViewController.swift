@@ -1,3 +1,4 @@
+import GameController
 import UIKit
 import WebKit
 import Capacitor
@@ -11,30 +12,52 @@ class LyricistantViewController: CAPBridgeViewController {
 
     // iPadOS's hardware-keyboard shortcut bar shows typing predictions for any text field that has
     // autocorrect or spellcheck on, which every field but the editor does by default (and the editor
-    // turns autocorrect on for the iOS keyboard's benefit). On a Mac, that brings the bar back while
-    // typing in, say, the notebook's search field, so turn both off in every field. Fields come and go
-    // and the editor sets its attributes after it mounts, so keep watching rather than fixing it once.
-    private static let disableTextPredictionsScript = """
+    // turns autocorrect on for the iOS keyboard's benefit). That brings the bar back while typing in,
+    // say, the notebook's search field, so turn both off in every field while a hardware keyboard is
+    // in use. Fields come and go and the editor sets its attributes after it mounts, so keep watching
+    // rather than fixing it once. The original values are kept to restore for the on-screen keyboard.
+    private static func textPredictionsScript(disabled: Bool) -> String {
+        """
         (() => {
-          const disable = () => document
-            .querySelectorAll(
-              ['input', 'textarea', '[contenteditable]']
-                .map((selector) => `${selector}:not([autocorrect="off"][spellcheck="false"])`)
-                .join(', '),
-            )
-            .forEach((element) => {
-              element.setAttribute('autocorrect', 'off');
-              element.setAttribute('spellcheck', 'false');
-            });
-          disable();
-          new MutationObserver(disable).observe(document.documentElement, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            attributeFilter: ['autocorrect', 'spellcheck'],
-          });
+          window.setTextPredictionsDisabled ??= (() => {
+            const off = { autocorrect: 'off', spellcheck: 'false' };
+            const originals = new Map();
+            const disable = () => document
+              .querySelectorAll('input, textarea, [contenteditable]')
+              .forEach((element) => {
+                Object.entries(off).forEach(([name, value]) => {
+                  const current = element.getAttribute(name);
+                  if (current === value) return;
+                  originals.set(element, { ...originals.get(element), [name]: current });
+                  element.setAttribute(name, value);
+                });
+              });
+            const observer = new MutationObserver(disable);
+            return (disabled) => {
+              observer.disconnect();
+              if (disabled) {
+                disable();
+                observer.observe(document.documentElement, {
+                  subtree: true,
+                  childList: true,
+                  attributes: true,
+                  attributeFilter: Object.keys(off),
+                });
+                return;
+              }
+              originals.forEach((attributes, element) => {
+                Object.entries(attributes).forEach(([name, value]) => {
+                  if (value === null) element.removeAttribute(name);
+                  else element.setAttribute(name, value);
+                });
+              });
+              originals.clear();
+            };
+          })();
+          window.setTextPredictionsDisabled(\(disabled));
         })();
         """
+    }
 
     // Zooms the page through its viewport rather than WKWebView.pageZoom. On iOS, pageZoom draws the
     // page larger without shrinking the layout viewport, so a page sized to the window (as this one
@@ -52,6 +75,8 @@ class LyricistantViewController: CAPBridgeViewController {
         })();
         """
     }
+
+    private var pageLoadObservation: NSKeyValueObservation?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -75,6 +100,9 @@ class LyricistantViewController: CAPBridgeViewController {
         if ProcessInfo.processInfo.isiOSAppOnMac {
             return MacWebView(frame: frame, configuration: configuration)
         }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return PadWebView(frame: frame, configuration: configuration)
+        }
         return super.webView(with: frame, configuration: configuration)
     }
 
@@ -83,7 +111,34 @@ class LyricistantViewController: CAPBridgeViewController {
 
         if ProcessInfo.processInfo.isiOSAppOnMac, let webView {
             adjustForMac(webView)
+        } else if let webView = webView as? PadWebView {
+            adjustForPad(webView)
         }
+    }
+
+    private func adjustForPad(_ webView: PadWebView) {
+        for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(hardwareKeyboardChanged),
+                name: name,
+                object: nil
+            )
+        }
+        // A keyboard that's already connected can be reported before the page is there to be told.
+        pageLoadObservation = webView.observe(\.isLoading) { [weak self] webView, _ in
+            if !webView.isLoading {
+                self?.hardwareKeyboardChanged()
+            }
+        }
+    }
+
+    @objc private func hardwareKeyboardChanged() {
+        guard let webView else { return }
+        webView.evaluateJavaScript(
+            Self.textPredictionsScript(disabled: GCKeyboard.coalesced != nil)
+        )
+        webView.reloadInputViews()
     }
 
     private func adjustForMac(_ webView: WKWebView) {
@@ -108,7 +163,7 @@ class LyricistantViewController: CAPBridgeViewController {
         // inputAssistantItem) or predictions, it has nothing to show.
         webView.configuration.userContentController.addUserScript(
             WKUserScript(
-                source: Self.disableTextPredictionsScript,
+                source: Self.textPredictionsScript(disabled: true),
                 injectionTime: .atDocumentEnd,
                 forMainFrameOnly: true
             )
@@ -166,6 +221,16 @@ private class MacWebView: WKWebView {
             }
         }
         hide(in: scrollView)
+    }
+}
+
+/// The web view used on an iPad, which hides the shortcut bar only while a hardware keyboard is
+/// connected, so the on-screen keyboard keeps its buttons.
+private class PadWebView: WKWebView {
+    private let emptyInputAssistantItem = EmptyInputAssistantItem()
+
+    override var inputAssistantItem: UITextInputAssistantItem {
+        GCKeyboard.coalesced == nil ? super.inputAssistantItem : emptyInputAssistantItem
     }
 }
 
