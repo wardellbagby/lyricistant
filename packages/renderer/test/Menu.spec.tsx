@@ -35,7 +35,8 @@ describe('Menu component', () => {
     const onNewClicked = jest.fn();
     render(<Menu onNewClicked={onNewClicked} />);
 
-    const element = screen.getByRole('button', { name: 'New file' });
+    await openMenu();
+    const element = screen.getByRole('menuitem', { name: 'New file' });
     await userEvent.click(element);
 
     expect(onNewClicked).toHaveBeenCalled();
@@ -54,7 +55,8 @@ describe('Menu component', () => {
       promptOnUrlChange: true,
     });
 
-    const element = screen.getByRole('button', { name: 'Open file' });
+    await openMenu();
+    const element = screen.getByRole('menuitem', { name: 'Open file' });
     await userEvent.click(element);
 
     await expect(onOpenClicked).toHaveBeenCalled();
@@ -64,7 +66,8 @@ describe('Menu component', () => {
     const onSaveClicked = jest.fn();
     render(<Menu onSaveClicked={onSaveClicked} />);
 
-    const element = screen.getByRole('button', { name: 'Save file' });
+    await openMenu();
+    const element = screen.getByRole('menuitem', { name: 'Save file' });
     await userEvent.click(element);
 
     await expect(onSaveClicked).toHaveBeenCalled();
@@ -74,7 +77,8 @@ describe('Menu component', () => {
     const onPreferencesClicked = jest.fn();
 
     render(<Menu onPreferencesClicked={onPreferencesClicked} />);
-    const element = screen.getByRole('button', { name: 'Open preferences' });
+    await openMenu();
+    const element = screen.getByRole('menuitem', { name: 'Open preferences' });
     await userEvent.click(element);
 
     await expect(onPreferencesClicked).toHaveBeenCalled();
@@ -94,7 +98,8 @@ describe('Menu component', () => {
       promptOnUrlChange: true,
     });
 
-    const element = screen.getByRole('button', {
+    await openMenu();
+    const element = screen.getByRole('menuitem', {
       name: 'Download Lyricistant',
     });
     await userEvent.click(element);
@@ -113,8 +118,9 @@ describe('Menu component', () => {
       promptOnUrlChange: true,
     });
 
+    await openMenu();
     expect(
-      screen.getByRole('button', { name: 'View file history' }),
+      screen.getByRole('menuitem', { name: 'View file history' }),
     ).toBeTruthy();
   });
 
@@ -155,9 +161,10 @@ describe('Menu component', () => {
     expect(
       screen.getByRole('button', { name: 'Back to notebook' }),
     ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'New file' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open file' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Save file' })).toBeNull();
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'New file' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Open file' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Save file' })).toBeNull();
   });
 
   it('keeps file history for lyrics in the notebook in the overflow menu', async () => {
@@ -197,29 +204,40 @@ describe('Menu component', () => {
     it('asks to add a link when the lyrics have none', async () => {
       const onInstrumentalLinkClicked = jest.fn();
       render(<Menu onInstrumentalLinkClicked={onInstrumentalLinkClicked} />);
+      await openMenu();
 
-      expect(screen.queryByRole('button', { name: 'Edit link' })).toBeNull();
-      await userEvent.click(screen.getByRole('button', { name: 'Add link' }));
+      expect(screen.queryByRole('menuitem', { name: 'Edit link' })).toBeNull();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Add link' }));
 
       expect(onInstrumentalLinkClicked).toHaveBeenCalled();
     });
 
-    it('asks to edit the link when the lyrics have one', () => {
+    it('asks to edit the link when the lyrics have one', async () => {
       render(<Menu hasInstrumentalLink />);
+      await openMenu();
 
-      expect(screen.getByRole('button', { name: 'Edit link' })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Add link' })).toBeNull();
+      expect(screen.getByRole('menuitem', { name: 'Edit link' })).toBeTruthy();
+      expect(screen.queryByRole('menuitem', { name: 'Add link' })).toBeNull();
     });
 
-    it('is hidden in readonly mode', () => {
+    it('is hidden in readonly mode', async () => {
       render(
         <ReadOnlyModeContext.Provider value={true}>
           <Menu />
         </ReadOnlyModeContext.Provider>,
       );
+      await openMenu();
 
-      expect(screen.queryByRole('button', { name: 'Add link' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Add link' })).toBeNull();
     });
+  });
+
+  it('has no back button without a notebook to go back to', () => {
+    render(<Menu />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Back to notebook' }),
+    ).toBeNull();
   });
 
   describe('title', () => {
@@ -254,6 +272,11 @@ describe('Menu component', () => {
       expect(screen.queryByText('My Song')).toBeNull();
     });
   });
+
+  const openMenu = () =>
+    userEvent.click(
+      screen.getByRole('button', { name: 'Additional Menu Buttons' }),
+    );
 
   const Menu = (props: Partial<MenuProps>) => (
     <RealMenu
