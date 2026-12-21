@@ -25,6 +25,7 @@ import {
   Box,
   Button,
   ButtonBase,
+  Collapse,
   Fab,
   Fade,
   LinearProgress,
@@ -238,8 +239,7 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
   return (
     <Box
       sx={{
-        width: isSmallLayout ? undefined : '400px',
-        flex: isSmallLayout ? '0 1' : undefined,
+        flex: isSmallLayout ? '0 1' : '0 0 auto',
         display: 'flex',
         flexDirection: isSmallLayout ? 'column' : 'row',
       }}
@@ -261,6 +261,7 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
         <ExpandedDetailPane
           isExpanded={isExpanded}
           isSmallLayout={isSmallLayout}
+          width={showToggleButton ? 376 : 384}
           isLoading={isLoading}
           setLoading={setLoading}
           onTabChanged={(data) => {
@@ -365,6 +366,7 @@ interface ExpandedDetailPaneTabChangedData extends TabChangedData {
 interface ExpandedDetailPaneProps {
   isExpanded: boolean;
   isSmallLayout: boolean;
+  width: number;
   isLoading: boolean;
   setLoading: (value: boolean) => void;
   onTabChanged: (data: ExpandedDetailPaneTabChangedData) => void;
@@ -375,6 +377,7 @@ interface ExpandedDetailPaneProps {
 const ExpandedDetailPane = ({
   isExpanded,
   isSmallLayout,
+  width,
   isLoading,
   setLoading,
   onTabChanged,
@@ -406,73 +409,97 @@ const ExpandedDetailPane = ({
   // display so that the animation can finish properly.
   const paperDisplay = !isExpanded && !isAnimating ? 'none' : 'unset';
 
+  const content = (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        width: '100%',
+      }}
+    >
+      <Tabs
+        value={isExpanded ? tabIndex : false}
+        onChange={(_, newTabIndex) => changeTab(newTabIndex)}
+        variant={'fullWidth'}
+        sx={{
+          flex: '0 0 auto',
+          boxShadow: 1,
+        }}
+        slotProps={{
+          indicator: {
+            children: isLoading ? (
+              <LinearProgress variant={'indeterminate'} />
+            ) : undefined,
+          },
+        }}
+      >
+        <Tab aria-label={'Rhymes Tab'} icon={<ScriptOutline />} />
+        <Tab aria-label={'Dictionary Tab'} icon={<BookAlphabet />} />
+        <Tab aria-label={'Diagnostics Tab'} icon={<Spellcheck />} />
+      </Tabs>
+      <TabbedItem index={0} selectedIndex={tabIndex}>
+        <Rhymes
+          {...rhymesProps}
+          isVisible={tabIndex === 0}
+          onLoadingChanged={setLoading}
+        />
+      </TabbedItem>
+      <TabbedItem index={1} selectedIndex={tabIndex}>
+        <Dictionary
+          {...dictionaryProps}
+          isVisible={tabIndex === 1 && isExpanded}
+          onLoadingChanged={setLoading}
+        />
+      </TabbedItem>
+      <TabbedItem index={2} selectedIndex={tabIndex}>
+        <Diagnostics
+          {...diagnosticsProps}
+          isVisible={tabIndex === 2 && isExpanded}
+          onLoadingChanged={setLoading}
+        />
+      </TabbedItem>
+    </Box>
+  );
+
+  if (!isSmallLayout) {
+    return (
+      <Collapse
+        in={isExpanded}
+        orientation={'horizontal'}
+        sx={{
+          flex: '1 1 0',
+          minHeight: 0,
+          '& .MuiCollapse-wrapper, & .MuiCollapse-wrapperInner': {
+            height: '100%',
+          },
+        }}
+      >
+        <Paper elevation={1} sx={{ width, height: '100%', overflow: 'auto' }}>
+          {content}
+        </Paper>
+      </Collapse>
+    );
+  }
+
   return (
     <Slide
       in={isExpanded}
-      direction={isSmallLayout ? 'up' : 'left'}
+      direction={'up'}
       onEnter={() => setIsAnimating(true)}
       onExited={() => setIsAnimating(false)}
     >
       <Paper
         elevation={1}
         sx={{
-          minHeight: isSmallLayout ? '250px' : undefined,
-          maxHeight: isSmallLayout ? '600px' : undefined,
+          minHeight: '250px',
+          maxHeight: '600px',
           flex: '1 1 0',
           display: paperDisplay,
           overflow: 'auto',
         }}
       >
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            height: '100%',
-            width: '100%',
-          }}
-        >
-          <Tabs
-            value={isExpanded ? tabIndex : false}
-            onChange={(_, newTabIndex) => changeTab(newTabIndex)}
-            variant={'fullWidth'}
-            sx={{
-              flex: '0 0 auto',
-              boxShadow: 1,
-            }}
-            slotProps={{
-              indicator: {
-                children: isLoading ? (
-                  <LinearProgress variant={'indeterminate'} />
-                ) : undefined,
-              },
-            }}
-          >
-            <Tab aria-label={'Rhymes Tab'} icon={<ScriptOutline />} />
-            <Tab aria-label={'Dictionary Tab'} icon={<BookAlphabet />} />
-            <Tab aria-label={'Diagnostics Tab'} icon={<Spellcheck />} />
-          </Tabs>
-          <TabbedItem index={0} selectedIndex={tabIndex}>
-            <Rhymes
-              {...rhymesProps}
-              isVisible={tabIndex === 0}
-              onLoadingChanged={setLoading}
-            />
-          </TabbedItem>
-          <TabbedItem index={1} selectedIndex={tabIndex}>
-            <Dictionary
-              {...dictionaryProps}
-              isVisible={tabIndex === 1 && isExpanded}
-              onLoadingChanged={setLoading}
-            />
-          </TabbedItem>
-          <TabbedItem index={2} selectedIndex={tabIndex}>
-            <Diagnostics
-              {...diagnosticsProps}
-              isVisible={tabIndex === 2 && isExpanded}
-              onLoadingChanged={setLoading}
-            />
-          </TabbedItem>
-        </Box>
+        {content}
       </Paper>
     </Slide>
   );
