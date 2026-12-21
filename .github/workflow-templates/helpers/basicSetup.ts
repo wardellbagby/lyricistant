@@ -1,11 +1,5 @@
 import { ifTrue } from './addIfTrue';
-import {
-  CACHE,
-  CHECKOUT,
-  SETUP_JAVA,
-  SETUP_NODE,
-  SETUP_RUBY,
-} from './versions';
+import { CHECKOUT, SETUP_JAVA, SETUP_NODE, SETUP_RUBY } from './versions';
 import { Step } from './Workflow';
 
 interface Options {
@@ -38,15 +32,6 @@ export const basicSetup = (options?: Options): Step[] => {
       with: {
         'node-version': '>=22.18',
         cache: 'npm',
-      },
-    } as Step,
-    {
-      uses: CACHE,
-      name: 'Cache Node Modules',
-      with: {
-        path: '~/.npm',
-        key: "${{ runner.os}}-node-${{ hashFiles('**/package-lock.json') }}",
-        'restore-keys': '${{ runner.os }}-node-',
       },
     } as Step,
     {

@@ -14,20 +14,14 @@ jobs:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
       - name: 'Checkout the current branch'
-        uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           fetch-depth: 0
       - name: 'Setup Node.js'
-        uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
+        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-        name: 'Cache Node Modules'
-        with:
-          path: '~/.npm'
-          key: '${{ runner.os}}-node-${{ hashFiles(''**/package-lock.json'') }}'
-          restore-keys: '${{ runner.os }}-node-'
       - name: 'Install Gulp'
         run: 'npm install -g gulp@5'
       - name: 'Install Node modules'
@@ -37,7 +31,7 @@ jobs:
         env:
           NIGHTLY: true
       - name: 'Deploy Web'
-        uses: 'peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e'
+        uses: 'peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453'
         with:
           personal_token: '${{ secrets.LYRICISTANT_TOKEN }}'
           publish_branch: 'gh-pages'
@@ -51,20 +45,14 @@ jobs:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
       - name: 'Checkout the current branch'
-        uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           fetch-depth: 0
       - name: 'Setup Node.js'
-        uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
+        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-        name: 'Cache Node Modules'
-        with:
-          path: '~/.npm'
-          key: '${{ runner.os}}-node-${{ hashFiles(''**/package-lock.json'') }}'
-          restore-keys: '${{ runner.os }}-node-'
       - name: 'Install Gulp'
         run: 'npm install -g gulp@5'
       - name: 'Setup Ruby'
@@ -72,7 +60,7 @@ jobs:
         with:
           bundler-cache: true
       - name: 'Setup Java 21'
-        uses: 'actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9'
+        uses: 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
         with:
           java-version: 21
           distribution: 'temurin'
@@ -98,7 +86,7 @@ jobs:
           MATCH_GIT_BASIC_AUTHORIZATION: '${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}'
           MATCH_PASSWORD: '${{ secrets.MATCH_PASSWORD }}'
       - name: 'Upload iOS app'
-        uses: 'actions/upload-artifact@1746f4ab65b179e0ea60a494b83293b640dd5bba'
+        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         with:
           name: 'ios-app'
           path: 'apps/mobile/dist/ios/*.ipa'
@@ -109,20 +97,14 @@ jobs:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
       - name: 'Checkout the current branch'
-        uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           fetch-depth: 0
       - name: 'Setup Node.js'
-        uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
+        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-        name: 'Cache Node Modules'
-        with:
-          path: '~/.npm'
-          key: '${{ runner.os}}-node-${{ hashFiles(''**/package-lock.json'') }}'
-          restore-keys: '${{ runner.os }}-node-'
       - name: 'Install Gulp'
         run: 'npm install -g gulp@5'
       - name: 'Setup Ruby'
@@ -130,7 +112,7 @@ jobs:
         with:
           bundler-cache: true
       - name: 'Setup Java 21'
-        uses: 'actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9'
+        uses: 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
         with:
           java-version: 21
           distribution: 'temurin'
@@ -151,7 +133,7 @@ jobs:
       - name: 'Build Android'
         run: 'bundle exec fastlane android release'
       - name: 'Upload Android app'
-        uses: 'actions/upload-artifact@1746f4ab65b179e0ea60a494b83293b640dd5bba'
+        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         with:
           name: 'android-app'
           path: 'apps/mobile/dist/android/*.apk'
@@ -162,26 +144,20 @@ jobs:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
       - name: 'Checkout the current branch'
-        uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           fetch-depth: 0
       - name: 'Setup Node.js'
-        uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
+        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-        name: 'Cache Node Modules'
-        with:
-          path: '~/.npm'
-          key: '${{ runner.os}}-node-${{ hashFiles(''**/package-lock.json'') }}'
-          restore-keys: '${{ runner.os }}-node-'
       - name: 'Install Gulp'
         run: 'npm install -g gulp@5'
       - name: 'Install Node modules'
         run: 'npm ci'
       - name: 'Build Electron apps'
-        uses: 'nick-invision/retry@7152eba30c6575329ac0576536151aca5a72780e'
+        uses: 'nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60'
         env:
           CSC_LINK: '${{ secrets.MACOS_CERT }}'
           CSC_KEY_PASSWORD: '${{ secrets.MACOS_CERT_PASSWORD }}'
@@ -193,7 +169,7 @@ jobs:
           max_attempts: 3
           command: 'gulp buildAllElectronApps --max-old-space-size=8192'
       - name: 'Upload Electron apps'
-        uses: 'actions/upload-artifact@1746f4ab65b179e0ea60a494b83293b640dd5bba'
+        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         with:
           name: 'electron-apps'
           path: 'apps/electron/dist/production/app/*.*'
@@ -208,20 +184,14 @@ jobs:
       - name: 'Mask any potential PII'
         run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
       - name: 'Checkout the current branch'
-        uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           fetch-depth: 0
       - name: 'Setup Node.js'
-        uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
+        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         with:
           node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-        name: 'Cache Node Modules'
-        with:
-          path: '~/.npm'
-          key: '${{ runner.os}}-node-${{ hashFiles(''**/package-lock.json'') }}'
-          restore-keys: '${{ runner.os }}-node-'
       - name: 'Install Gulp'
         run: 'npm install -g gulp@5'
       - name: 'Install Node modules'
@@ -229,30 +199,28 @@ jobs:
       - name: 'Create Github release notes'
         run: './scripts/create_release_changelog.mts all release.txt unreleased'
       - name: 'Download iOS app'
-        uses: 'actions/download-artifact@8caf195ad4b1dee92908e23f56eeb0696f1dd42d'
+        uses: 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
         with:
           name: 'ios-app'
           path: '/tmp/artifacts'
       - name: 'Download Electron apps'
-        uses: 'actions/download-artifact@8caf195ad4b1dee92908e23f56eeb0696f1dd42d'
+        uses: 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
         with:
           name: 'electron-apps'
           path: '/tmp/artifacts'
       - name: 'Download Android app'
-        uses: 'actions/download-artifact@8caf195ad4b1dee92908e23f56eeb0696f1dd42d'
+        uses: 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
         with:
           name: 'android-app'
           path: '/tmp/artifacts'
       - name: 'Delete current nightly tag and release'
-        uses: 'dev-drprasad/delete-tag-and-release/@82600feb9527126eca69833f07bafe53279bd9b4'
-        with:
-          delete_release: true
-          tag_name: 'latest'
-          github_token: '${{ secrets.GITHUB_TOKEN }}'
+        run: "if gh release view latest > /dev/null 2>&1; then\n  gh release delete latest --cleanup-tag --yes\nfi"
+        env:
+          GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
       - name: 'Wait for tag deletion to be propagated'
         run: 'sleep 30s'
       - name: 'Create Nightly Github release'
-        uses: 'softprops/action-gh-release@9d7c94cfd0a1f3ed45544c887983e9fa900f0564'
+        uses: 'softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3'
         with:
           token: '${{ secrets.GITHUB_TOKEN }}'
           body_path: 'release.txt'

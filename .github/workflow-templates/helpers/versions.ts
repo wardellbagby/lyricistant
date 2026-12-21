@@ -1,45 +1,38 @@
-// pin@v4.0.2
+// pin@v7.2.0
 export const SETUP_NODE =
-  'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8';
+  'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
 
-// pin@v4.1.3
+// pin@v7.0.1
 export const CHECKOUT =
-  'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11';
+  'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1';
 
 // pin@v1.349.0
 export const SETUP_RUBY =
   'ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973';
 
-// pin@v4.3.2
+// pin@v7.0.2
 export const UPLOAD_ARTIFACT =
-  'actions/upload-artifact@1746f4ab65b179e0ea60a494b83293b640dd5bba';
+  'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9';
 
-// pin@v4.1.5
+// pin@v8.0.2
 export const DOWNLOAD_ARTIFACT =
-  'actions/download-artifact@8caf195ad4b1dee92908e23f56eeb0696f1dd42d';
-
-// pin@v3.0.0
-export const RETRY =
-  'nick-invision/retry@7152eba30c6575329ac0576536151aca5a72780e';
+  'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333';
 
 // pin@v4.0.0
+export const RETRY =
+  'nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60';
+
+// pin@v4.1.0
 export const DEPLOY_GH_PAGES =
-  'peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e';
+  'peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453';
 
-// pin@v6.1.0
-export const CACHE = 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9';
-
-// pin@v2.0.4
+// pin@v3.1.0
 export const AUTOMATIC_RELEASES =
-  'softprops/action-gh-release@9d7c94cfd0a1f3ed45544c887983e9fa900f0564';
+  'softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3';
 
-// pin@v1.1
-export const DELETE_TAG_AND_RELEASE =
-  'dev-drprasad/delete-tag-and-release/@82600feb9527126eca69833f07bafe53279bd9b4';
-
-// pin@v4.2.1
+// pin@v6.3.0
 export const SETUP_JAVA =
-  'actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9';
+  'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880';
 
 // pin@v2.38.0
 export const ANDROID_EMULATOR_RUNNER =

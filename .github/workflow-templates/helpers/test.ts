@@ -25,6 +25,7 @@ export const uiTest: Job = {
       if: 'failure()',
       uses: UPLOAD_ARTIFACT,
       with: {
+        name: 'ui-test-build',
         path: ['apps/**/dist/', 'dist/'].join('\n'),
       },
     },
@@ -76,6 +77,7 @@ export const androidUiTest: Job = {
       if: 'failure()',
       uses: UPLOAD_ARTIFACT,
       with: {
+        name: 'android-ui-test-build',
         path: ['apps/**/dist/', 'dist/'].join('\n'),
       },
     },
