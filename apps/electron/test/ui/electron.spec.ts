@@ -87,7 +87,10 @@ for (const { label, size } of windowSizes) {
       }
     });
 
-    test('exports all lyrics as a zip', async ({ electronApp, page }) => {
+    test('exports all lyrics as a zip, and imports them again', async ({
+      electronApp,
+      page,
+    }) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyricistant-export-'));
       const zipPath = path.join(dir, 'notebook.zip');
       try {
@@ -111,6 +114,17 @@ for (const { label, size } of windowSizes) {
         expect([...bytes.subarray(0, 4)]).toEqual([80, 75, 3, 4]);
         // Named after the lyrics, not the file they're stored in.
         expect(bytes.includes(Buffer.from('Exported line.lyrics'))).toBe(true);
+
+        await electronApp.evaluate(({ dialog }, filePath) => {
+          dialog.showOpenDialog = async () => ({
+            canceled: false,
+            filePaths: [filePath],
+          });
+        }, zipPath);
+        await page.getByRole('button', { name: 'More options' }).click();
+        await page.getByRole('menuitem', { name: 'Import lyrics' }).click();
+
+        await expect(page.getByText('Imported 1 lyric.')).toBeVisible();
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
       }

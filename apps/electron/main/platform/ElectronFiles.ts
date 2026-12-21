@@ -47,7 +47,10 @@ export class ElectronFiles implements Files {
       title: 'Import lyrics',
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { extensions: [DOTLESS_LYRICS_EXTENSIONS, 'txt'], name: 'Lyrics' },
+        {
+          extensions: [DOTLESS_LYRICS_EXTENSIONS, 'txt', 'zip'],
+          name: 'Lyrics',
+        },
         { extensions: ['*'], name: 'All files' },
       ],
     });

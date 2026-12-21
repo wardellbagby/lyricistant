@@ -535,6 +535,7 @@ describe('Notebook Manager', () => {
 
     beforeEach(() => {
       textHandler.load.mockResolvedValue({ lyrics: 'words' });
+      notebook.extractAll.mockResolvedValue([]);
     });
 
     it('adds every picked file to the notebook and reports it', async () => {
@@ -595,6 +596,47 @@ describe('Notebook Manager', () => {
         'notebook-import-ended',
         1,
         2,
+      );
+    });
+
+    it('imports everything in an exported zip alongside other files', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [file('Lyricistant Notebook.zip'), file('ok.txt')],
+        unreadable: 0,
+      });
+      notebook.extractAll.mockResolvedValueOnce([
+        file('a.txt'),
+        file('b.txt'),
+        file('c.png'),
+      ]);
+
+      await rendererDelegate.invoke('notebook-import-attempt');
+
+      expect(notebook.import.mock.calls.map(([name]) => name)).toEqual([
+        'a.txt',
+        'b.txt',
+        'ok.txt',
+      ]);
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'notebook-import-ended',
+        3,
+        1,
+      );
+    });
+
+    it('counts a zip that cannot be unpacked as one failure', async () => {
+      files.openFiles.mockResolvedValue({
+        files: [file('broken.zip')],
+        unreadable: 0,
+      });
+      notebook.extractAll.mockRejectedValue(new Error('corrupt'));
+
+      await rendererDelegate.invoke('notebook-import-attempt');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'notebook-import-ended',
+        0,
+        1,
       );
     });
 
@@ -748,7 +790,7 @@ describe('Notebook Manager', () => {
     const zip = new ArrayBuffer(4);
 
     beforeEach(() => {
-      notebook.exportAll.mockResolvedValue({ data: zip, count: 3 });
+      notebook.archiveAll.mockResolvedValue({ data: zip, count: 3 });
     });
 
     it('saves the zip and reports how many lyrics are in it', async () => {
@@ -797,7 +839,7 @@ describe('Notebook Manager', () => {
     });
 
     it('has nothing to save from an empty notebook', async () => {
-      notebook.exportAll.mockResolvedValue({ data: zip, count: 0 });
+      notebook.archiveAll.mockResolvedValue({ data: zip, count: 0 });
 
       await rendererDelegate.invoke('notebook-export-attempt');
 

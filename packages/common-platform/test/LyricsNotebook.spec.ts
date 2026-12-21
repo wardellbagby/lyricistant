@@ -2,6 +2,7 @@ import expect from 'expect';
 import JSZip from 'jszip';
 import { Buffers } from '@lyricistant/common-platform/files/Buffers';
 import { TextFileHandler } from '@lyricistant/common-platform/files/handlers/TextFileHandler';
+import { LyricistantFileHandler } from '@lyricistant/common-platform/files/handlers/LyricistantFileHandler';
 import { InThreadLyricsCodec } from '@lyricistant/common-platform/files/LyricsCodec';
 import {
   generateUuid,
@@ -276,11 +277,11 @@ describe('LyricsNotebook', () => {
     expect(new Set(entries.map((it) => it.id)).size).toBe(2);
   });
 
-  it('exports every lyric into one zip, named after its lyrics', async () => {
+  it('archives every lyric into one zip, named after its lyrics', async () => {
     const one = await notebook.import('One.txt', { lyrics: 'first' });
     await notebook.save('x.lyrics', { lyrics: 'second line' });
 
-    const { data, count } = await notebook.exportAll();
+    const { data, count } = await notebook.archiveAll();
 
     expect(count).toBe(2);
     const zip = await JSZip.loadAsync(data);
@@ -294,11 +295,11 @@ describe('LyricsNotebook', () => {
     );
   });
 
-  it('gives exported lyrics with the same name different file names', async () => {
+  it('gives archived lyrics with the same name different file names', async () => {
     await notebook.import('Song.txt', { lyrics: 'a' });
     await notebook.import('Song.txt', { lyrics: 'b' });
 
-    const { data } = await notebook.exportAll();
+    const { data } = await notebook.archiveAll();
 
     expect(Object.keys((await JSZip.loadAsync(data)).files).sort()).toEqual([
       'Song 2.lyrics',
@@ -306,11 +307,11 @@ describe('LyricsNotebook', () => {
     ]);
   });
 
-  it('makes exported file names safe, whatever the name', async () => {
+  it('makes archived file names safe, whatever the name', async () => {
     await notebook.save('a.lyrics', { lyrics: '', name: 'a/b:c?' });
     await notebook.save('b.lyrics', { lyrics: '', name: '///' });
 
-    const { data } = await notebook.exportAll();
+    const { data } = await notebook.archiveAll();
 
     expect(Object.keys((await JSZip.loadAsync(data)).files).sort()).toEqual([
       'Untitled.lyrics',
@@ -318,11 +319,62 @@ describe('LyricsNotebook', () => {
     ]);
   });
 
-  it('exports an empty notebook as an empty zip', async () => {
-    const { data, count } = await notebook.exportAll();
+  it('archives an empty notebook as an empty zip', async () => {
+    const { data, count } = await notebook.archiveAll();
 
     expect(count).toBe(0);
     expect(Object.keys((await JSZip.loadAsync(data)).files)).toEqual([]);
+  });
+
+  describe('extracting an archive', () => {
+    const handler = new LyricistantFileHandler(new InThreadLyricsCodec());
+
+    it('gives back every lyric, with its modified time', async () => {
+      const time = Date.UTC(2024, 5, 1, 12, 30, 10);
+      await notebook.save('a.lyrics', { lyrics: 'a', name: 'Song' }, time);
+      await notebook.save('b.lyrics', { lyrics: 'first line' }, time);
+      const { data } = await notebook.archiveAll();
+
+      const unpacked = await notebook.extractAll(data);
+
+      const loaded = await Promise.all(
+        unpacked.map((file) => handler.load(file)),
+      );
+      expect(loaded).toHaveLength(2);
+      expect(loaded).toContainEqual(
+        expect.objectContaining({ lyrics: 'a', name: 'Song' }),
+      );
+      expect(
+        loaded.find((it) => it.lyrics === 'first line'),
+      ).not.toHaveProperty('name');
+      expect(unpacked.map((file) => file.lastModified)).toEqual([time, time]);
+      // Otherwise, unnamed lyrics would be named after their title.
+      expect(unpacked.map((file) => file.metadata.name)).toEqual(['', '']);
+    });
+
+    it('finds lyrics in a zip that was unpacked and zipped again', async () => {
+      const zip = new JSZip();
+      zip.file('Notebook/Song.lyrics', 'lyrics');
+      zip.file('Notebook/notes.txt', 'notes');
+      zip.file('__MACOSX/Notebook/._Song.lyrics', 'metadata');
+
+      const unpacked = await notebook.extractAll(
+        await zip.generateAsync({ type: 'arraybuffer' }),
+      );
+
+      expect(unpacked.map((file) => file.metadata.path)).toEqual([
+        'Notebook/Song.lyrics',
+      ]);
+    });
+
+    it('finds nothing in anything else', async () => {
+      const lyricsFile = await new InThreadLyricsCodec().encode({
+        lyrics: 'hello',
+      });
+
+      expect(await notebook.extractAll(lyricsFile)).toEqual([]);
+      expect(await notebook.extractAll(new ArrayBuffer(0))).toEqual([]);
+    });
   });
 
   it('round-trips lyrics and name', async () => {
