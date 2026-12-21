@@ -159,7 +159,9 @@ export const NotebookScreen: React.FC<NotebookScreenProps> = ({ children }) => {
         in={isNotebookShowing}
         appear={false}
         timeout={timeout}
-        unmountOnExit
+        // Stays mounted while the editor is showing, to keep its scroll position.
+        mountOnEnter
+        unmountOnExit={!isNotebook}
       >
         <Box sx={layer}>
           <NotebookList

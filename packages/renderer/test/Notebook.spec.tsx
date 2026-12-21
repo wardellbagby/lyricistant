@@ -655,6 +655,19 @@ describe('Notebook screen', () => {
     expect(screen.getByLabelText('New lyrics')).toBeTruthy();
   });
 
+  it('keeps its scroll position while the editor is showing', async () => {
+    const list = () => screen.getByRole('list').parentElement as HTMLElement;
+    const before = list();
+    before.scrollTop = 40;
+
+    await platformDelegate.invoke('file-opened', undefined, 'text', true);
+    await waitForHidden();
+    await platformDelegate.invoke('notebook-listed', entries);
+
+    expect(list()).toBe(before);
+    expect(list().scrollTop).toBe(40);
+  });
+
   it('tells the platform once the editor has slid away', async () => {
     await platformDelegate.invoke('file-opened', undefined, 'text', true);
     await waitForHidden();
@@ -759,5 +772,5 @@ const longPress = async (text: string) => {
 
 const waitForHidden = async () => {
   await wait(600);
-  expect(screen.queryByLabelText('New lyrics')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'New lyrics' })).toBeNull();
 };
