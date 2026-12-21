@@ -35,7 +35,7 @@ export const buildIOSApp = (options?: Options): Job => {
       }),
       {
         name: 'Build iOS',
-        run: `bundle exec fastlane ios release${nightly ? '' : ' deploy:true'}`,
+        run: `bundle exec fastlane ios release${nightly ? ' testflight:true' : ' deploy:true'}`,
         env: {
           APP_STORE_KEY_ID: '${{ secrets.APP_STORE_KEY_ID }}',
           APP_STORE_ISSUER_ID: '${{ secrets.APP_STORE_ISSUER_ID }}',
