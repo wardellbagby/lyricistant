@@ -25,6 +25,7 @@ import {
   keymap,
   placeholder,
 } from '@codemirror/view';
+import { headerLinkChip } from './headerLinkChip';
 import { Lyrics } from '@lyricistant/codemirror/lyrics-language';
 import { useTheme } from '@mui/material';
 import { differenceWith, isEqual, sample } from 'lodash-es';
@@ -252,6 +253,7 @@ export const useCodeMirror = (props: CodeMirrorEditorProps) => {
       extensions: [
         Lyrics(),
         syllableCounts(),
+        headerLinkChip(),
         history(),
         EditorView.lineWrapping,
         placeholder(sample(placeholders)),
