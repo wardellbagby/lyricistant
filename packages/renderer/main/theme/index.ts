@@ -120,6 +120,9 @@ export const createTheme = (themeData?: ThemeData): Theme => {
             },
           },
         },
+        MuiMenuItem: {
+          styleOverrides: { root: { padding: '12px 24px' } },
+        },
         // Text fields read as pills at the base radius, so keep them tighter.
         MuiOutlinedInput: {
           styleOverrides: { root: { borderRadius: 12 } },
