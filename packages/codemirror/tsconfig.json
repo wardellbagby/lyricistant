@@ -6,5 +6,6 @@
     "composite": true,
     "types": ["../third-party-types"]
   },
+  "references": [{ "path": "../common" }],
   "extends": "../../tsconfig.json"
 }
