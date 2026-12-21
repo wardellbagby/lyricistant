@@ -35,6 +35,7 @@ export const ResponsiveMainDetailLayout = ({
         flex: '1 1 auto',
         display: 'flex',
         overflow: 'hidden',
+        position: 'relative',
         paddingBottom: BOTTOM_EDGE_PADDING,
         flexDirection: isSmallLayout ? 'column' : 'row',
       }}

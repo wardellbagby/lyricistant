@@ -345,7 +345,18 @@ export function App() {
               {!isSmallLayout && titleNode && (
                 // The left padding lines the title up with the lyrics, past
                 // the editor's gutter.
-                <Box sx={{ padding: '8px 16px 0 74px' }}>{titleNode}</Box>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                    height: '56px',
+                    marginTop: '8px',
+                    padding: '0 16px 0 74px',
+                  }}
+                >
+                  {titleNode}
+                </Box>
               )}
               <Editor
                 value={editorTextData}

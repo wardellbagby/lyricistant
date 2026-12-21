@@ -1,3 +1,4 @@
+import { BOTTOM_EDGE_PADDING } from '@lyricistant/renderer/app/layout';
 import { useReadOnlyMode } from '@lyricistant/renderer/app/useReadOnlyMode';
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
@@ -18,6 +19,7 @@ import {
 import {
   Box,
   Checkbox,
+  Fab,
   IconButton,
   ListItemIcon,
   ListItemText,
@@ -31,7 +33,6 @@ import React, {
   MouseEvent,
   PropsWithChildren,
   ReactNode,
-  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -76,11 +77,62 @@ interface MenuItemData {
   onClick: () => void;
 }
 
+interface OverflowMenuProps {
+  anchor: Element;
+  items: MenuItemData[];
+  opensUpward?: boolean;
+  onClose: () => void;
+}
+
+const OverflowMenu = ({
+  anchor,
+  items,
+  opensUpward,
+  onClose,
+}: OverflowMenuProps) => (
+  <MuiMenu
+    anchorEl={anchor}
+    open={!!anchor}
+    anchorOrigin={{
+      vertical: opensUpward ? 'top' : 'bottom',
+      horizontal: 'left',
+    }}
+    transformOrigin={{
+      vertical: opensUpward ? 'bottom' : 'top',
+      horizontal: 'left',
+    }}
+    onClose={onClose}
+  >
+    {items.map((item) => (
+      <MenuItem
+        key={item.label}
+        aria-label={item.label}
+        onClick={() => {
+          onClose();
+          item.onClick();
+        }}
+      >
+        <ListItemIcon>
+          {item.checked !== undefined ? (
+            <Checkbox
+              checked={item.checked}
+              disableRipple
+              sx={{ padding: 0 }}
+            />
+          ) : (
+            <item.icon />
+          )}
+        </ListItemIcon>
+        <ListItemText>{item.label}</ListItemText>
+      </MenuItem>
+    ))}
+  </MuiMenu>
+);
+
 interface AppBarProps {
-  direction: 'horizontal' | 'vertical';
   leading: MenuItemData[];
   trailing: MenuItemData[];
-  /** Shown between the leading and trailing buttons. Horizontal only. */
+  /** Shown between the leading and trailing buttons. */
   center?: ReactNode;
 }
 
@@ -106,45 +158,19 @@ const toMenuIcon = (item: MenuItemData) => {
 };
 
 const MenuBar = (props: AppBarProps) => {
-  const isHorizontal = props.direction === 'horizontal';
   const [anchor, setAnchor] = useState<Element>(null);
-  const onMenuClicked = (event: MouseEvent) => setAnchor(event.currentTarget);
 
-  const shouldTrim = useMemo(
-    () => props.leading.length > 3 && isHorizontal,
-    [props.leading, isHorizontal],
-  );
-
-  const leading: MenuItemData[] = useMemo(() => {
-    if (shouldTrim) {
-      return props.leading.slice(0, 3);
-    }
-    return props.leading;
-  }, [props.leading, shouldTrim]);
-
-  const trailing: MenuItemData[] = useMemo(() => {
-    if (shouldTrim) {
-      return [
+  const shouldTrim = props.leading.length > 3;
+  const leading = shouldTrim ? props.leading.slice(0, 3) : props.leading;
+  const trailing = shouldTrim
+    ? [
         ...props.leading.slice(3).filter((item) => !item.hidden),
         ...props.trailing,
-      ];
-    }
-    return props.trailing;
-  }, [props.leading, props.trailing, shouldTrim]);
-
-  useEffect(() => {
-    setAnchor(null);
-  }, [isHorizontal]);
+      ]
+    : props.trailing;
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        height: isHorizontal ? 'auto' : '100%',
-        width: isHorizontal ? '100%' : 'auto',
-        flexDirection: isHorizontal ? 'row' : 'column',
-      }}
-    >
+    <Box sx={{ display: 'flex', width: '100%' }}>
       {leading.map(toMenuIcon)}
       <Box
         sx={{
@@ -155,51 +181,78 @@ const MenuBar = (props: AppBarProps) => {
           alignItems: 'center',
         }}
       >
-        {isHorizontal ? props.center : null}
+        {props.center}
       </Box>
       <MenuIcon
-        sx={{ display: isHorizontal ? undefined : 'none' }}
         ariaLabel={'Additional Menu Buttons'}
-        onClick={onMenuClicked}
+        onClick={(event) => setAnchor(event.currentTarget)}
         debounce={false}
       >
         <MoreVert />
       </MenuIcon>
-      <MuiMenu
-        anchorEl={anchor}
-        open={!!anchor}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'left',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'left',
-        }}
+      <OverflowMenu
+        anchor={anchor}
+        items={trailing}
         onClose={() => setAnchor(null)}
-      >
-        {trailing.map((item) => (
-          <MenuItem
-            key={item.label}
-            aria-label={item.label}
-            onClick={() => {
-              setAnchor(null);
-              item.onClick();
-            }}
-          >
-            <ListItemIcon>
-              {item.checked !== undefined ? (
-                <Checkbox checked={item.checked} edge={'start'} disableRipple />
-              ) : (
-                <item.icon />
-              )}
-            </ListItemIcon>
-            <ListItemText>{item.label}</ListItemText>
-          </MenuItem>
-        ))}
-      </MuiMenu>
-      {isHorizontal ? null : trailing.map(toMenuIcon)}
+      />
     </Box>
+  );
+};
+
+const floatingButtonSx: SxProps = {
+  position: 'absolute',
+  left: '16px',
+  zIndex: 2,
+};
+
+interface FloatingMenuProps {
+  back?: MenuItemData;
+  items: MenuItemData[];
+}
+
+const FloatingMenu = ({ back, items }: FloatingMenuProps) => {
+  const [anchor, setAnchor] = useState<Element>(null);
+
+  return (
+    <>
+      {back && !back.hidden && (
+        <Fab
+          size={'small'}
+          aria-label={back.label}
+          onClick={back.onClick}
+          sx={[
+            floatingButtonSx,
+            {
+              top: '16px',
+              backgroundColor: 'background.paper',
+              color: 'action.active',
+              '&:hover': { backgroundColor: 'background.paper' },
+            },
+          ]}
+        >
+          <back.icon />
+        </Fab>
+      )}
+      <Fab
+        size={'small'}
+        color={'primary'}
+        aria-label={'Additional Menu Buttons'}
+        aria-haspopup={'menu'}
+        onClick={(event) => setAnchor(event.currentTarget)}
+        sx={[
+          floatingButtonSx,
+          { bottom: `calc(${BOTTOM_EDGE_PADDING} + 8px)` },
+        ]}
+      >
+        <MoreVert />
+      </Fab>
+      <OverflowMenu
+        anchor={anchor}
+        items={items}
+        opensUpward
+        onClose={() => setAnchor(null)}
+      />
+    </>
   );
 };
 
@@ -243,8 +296,7 @@ export interface MenuProps {
  * When in small layout, this menu renders horizontally. If there are more than
  * 3 buttons, it will show the extras in an overflow menu.
  *
- * When not in small layout, it renders vertically with spacing between the
- * first 4 buttons and the rest of the button.
+ * When not in small layout, its buttons float in the left corners.
  *
  * @param props The props needed to render this component.
  */
@@ -252,19 +304,18 @@ export const Menu: React.FC<MenuProps> = (props) => {
   const theme = useTheme();
   const [uiConfig] = useChannelData('ui-config');
   const isSmallLayout = useSmallLayout();
-  const direction = isSmallLayout ? 'horizontal' : 'vertical';
   const isReadOnly = useReadOnlyMode();
 
-  const leadingIcons = useMemo(
+  const backIcon: MenuItemData = props.onNotebookClicked && {
+    label: 'Back to notebook',
+    icon: ArrowBack,
+    // Hidden, but still taking up space, so that the title doesn't move.
+    hidden: isReadOnly,
+    onClick: props.onNotebookClicked,
+  };
+  const fileIcons = useMemo(
     () =>
       [
-        props.onNotebookClicked && {
-          label: 'Back to notebook',
-          icon: ArrowBack,
-          // Hidden, but still taking up space, so that the title doesn't move.
-          hidden: isReadOnly,
-          onClick: props.onNotebookClicked,
-        },
         !props.isNotebookFile &&
           !isReadOnly && {
             label: 'New file',
@@ -329,12 +380,17 @@ export const Menu: React.FC<MenuProps> = (props) => {
     [uiConfig, props, isReadOnly],
   );
 
+  if (!isSmallLayout) {
+    return (
+      <FloatingMenu back={backIcon} items={[...fileIcons, ...trailingIcons]} />
+    );
+  }
+
   return (
     <Box
       sx={{
         paddingTop: '8px',
-        paddingLeft: '8px',
-        paddingRight: isSmallLayout ? '8px' : undefined,
+        paddingX: '8px',
         // The bar's shadow spills past this box. Stack it above the editor,
         // whose background and edge-faded scroller (a stacking context, since
         // it has a mask) would otherwise paint over that shadow and make the
@@ -345,15 +401,10 @@ export const Menu: React.FC<MenuProps> = (props) => {
     >
       <Paper
         color={theme.palette.primary.main}
-        sx={{
-          backgroundColor: theme.palette.background.paper,
-          height: isSmallLayout ? 'auto' : '100%',
-          width: isSmallLayout ? '100%' : 'auto',
-        }}
+        sx={{ backgroundColor: theme.palette.background.paper, width: '100%' }}
       >
         <MenuBar
-          direction={direction}
-          leading={leadingIcons}
+          leading={[backIcon, ...fileIcons].filter((item) => item)}
           trailing={trailingIcons}
           center={props.title}
         />

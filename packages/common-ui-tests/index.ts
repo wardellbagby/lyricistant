@@ -50,7 +50,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
     await editor.pressSequentially(text);
     await expect(editor).toContainText(text);
 
-    await page.getByRole('button', { name: 'New file' }).click();
+    await clickMenuButton(page, 'New file');
 
     await expect(discardPrompt(page)).toBeVisible();
   });
@@ -67,7 +67,7 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
       await dropFile(page, file);
       await expect(editor.getByText('Hello World!')).toBeVisible();
 
-      await page.getByRole('button', { name: 'New file' }).click();
+      await clickMenuButton(page, 'New file');
 
       // Asserting that the file was replaced proves the new file was created
       // without ever asking, rather than only that the prompt isn't showing
