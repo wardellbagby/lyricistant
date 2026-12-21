@@ -99,18 +99,27 @@ export const enterEditor = async (page: Page) => {
  * loaded CI machine), the app's long press timer can be overdue when the
  * release arrives, and the browser handles the release first, cancelling the
  * long press.
+ *
+ * The press is retried since the machine's own cursor can cancel it: as other
+ * test windows open and close over it, the page is told the pointer left.
  */
 export const longPress = async (locator: Locator, until: Locator) => {
   const page = locator.page();
-  // Hovering waits until the element is stable and actually receives pointer
-  // events, e.g., after the screen transition that revealed it has finished.
-  await locator.hover();
-  await page.mouse.down();
-  try {
-    await expect(until).toBeVisible();
-  } finally {
-    await page.mouse.up();
-  }
+  await expect(async () => {
+    // Hovering waits until the element is stable and actually receives pointer
+    // events, e.g., after the screen transition that revealed it has finished.
+    await locator.hover();
+    await page.mouse.down();
+    try {
+      await expect(until).toBeVisible({ timeout: 2_000 });
+    } catch (error) {
+      // Releasing over the element would click it.
+      await page.mouse.move(0, 0);
+      throw error;
+    } finally {
+      await page.mouse.up();
+    }
+  }).toPass({ timeout: 15_000 });
 };
 
 /**
