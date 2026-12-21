@@ -1,4 +1,5 @@
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
+import { BOTTOM_EDGE_PADDING } from '@lyricistant/renderer/app/layout';
 import { Box } from '@mui/material';
 import React, { ReactNode, useEffect } from 'react';
 
@@ -34,6 +35,7 @@ export const ResponsiveMainDetailLayout = ({
         flex: '1 1 auto',
         display: 'flex',
         overflow: 'hidden',
+        paddingBottom: BOTTOM_EDGE_PADDING,
         flexDirection: isSmallLayout ? 'column' : 'row',
       }}
     >

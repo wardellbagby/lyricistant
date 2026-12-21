@@ -252,7 +252,6 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
           paddingTop: isSmallLayout ? undefined : '16px',
           paddingLeft: isSmallLayout ? '16px' : undefined,
           paddingRight: showToggleButton && !isSmallLayout ? undefined : '16px',
-          paddingBottom: showToggleButton && isSmallLayout ? undefined : '16px',
           flex: '1 1 auto',
           minWidth: 0,
           minHeight: 0,

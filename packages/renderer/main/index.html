@@ -91,7 +91,7 @@
         opacity: 0;
         transition: opacity 500ms linear;
         padding: env(safe-area-inset-top) env(safe-area-inset-right)
-          env(safe-area-inset-bottom) env(safe-area-inset-left);
+          max(env(safe-area-inset-bottom, 0px), 16px) env(safe-area-inset-left);
       }
       *::-webkit-scrollbar {
           display: none;
