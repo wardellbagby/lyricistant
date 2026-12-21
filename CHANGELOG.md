@@ -1,3 +1,26 @@
+# [3.6.0](https://github.com/wardellbagby/lyricistant/compare/v3.5.6...v3.6.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* drop the unused theme data from the editor ([c092acb](https://github.com/wardellbagby/lyricistant/commit/c092acbe6336b446801555164aacb549ca80c298))
+* hide the iPad's shortcut bar while a hardware keyboard is connected ([da377ff](https://github.com/wardellbagby/lyricistant/commit/da377ffb64c30a32be3020a759223ce518820629))
+* keep the same gap below everything at the bottom of the screen ([7911d5c](https://github.com/wardellbagby/lyricistant/commit/7911d5cd8d18b89ffb83f06334e11eee570d3d3d))
+
+
+### Features
+
+* add or edit the header link from the overflow menu ([7c0cf1a](https://github.com/wardellbagby/lyricistant/commit/7c0cf1a6d17da329484c79d962c43074cdb39963))
+* link the Mac download to the Mac App Store ([932c683](https://github.com/wardellbagby/lyricistant/commit/932c683f1e053dd76f7604d7487d5fa448b1b3a6))
+* parse a link-only first-line comment and ignore it in notebook titles and previews ([44ee977](https://github.com/wardellbagby/lyricistant/commit/44ee977ad24735ee7528d473f7761fcc0b30f40d))
+* rename the storage preference to Lyrics storage location ([eea4422](https://github.com/wardellbagby/lyricistant/commit/eea4422f944fca9df1a1631da50ca5a15570f8c3))
+* show the header link as a chip in the editor ([658c23a](https://github.com/wardellbagby/lyricistant/commit/658c23acb6e182c6eb80f4fe9c117f782f4d5b67))
+* show the title above the editor in the large layout ([e321355](https://github.com/wardellbagby/lyricistant/commit/e321355ac344fc03eeb3fb7b8bef36de33b8ce08))
+* simplify preferences (always Roboto, flat paper top, sentence-case About) ([d2a6333](https://github.com/wardellbagby/lyricistant/commit/d2a6333c2cac21479a30ac8e16f3248d9f5edb78))
+* wire up the iOS app's Mac menu items ([9807028](https://github.com/wardellbagby/lyricistant/commit/98070280bce192b1469766e9423d17ba8b874832))
+
+
+
 ## [3.5.6](https://github.com/wardellbagby/lyricistant/compare/v3.5.5...v3.5.6) (2026-12-19)
 
 
