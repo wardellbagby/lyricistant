@@ -75,7 +75,7 @@ jobs:
         env:
           NIGHTLY: true
       - name: 'Build iOS'
-        run: 'bundle exec fastlane ios release testflight:true'
+        run: 'bundle exec fastlane ios release'
         env:
           APP_STORE_KEY_ID: '${{ secrets.APP_STORE_KEY_ID }}'
           APP_STORE_ISSUER_ID: '${{ secrets.APP_STORE_ISSUER_ID }}'

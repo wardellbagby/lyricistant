@@ -56,7 +56,7 @@ export const editorTheme = (appTheme: Theme, font: string): Extension => [
         boxSizing: 'border-box',
         minHeight: '40px',
         margin: '4px 0',
-        padding: '0 6px 0 16px',
+        padding: '0 16px',
         borderRadius: '999px',
         cursor: 'pointer',
         WebkitTouchCallout: 'none',
@@ -65,6 +65,9 @@ export const editorTheme = (appTheme: Theme, font: string): Extension => [
         verticalAlign: 'middle',
         color: appTheme.palette.text.secondary,
         backgroundColor: appTheme.palette.action.selected,
+      },
+      '.cm-header-link:has(.cm-header-link-remove)': {
+        paddingRight: '6px',
       },
       '.cm-header-link-label': {
         overflow: 'hidden',
