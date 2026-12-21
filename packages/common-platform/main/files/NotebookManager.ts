@@ -3,9 +3,13 @@ import {
   PreferencesData,
   StorageMode,
 } from '@lyricistant/common/preferences/PreferencesData';
+import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
-import { Files } from '@lyricistant/common-platform/files/Files';
+import {
+  Files,
+  LYRICS_EXTENSION,
+} from '@lyricistant/common-platform/files/Files';
 import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 import {
@@ -254,7 +258,10 @@ export class NotebookManager implements Manager {
     }
   };
 
-  /** Lets the user pick files, and adds each of them to the notebook. */
+  /**
+   * Lets the user pick files, and adds each of them to the notebook. A zip from
+   * {@link onExport} adds every lyric that's in it.
+   */
   private onImport = async () => {
     if (!this.files.openFiles) {
       this.logger.warn('Asked to import lyrics, but this platform cannot');
@@ -281,27 +288,21 @@ export class NotebookManager implements Manager {
       isDialogShowing = true;
 
       // One at a time, so that files with the same name get different ids.
-      for (const file of files) {
+      for (const picked of files) {
+        let unpacked: PlatformFile[];
         try {
-          const handler = this.fileHandlers.find((it) => it.canHandle(file));
-          if (!handler) {
-            failed++;
-            continue;
-          }
-          const data = await handler.load(file);
-          await this.lyricsNotebook.import(
-            // Not every platform names its files, and a path would name the
-            // lyrics after the folders they were in.
-            file.metadata.name ??
-              file.metadata.path?.split(/[\\/]/).pop() ??
-              '',
-            data,
-            file.lastModified,
-          );
-          imported++;
+          unpacked = await this.unpack(picked);
         } catch (e) {
-          this.logger.error('Failed to import lyrics', file.metadata, e);
+          this.logger.error('Failed to unpack lyrics', picked.metadata, e);
           failed++;
+          continue;
+        }
+        for (const file of unpacked) {
+          if (await this.importFile(file)) {
+            imported++;
+          } else {
+            failed++;
+          }
         }
       }
 
@@ -323,6 +324,39 @@ export class NotebookManager implements Manager {
     this.rendererDelegate.send('notebook-import-ended', imported, failed);
   };
 
+  /** @returns What's in a zip from {@link onExport}, or else the file itself. */
+  private unpack = async (file: PlatformFile): Promise<PlatformFile[]> => {
+    // Saves unzipping every `.lyrics` file twice when importing lots of them.
+    if (this.getFileName(file).endsWith(LYRICS_EXTENSION)) {
+      return [file];
+    }
+    const unpacked = await this.lyricsNotebook.extractAll(file.data);
+    return unpacked.length > 0 ? unpacked : [file];
+  };
+
+  private importFile = async (file: PlatformFile): Promise<boolean> => {
+    try {
+      const handler = this.fileHandlers.find((it) => it.canHandle(file));
+      if (!handler) {
+        return false;
+      }
+      await this.lyricsNotebook.import(
+        this.getFileName(file),
+        await handler.load(file),
+        file.lastModified,
+      );
+      return true;
+    } catch (e) {
+      this.logger.error('Failed to import lyrics', file.metadata, e);
+      return false;
+    }
+  };
+
+  // Not every platform names its files, and a path would name the lyrics after
+  // the folders they were in.
+  private getFileName = (file: PlatformFile): string =>
+    file.metadata.name ?? file.metadata.path?.split(/[\\/]/).pop() ?? '';
+
   /** Bundles the whole notebook into a zip, and lets the user save it. */
   private onExport = async () => {
     let exported: number | null = null;
@@ -334,7 +368,7 @@ export class NotebookManager implements Manager {
       progress: 'indeterminate',
     });
     try {
-      const { data, count } = await this.lyricsNotebook.exportAll();
+      const { data, count } = await this.lyricsNotebook.archiveAll();
       if (count > 0) {
         const saved = await this.files.saveFile(
           data,

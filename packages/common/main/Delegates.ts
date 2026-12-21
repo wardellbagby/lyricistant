@@ -314,8 +314,8 @@ export interface PlatformToRendererListener {
   /**
    * Fired when an import into the notebook has finished.
    *
-   * @param imported How many files were added to the notebook.
-   * @param failed How many files couldn't be added, e.g., because they aren't
+   * @param imported How many lyrics were added to the notebook.
+   * @param failed How many files (or lyrics in a zip) couldn't be added, e.g., because they aren't
    * lyrics.
    */
   'notebook-import-ended': (imported: number, failed: number) => void;

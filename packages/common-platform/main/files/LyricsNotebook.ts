@@ -1,13 +1,18 @@
+import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { NotebookEntry } from '@lyricistant/common/files/NotebookEntry';
 import { NotebookSearchResult } from '@lyricistant/common/files/NotebookSearchResult';
 import { DEFAULT_LYRICS_TITLE } from '@lyricistant/common/files/NotebookTitles';
 import {
   FileData,
   LYRICS_EXTENSION,
+  LYRICS_MIME_TYPE,
 } from '@lyricistant/common-platform/files/Files';
 import { LyricsCodec } from '@lyricistant/common-platform/files/LyricsCodec';
 import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
-import JSZip from 'jszip';
+import {
+  unzipFiles,
+  zipFiles,
+} from '@lyricistant/common-platform/files/ZipFiles';
 
 // Characters that are illegal in file names on at least one supported OS.
 // eslint-disable-next-line no-control-regex
@@ -258,7 +263,7 @@ export class LyricsNotebook {
    *
    * @returns The zip, and how many lyrics are in it.
    */
-  public exportAll = async (): Promise<{
+  public archiveAll = async (): Promise<{
     data: ArrayBuffer;
     count: number;
   }> => {
@@ -266,7 +271,7 @@ export class LyricsNotebook {
     // what's stored.
     this.invalidate();
     const entries = await this.listEntries();
-    const zip = new JSZip();
+    const files: PlatformFile[] = [];
     const taken = new Set<string>();
     for (const { id, name, lastModified } of entries) {
       const base = this.toFileName(name);
@@ -275,19 +280,36 @@ export class LyricsNotebook {
         fileName = `${base} ${i}${LYRICS_EXTENSION}`;
       }
       taken.add(fileName.toLowerCase());
-      zip.file(fileName, await this.storage.read(id), {
-        date: new Date(lastModified),
+      files.push({
+        metadata: { path: fileName },
+        data: await this.storage.read(id),
+        lastModified,
       });
     }
     return {
-      data: await zip.generateAsync({
-        type: 'arraybuffer',
-        // `.lyrics` files are zips already, so there's nothing left to squeeze.
-        compression: 'STORE',
-      }),
+      data: await zipFiles(files),
       count: entries.length,
     };
   };
+
+  /**
+   * Extracts the lyrics files from a zip made by {@link archiveAll}.
+   *
+   * @returns The `.lyrics` files in it, or none if the data isn't such a zip
+   * (e.g., it's a single `.lyrics` file, which is also a zip).
+   */
+  public extractAll = async (data: ArrayBuffer): Promise<PlatformFile[]> =>
+    (await unzipFiles(data))
+      .filter(({ metadata }) =>
+        metadata.path.toLowerCase().endsWith(LYRICS_EXTENSION),
+      )
+      .map((file) => ({
+        ...file,
+        // Unnamed lyrics were exported under their title, which the user never
+        // chose, so the lyrics aren't named after the file.
+        metadata: { ...file.metadata, name: '' },
+        type: LYRICS_MIME_TYPE,
+      }));
 
   /**
    * Sets the name. An empty name clears it, so the title is derived from the
