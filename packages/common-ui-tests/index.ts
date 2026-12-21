@@ -146,11 +146,6 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
     });
 
     test('renames lyrics from the editor', async ({ page }) => {
-      // The title is only in the editor in the small layout (the "md" breakpoint
-      // is 900px); larger layouts rename from the notebook.
-      const isSmallLayout = await page.evaluate(() => window.innerWidth < 900);
-      test.skip(!isSmallLayout, 'The title is only shown in the small layout');
-
       const name = `Song ${Date.now()}`;
 
       await page.getByRole('button', { name: /^Rename / }).click();

@@ -257,6 +257,7 @@ export function App() {
     <LyricsTitle
       title={lyricsTitle}
       isReadOnly={isReadOnly}
+      isHeading={!isSmallLayout}
       onRename={onTitleRenamed}
     />
   );
@@ -341,6 +342,11 @@ export function App() {
                 flexDirection: 'column',
               }}
             >
+              {!isSmallLayout && titleNode && (
+                // The left padding lines the title up with the lyrics, past
+                // the editor's gutter.
+                <Box sx={{ padding: '8px 16px 0 74px' }}>{titleNode}</Box>
+              )}
               <Editor
                 value={editorTextData}
                 selectedText={showQuerySelection ? selectedText : null}

@@ -1,4 +1,10 @@
-import { ButtonBase, TextField, Typography } from '@mui/material';
+import {
+  ButtonBase,
+  TextField,
+  Typography,
+  TypographyProps,
+  useTheme,
+} from '@mui/material';
 import React, { useState } from 'react';
 
 /** The props needed to render {@link LyricsTitle}. */
@@ -8,6 +14,11 @@ export interface LyricsTitleProps {
   /** Whether the title can't be changed. */
   isReadOnly?: boolean;
   /**
+   * Whether to show the title as a heading above the editor, in a bold, larger
+   * version of the editor's text, rather than inline in a bar.
+   */
+  isHeading?: boolean;
+  /**
    * Called with the new name when the user renames the lyrics. An empty name
    * means the user wants the title derived from the lyrics again.
    */
@@ -15,14 +26,25 @@ export interface LyricsTitleProps {
 }
 
 /**
- * The title of the lyrics being edited, sized to sit inline in a bar. Clicking
- * it turns it into a text field for renaming.
+ * The title of the lyrics being edited. Clicking it turns it into a text field
+ * for renaming.
  */
 export const LyricsTitle: React.FC<LyricsTitleProps> = ({
   title,
   isReadOnly,
+  isHeading,
   onRename,
 }) => {
+  const theme = useTheme();
+  const headingStyle: TypographyProps['style'] = isHeading
+    ? {
+        // Sized from the same value as the editor, so it follows the text size
+        // preference.
+        fontSize: `${theme.typography.fontSize * 1.5}px`,
+        fontWeight: 700,
+        lineHeight: 1.4,
+      }
+    : undefined;
   const [isEditing, setEditing] = useState(false);
   const [value, setValue] = useState(title);
 
@@ -54,7 +76,9 @@ export const LyricsTitle: React.FC<LyricsTitleProps> = ({
             setEditing(false);
           }
         }}
-        slotProps={{ htmlInput: { 'aria-label': 'Lyrics title' } }}
+        slotProps={{
+          htmlInput: { 'aria-label': 'Lyrics title', style: headingStyle },
+        }}
       />
     );
   }
@@ -75,7 +99,12 @@ export const LyricsTitle: React.FC<LyricsTitleProps> = ({
         padding: '4px 0',
       }}
     >
-      <Typography variant={'subtitle1'} component={'h1'} noWrap>
+      <Typography
+        variant={'subtitle1'}
+        component={'h1'}
+        noWrap
+        style={headingStyle}
+      >
         {title}
       </Typography>
     </ButtonBase>
