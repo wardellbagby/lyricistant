@@ -17,21 +17,15 @@ jobs:
     runs-on: 'ubuntu-26.04'
     steps:
       - name: 'Checkout the current branch'
-        uses: 'actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           fetch-depth: 0
           token: '${{ secrets.LYRICISTANT_TOKEN }}'
-      - name: 'Setup Node.js - 15.x.x'
-        uses: 'actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8'
+      - name: 'Setup Node.js'
+        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         with:
-          node-version: '>=15.10'
+          node-version: '>=22.18'
           cache: 'npm'
-      - uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-        name: 'Cache Node Modules'
-        with:
-          path: '~/.npm'
-          key: '${{ runner.os}}-node-${{ hashFiles(''**/package-lock.json'') }}'
-          restore-keys: '${{ runner.os }}-node-'
       - name: 'Install Node modules'
         run: 'npm ci'
       - name: 'Setup Git author'

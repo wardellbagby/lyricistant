@@ -15,7 +15,6 @@ import { cancelInProgressRuns } from './helpers/cancelInProgressRuns';
 import { createGithubRelease as createGithubReleaseStep } from './helpers/createGithubRelease';
 import { deployWeb as deployWebStep } from './helpers/deployWeb';
 import { gulp } from './helpers/local-tasks';
-import { DELETE_TAG_AND_RELEASE } from './helpers/versions';
 import { Job, Step, Workflow } from './helpers/Workflow';
 import { defaultRunner } from './Runners';
 
@@ -49,11 +48,13 @@ const buildElectronApps: Job = {
 
 const deleteTagStep: Step = {
   name: 'Delete current nightly tag and release',
-  uses: DELETE_TAG_AND_RELEASE,
-  with: {
-    delete_release: true,
-    tag_name: 'latest',
-    github_token: '${{ secrets.GITHUB_TOKEN }}',
+  run: [
+    'if gh release view latest > /dev/null 2>&1; then',
+    '  gh release delete latest --cleanup-tag --yes',
+    'fi',
+  ].join('\n'),
+  env: {
+    GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}',
   },
 };
 

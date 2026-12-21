@@ -1,5 +1,5 @@
 import { cancelInProgressRuns } from './helpers/cancelInProgressRuns';
-import { CACHE, CHECKOUT, SETUP_NODE } from './helpers/versions';
+import { CHECKOUT, SETUP_NODE } from './helpers/versions';
 import { Workflow } from './helpers/Workflow';
 import { defaultRunner } from './Runners';
 
@@ -32,20 +32,11 @@ export const generatePronunciations: Workflow = {
           },
         },
         {
-          name: 'Setup Node.js - 15.x.x',
+          name: 'Setup Node.js',
           uses: SETUP_NODE,
           with: {
-            'node-version': '>=15.10',
+            'node-version': '>=22.18',
             cache: 'npm',
-          },
-        },
-        {
-          uses: CACHE,
-          name: 'Cache Node Modules',
-          with: {
-            path: '~/.npm',
-            key: "${{ runner.os}}-node-${{ hashFiles('**/package-lock.json') }}",
-            'restore-keys': '${{ runner.os }}-node-',
           },
         },
         {
