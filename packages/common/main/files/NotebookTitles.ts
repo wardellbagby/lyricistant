@@ -1,3 +1,5 @@
+import { stripHeaderLink } from './HeaderLink';
+
 /** The longest a title or preview line can be before being truncated. */
 const MAX_LINE_LENGTH = 200;
 
@@ -7,7 +9,7 @@ const MAX_LINE_LENGTH = 200;
  * @returns The first `count` non-empty lines, trimmed and truncated.
  */
 export const firstNonEmptyLines = (lyrics: string, count: number): string[] =>
-  lyrics
+  stripHeaderLink(lyrics)
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
