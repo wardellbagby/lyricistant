@@ -14,8 +14,8 @@ export interface LyricsTitleProps {
   /** Whether the title can't be changed. */
   isReadOnly?: boolean;
   /**
-   * Whether to show the title as a heading above the editor, in a bold, larger
-   * version of the editor's text, rather than inline in a bar.
+   * Whether to show the title as a heading above the editor, in a larger version of
+   * the editor's text, rather than inline in a bar.
    */
   isHeading?: boolean;
   /**
@@ -41,7 +41,6 @@ export const LyricsTitle: React.FC<LyricsTitleProps> = ({
         // Sized from the same value as the editor, so it follows the text size
         // preference.
         fontSize: `${theme.typography.fontSize * 1.5}px`,
-        fontWeight: 700,
         lineHeight: 1.4,
       }
     : undefined;
