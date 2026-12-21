@@ -6,8 +6,6 @@ import {
   AddCircle,
   AddLink,
   ArrowBack,
-  Edit,
-  EditOff,
   FolderOpen,
   GetApp,
   History,
@@ -15,10 +13,11 @@ import {
   Save,
   Settings,
   SvgIconComponent,
+  Visibility,
+  VisibilityOff,
 } from '@mui/icons-material';
 import {
   Box,
-  Checkbox,
   Fab,
   IconButton,
   ListItemIcon,
@@ -68,7 +67,6 @@ const MenuIcon = ({
 interface MenuItemData {
   icon: SvgIconComponent;
   label: string;
-  checked?: boolean;
   /**
    * Keep the item's space in the bar without showing it, so that the items
    * around it (e.g., the title) don't move when it comes and goes.
@@ -113,15 +111,7 @@ const OverflowMenu = ({
         }}
       >
         <ListItemIcon>
-          {item.checked !== undefined ? (
-            <Checkbox
-              checked={item.checked}
-              disableRipple
-              sx={{ padding: 0 }}
-            />
-          ) : (
-            <item.icon />
-          )}
+          <item.icon />
         </ListItemIcon>
         <ListItemText>{item.label}</ListItemText>
       </MenuItem>
@@ -364,9 +354,8 @@ export const Menu: React.FC<MenuProps> = (props) => {
           onClick: props.onInstrumentalLinkClicked,
         },
         {
-          label: 'Enable readonly mode',
-          icon: isReadOnly ? EditOff : Edit,
-          checked: isReadOnly,
+          label: isReadOnly ? 'Disable readonly mode' : 'Enable readonly mode',
+          icon: isReadOnly ? Visibility : VisibilityOff,
           onClick: () => {
             props.onReadOnlyToggled(!isReadOnly);
           },
