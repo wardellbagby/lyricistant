@@ -28,7 +28,7 @@ describe('Chunk creation', () => {
         'new X',
         'context d',
         'context e',
-        'context << End of file >>',
+        'context End of lyrics',
       ],
     ]);
   });
@@ -47,14 +47,16 @@ describe('Chunk creation', () => {
       [
         'context a',
         'context b',
-        'new << Empty line >>',
+        'new Empty line',
         'new c',
-        'context << End of file >>',
+        'context End of lyrics',
       ],
     ]);
   });
 
   it('shows when nothing changed', () => {
-    expect(render('a\nb', 'a\nb')).toEqual([['context << No changes >>']]);
+    expect(render('a\nb', 'a\nb')).toEqual([
+      ['context Same as your current lyrics'],
+    ]);
   });
 });

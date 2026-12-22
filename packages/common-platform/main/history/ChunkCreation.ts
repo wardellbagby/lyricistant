@@ -29,7 +29,13 @@ export const createChunks = (source: string, result: string): Chunk[] => {
   if (changedIndices.length === 0) {
     return [
       {
-        lines: [{ type: 'context', line: '<< No changes >>', control: true }],
+        lines: [
+          {
+            type: 'context',
+            line: 'Same as your current lyrics',
+            control: true,
+          },
+        ],
       },
     ];
   }
@@ -51,7 +57,7 @@ export const createChunks = (source: string, result: string): Chunk[] => {
     if (end === lines.length - 1) {
       chunkLines.push({
         type: 'context',
-        line: '<< End of file >>',
+        line: 'End of lyrics',
         control: true,
       });
     }
@@ -61,5 +67,5 @@ export const createChunks = (source: string, result: string): Chunk[] => {
 
 const chunkLine = (type: ChunkLine['type'], line: string): ChunkLine =>
   line.length === 0
-    ? { type, line: '<< Empty line >>', control: true }
+    ? { type, line: 'Empty line', control: true }
     : { type, line, control: false };
