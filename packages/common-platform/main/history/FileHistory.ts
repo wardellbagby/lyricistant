@@ -104,10 +104,7 @@ export class FileHistory implements FileDataExtension<'history'> {
         const text = this.applyChanges(last, data.changes);
         let chunks: Chunk[];
         if (options?.includeChunks) {
-          chunks = createChunks(
-            options.includeChunks.base,
-            this.createChanges(options.includeChunks.base, text),
-          );
+          chunks = createChunks(options.includeChunks.base, text);
         } else {
           chunks = [];
         }

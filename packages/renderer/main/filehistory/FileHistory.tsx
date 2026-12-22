@@ -57,7 +57,7 @@ const VisualChunkLine = (props: { line: ChunkLine }) => {
       };
     }
     return {};
-  }, [theme]);
+  }, [theme, props.line.type]);
   const fontFamily = useMemo(() => {
     if (props.line.control) {
       return 'monospace';
