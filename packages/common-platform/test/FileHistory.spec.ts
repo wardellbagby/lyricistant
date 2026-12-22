@@ -168,4 +168,61 @@ describe('File History', () => {
 
     expect(fileHistory.getParsedHistory()).toEqual(V1_PARSED_HISTORY);
   });
+
+  it('stores a single change when one line is removed', async () => {
+    fileHistory.add('a\nb\nc\nd\ne');
+    fileHistory.add('a\nc\nd\ne');
+
+    const { data } = await fileHistory.serialize();
+
+    expect(data[1].changes).toEqual([{ type: -1, line: 1 }]);
+  });
+
+  it('stores a single change when one line is inserted', async () => {
+    fileHistory.add('a\nb\nc\nd\ne');
+    fileHistory.add('a\nb\nX\nc\nd\ne');
+
+    const { data } = await fileHistory.serialize();
+
+    expect(data[1].changes).toEqual([{ type: 1, line: 2, value: 'X' }]);
+  });
+
+  it('recreates every version after random line edits', async () => {
+    let seed = 42;
+    const random = (max: number) => {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      return seed % max;
+    };
+    const words = ['a', 'b', 'c', 'd', ''];
+    const lines: string[] = [];
+    const versions: string[] = [];
+
+    while (versions.length < 100) {
+      for (let edit = random(4); edit >= 0; edit--) {
+        const index = random(lines.length + 1);
+        const operation = random(3);
+        if (operation === 0 && lines.length > 0) {
+          lines.splice(Math.min(index, lines.length - 1), 1);
+        } else if (operation === 1 && index < lines.length) {
+          lines[index] = words[random(words.length)];
+        } else {
+          lines.splice(index, 0, words[random(words.length)]);
+        }
+      }
+      const text = ['start', ...lines, 'end'].join('\n');
+      if (text !== versions[versions.length - 1]) {
+        fileHistory.add(text);
+        versions.push(text);
+      }
+    }
+
+    await fileHistory.deserialize(await fileHistory.serialize());
+
+    expect(
+      fileHistory
+        .getIncrementalParsedHistory()
+        .map(({ text }) => text)
+        .reverse(),
+    ).toEqual(versions);
+  });
 });

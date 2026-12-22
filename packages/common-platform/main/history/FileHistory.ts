@@ -15,6 +15,7 @@ import {
   isHistoryDataV1,
 } from '@lyricistant/common-platform/files/extensions/FileDataExtension.guard';
 import { createChunks } from '@lyricistant/common-platform/history/ChunkCreation';
+import { diffLines } from '@lyricistant/common-platform/history/LineDiff';
 import { Clock } from '@lyricistant/common-platform/time/Clock';
 import { MED_WITH_SECONDS } from '@lyricistant/common-platform/time/Formats';
 import type { patch_obj } from 'diff-match-patch';
@@ -212,61 +213,42 @@ export class FileHistory implements FileDataExtension<'history'> {
    *   are applied.
    */
   private createChanges = (source: string, result: string): Change[] => {
-    const sourceLines = source.split('\n');
-    const resultLines = result.split('\n');
+    const diff = diffLines(source.split('\n'), result.split('\n'));
     const changes: Change[] = [];
-    // How many lines we expect the "result" string to be off from the "source"
-    // string. Used so that when finding changes, we can avoid having to say that
-    // every subsequent line has changed after a single addition or subtraction.
-    let expectedOffset = 0;
+    // Removals leave a placeholder behind in applyChanges, so a line number
+    // keeps counting removed lines and only shifts for added ones.
+    let line = 0;
+    let index = 0;
 
-    sourceLines.forEach((sourceLine, originalSourceLineIndex) => {
-      const sourceLineIndex = originalSourceLineIndex + expectedOffset;
-      const resultIndex = resultLines.indexOf(sourceLine, sourceLineIndex);
-
-      if (resultIndex >= 0) {
-        // We've found the source line in the result. Everything in between must
-        // be additions.
-        const additions = resultLines
-          .slice(sourceLineIndex, resultIndex)
-          .map((line, additionIndex): Change => ({
-            type: 1,
-            line: sourceLineIndex + additionIndex,
-            value: line,
-          }));
-        changes.push(...additions);
-        expectedOffset += additions.length;
-      } else {
-        if (sourceLineIndex < resultLines.length) {
-          // If the result has a line at the same index, then we actually
-          // changed this line so mark it as being modified.
-          changes.push({
-            type: 0,
-            line: sourceLineIndex,
-            value: resultLines[sourceLineIndex],
-          });
-        } else {
-          // We weren't able to find the source like in the result and there's
-          // no change at the same line, so the source must have been removed.
-          changes.push({
-            type: -1,
-            line: sourceLineIndex,
-          });
-        }
+    while (index < diff.length) {
+      if (diff[index].type === 'same') {
+        line++;
+        index++;
+        continue;
       }
-    });
 
-    // Any lines left over in result that occur after where source ends
-    // (factoring in the offset) must all be additions, so add those here.
-    changes.push(
-      ...resultLines
-        .slice(sourceLines.length + expectedOffset)
-        .map((line, additionIndex): Change => ({
-          type: 1,
-          line: sourceLines.length + additionIndex + expectedOffset,
-          value: line,
-        })),
-    );
+      let removedCount = 0;
+      while (diff[index]?.type === 'removed') {
+        removedCount++;
+        index++;
+      }
+      const added: string[] = [];
+      while (diff[index]?.type === 'added') {
+        added.push(diff[index].line);
+        index++;
+      }
+
+      const modifiedCount = Math.min(removedCount, added.length);
+      for (let i = 0; i < modifiedCount; i++) {
+        changes.push({ type: 0, line: line++, value: added[i] });
+      }
+      for (let i = modifiedCount; i < removedCount; i++) {
+        changes.push({ type: -1, line: line++ });
+      }
+      for (let i = modifiedCount; i < added.length; i++) {
+        changes.push({ type: 1, line: line++, value: added[i] });
+      }
+    }
 
     return changes;
   };

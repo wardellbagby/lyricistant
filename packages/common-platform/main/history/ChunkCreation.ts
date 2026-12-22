@@ -2,6 +2,7 @@ import {
   Chunk,
   ChunkLine,
 } from '@lyricistant/common/history/ParsedHistoryData';
+import { diffLines } from '@lyricistant/common-platform/history/LineDiff';
 
 const CONTEXT_SIZE = 2;
 
@@ -14,7 +15,13 @@ const CONTEXT_SIZE = 2;
  * @see Chunk
  */
 export const createChunks = (source: string, result: string): Chunk[] => {
-  const lines = diffLines(source.split('\n'), result.split('\n'));
+  const lines = diffLines(source.split('\n'), result.split('\n')).map(
+    ({ type, line }) =>
+      chunkLine(
+        type === 'same' ? 'context' : type === 'removed' ? 'old' : 'new',
+        line,
+      ),
+  );
   const changedIndices = lines
     .map((line, index) => (line.type === 'context' ? -1 : index))
     .filter((index) => index >= 0);
@@ -50,88 +57,6 @@ export const createChunks = (source: string, result: string): Chunk[] => {
     }
     return { lines: chunkLines };
   });
-};
-
-const diffLines = (source: string[], result: string[]): ChunkLine[] => {
-  let prefix = 0;
-  while (
-    prefix < source.length &&
-    prefix < result.length &&
-    source[prefix] === result[prefix]
-  ) {
-    prefix++;
-  }
-
-  let suffix = 0;
-  while (
-    suffix < source.length - prefix &&
-    suffix < result.length - prefix &&
-    source[source.length - 1 - suffix] === result[result.length - 1 - suffix]
-  ) {
-    suffix++;
-  }
-
-  const oldLines = source.slice(prefix, source.length - suffix);
-  const newLines = result.slice(prefix, result.length - suffix);
-
-  // lcs[i][j] is the length of the longest common subsequence of
-  // oldLines[i..] and newLines[j..].
-  const lcs: number[][] = Array.from({ length: oldLines.length + 1 }, () =>
-    new Array<number>(newLines.length + 1).fill(0),
-  );
-  for (let i = oldLines.length - 1; i >= 0; i--) {
-    for (let j = newLines.length - 1; j >= 0; j--) {
-      lcs[i][j] =
-        oldLines[i] === newLines[j]
-          ? lcs[i + 1][j + 1] + 1
-          : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-    }
-  }
-
-  const lines: ChunkLine[] = source
-    .slice(0, prefix)
-    .map((line) => chunkLine('context', line));
-
-  let removed: ChunkLine[] = [];
-  let added: ChunkLine[] = [];
-  const flushChanges = () => {
-    lines.push(...removed, ...added);
-    removed = [];
-    added = [];
-  };
-
-  let i = 0;
-  let j = 0;
-  while (i < oldLines.length || j < newLines.length) {
-    if (
-      i < oldLines.length &&
-      j < newLines.length &&
-      oldLines[i] === newLines[j]
-    ) {
-      flushChanges();
-      lines.push(chunkLine('context', oldLines[i]));
-      i++;
-      j++;
-    } else if (
-      j >= newLines.length ||
-      (i < oldLines.length && lcs[i + 1][j] >= lcs[i][j + 1])
-    ) {
-      removed.push(chunkLine('old', oldLines[i]));
-      i++;
-    } else {
-      added.push(chunkLine('new', newLines[j]));
-      j++;
-    }
-  }
-  flushChanges();
-
-  lines.push(
-    ...source
-      .slice(source.length - suffix)
-      .map((line) => chunkLine('context', line)),
-  );
-
-  return lines;
 };
 
 const chunkLine = (type: ChunkLine['type'], line: string): ChunkLine =>
