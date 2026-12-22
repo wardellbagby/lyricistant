@@ -7,6 +7,7 @@ import { useReadOnlyMode } from '@lyricistant/renderer/app/useReadOnlyMode';
 import { useSmallLayout } from '@lyricistant/renderer/app/useSmallLayout';
 import { useChannelData } from '@lyricistant/renderer/platform/useChannel';
 import {
+  alpha,
   Box,
   Button,
   CircularProgress,
@@ -22,9 +23,8 @@ import {
   ListItemText,
   SxProps,
   Theme,
-  useTheme,
 } from '@mui/material';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 
 interface FileHistoryItemProps {
   data: ParsedHistoryData;
@@ -42,52 +42,114 @@ interface FileHistoryProps {
   onClose: () => void;
 }
 
-const VisualChunkLine = (props: { line: ChunkLine }) => {
-  const theme = useTheme();
-  const { backgroundColor, foregroundColor } = useMemo(() => {
-    if (props.line.type === 'new') {
-      return {
-        backgroundColor: theme.palette.success.main,
-        foregroundColor: theme.palette.success.contrastText,
-      };
-    } else if (props.line.type === 'old') {
-      return {
-        backgroundColor: theme.palette.error.main,
-        foregroundColor: theme.palette.error.contrastText,
-      };
-    }
-    return {};
-  }, [theme, props.line.type]);
-  const fontFamily = useMemo(() => {
-    if (props.line.control) {
-      return 'monospace';
-    }
-  }, [props.line.control]);
-
-  return (
-    <Box
-      sx={{
-        background: backgroundColor,
-        color: foregroundColor,
-        fontFamily,
-      }}
-    >
-      {props.line.line}
-    </Box>
-  );
+const screenReaderOnly: SxProps = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
 };
-const VisualChunk = (props: { chunk: Chunk }) => (
+
+const lineStyles = {
+  old: { marker: '−', label: 'In your current lyrics', palette: 'error' },
+  new: { marker: '+', label: 'In this version', palette: 'success' },
+} as const;
+
+const lineColor = (theme: Theme, type: ChunkLine['type']) =>
+  type === 'context' ? null : theme.palette[lineStyles[type].palette].main;
+
+const DiffRow = ({
+  type,
+  children,
+}: {
+  type: ChunkLine['type'];
+  children: React.ReactNode;
+}) => (
   <Box
-    sx={{
-      marginBottom: '12px',
-      padding: '12px',
-      border: 2,
-      borderRadius: '12px',
-      borderColor: (theme: Theme) => theme.palette.divider,
+    sx={(theme) => {
+      const color = lineColor(theme, type);
+      return {
+        display: 'flex',
+        alignItems: 'baseline',
+        backgroundColor: color ? alpha(color, 0.14) : undefined,
+        boxShadow: color ? `inset 3px 0 ${color}` : undefined,
+      };
     }}
   >
-    {props.chunk.lines.map((line, index) => (
-      <VisualChunkLine key={index} line={line} />
+    <Box
+      component={'span'}
+      aria-hidden
+      sx={(theme) => ({
+        width: '2em',
+        flexShrink: 0,
+        textAlign: 'center',
+        fontWeight: 'bold',
+        userSelect: 'none',
+        color: lineColor(theme, type),
+      })}
+    >
+      {type === 'context' ? '' : lineStyles[type].marker}
+    </Box>
+    {children}
+  </Box>
+);
+
+const VisualChunkLine = ({ line }: { line: ChunkLine }) => (
+  <DiffRow type={line.type}>
+    <Box
+      component={'span'}
+      sx={{
+        paddingY: '3px',
+        paddingRight: '12px',
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'anywhere',
+        fontStyle: line.control ? 'italic' : undefined,
+        color: line.control ? 'text.secondary' : 'text.primary',
+      }}
+    >
+      {line.type !== 'context' && (
+        <Box component={'span'} sx={screenReaderOnly}>
+          {`${lineStyles[line.type].label}: `}
+        </Box>
+      )}
+      {line.line}
+    </Box>
+  </DiffRow>
+);
+
+const ChunkSeparator = () => (
+  <Box
+    aria-hidden
+    sx={{
+      paddingY: '2px',
+      textAlign: 'center',
+      color: 'text.secondary',
+      backgroundColor: (theme) => alpha(theme.palette.text.primary, 0.06),
+      userSelect: 'none',
+    }}
+  >
+    ⋯
+  </Box>
+);
+
+const VisualChunks = ({ chunks }: { chunks: Chunk[] }) => (
+  <Box
+    sx={{
+      border: 1,
+      borderColor: 'divider',
+      borderRadius: '12px',
+      overflow: 'hidden',
+      paddingY: '4px',
+    }}
+  >
+    {chunks.map((chunk, chunkIndex) => (
+      <React.Fragment key={chunkIndex}>
+        {chunkIndex > 0 && <ChunkSeparator />}
+        {chunk.lines.map((line, index) => (
+          <VisualChunkLine key={index} line={line} />
+        ))}
+      </React.Fragment>
     ))}
   </Box>
 );
@@ -158,19 +220,21 @@ export function FileHistory(props: FileHistoryProps) {
       <Dialog
         open={!!displayedHistory}
         maxWidth={'md'}
+        fullWidth
         onClose={() => setDisplayedHistory(null)}
       >
         <DialogTitle>{displayedHistory?.time}</DialogTitle>
         <Divider />
         <DialogContent>
-          {displayedHistory?.chunks.map((chunk, index) => (
-            <VisualChunk key={index} chunk={chunk} />
-          ))}
+          {displayedHistory && (
+            <VisualChunks chunks={displayedHistory.chunks} />
+          )}
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ padding: '12px 20px 16px' }}>
           <Button onClick={() => setDisplayedHistory(null)}>Close</Button>
           {!isReadOnly && (
             <Button
+              variant={'contained'}
               onClick={() => {
                 platformDelegate.send('apply-file-history', displayedHistory);
                 setDisplayedHistory(null);
