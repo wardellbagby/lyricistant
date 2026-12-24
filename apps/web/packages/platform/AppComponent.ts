@@ -1,9 +1,9 @@
+
 import {
   registerCommonManagers,
   registerCommonPlatform,
 } from '@lyricistant/common-platform/AppComponents';
 import { DOMBuffers } from '@lyricistant/core-dom-platform/platform/DOMBuffers';
-import { UnsupportedLyricsStorage } from '@lyricistant/common-platform/files/UnsupportedLyricsStorage';
 import { DOMSystemThemeProvider } from '@lyricistant/core-dom-platform/platform/DOMSystemThemeProvider';
 import { DOMTimes } from '@lyricistant/core-dom-platform/platform/DOMTimes';
 import {
@@ -17,6 +17,7 @@ import { WebLogger } from '@web-platform/implementations/WebLogger';
 import { WebPreferences } from '@web-platform/implementations/WebPreferences';
 import { WebRecentFiles } from '@web-platform/implementations/WebRecentFiles';
 import { DIContainer } from '@wessberg/di';
+import { IndexedDbLyricsStorage } from './IndexedDbLyricsStorage';
 import { WebRendererDelegate } from './RendererDelegate';
 
 const createComponent = (): DIContainer => {
@@ -28,7 +29,7 @@ const createComponent = (): DIContainer => {
   component.registerSingleton<WebRecentFiles>();
   component.registerSingleton<WebAppData>();
   component.registerSingleton<WebFiles>();
-  component.registerSingleton<UnsupportedLyricsStorage>();
+  component.registerSingleton<IndexedDbLyricsStorage>();
   component.registerSingleton<DOMSystemThemeProvider>();
   component.registerSingleton<DOMBuffers>();
   component.registerSingleton<DOMTimes>();
@@ -38,7 +39,7 @@ const createComponent = (): DIContainer => {
       rendererDelegate: () => component.get<WebRendererDelegate>(),
       logger: () => component.get<WebLogger>(),
       files: () => component.get<WebFiles>(),
-      lyricsStorage: () => component.get<UnsupportedLyricsStorage>(),
+      lyricsStorage: () => component.get<IndexedDbLyricsStorage>(),
       preferences: () => component.get<WebPreferences>(),
       titleFormatter: () => formatTitle,
       buffers: () => component.get<DOMBuffers>(),
