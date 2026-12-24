@@ -1,4 +1,3 @@
-
 import {
   LyricsStorage,
   StoredLyrics,
@@ -42,9 +41,9 @@ export class IndexedDbLyricsStorage implements LyricsStorage {
     const completed = transactionDone(transaction);
     const request = transaction.objectStore(STORE_NAME).get(id);
 
-    const record = await requestResult<
-      IndexedDbLyricsRecord | undefined
-    >(request);
+        const record = await requestResult<IndexedDbLyricsRecord | undefined>(
+      request,
+    );
     await completed;
 
     if (!record) {
@@ -121,7 +120,7 @@ export class IndexedDbLyricsStorage implements LyricsStorage {
       request.onerror = () => {
         this.databasePromise = undefined;
         reject(
-          request.error ?? new Error('Unable to open lyrics database'),
+          request.error ?? new Error('Unable to open lyrics database')
         );
       };
 
@@ -145,18 +144,18 @@ const requestResult = <T>(request: IDBRequest<T>): Promise<T> =>
   });
 
 const transactionDone = (
-  transaction: IDBTransaction,
+  transaction: IDBTransaction
 ): Promise<void> =>
   new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => {
       reject(
-        transaction.error ?? new Error('IndexedDB transaction aborted'),
+        transaction.error ?? new Error('IndexedDB transaction aborted')
       );
     };
     transaction.onerror = () => {
       reject(
-        transaction.error ?? new Error('IndexedDB transaction failed'),
+        transaction.error ?? new Error('IndexedDB transaction failed')
       );
     };
   });
