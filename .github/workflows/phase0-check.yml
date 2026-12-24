@@ -1,0 +1,52 @@
+
+name: Phase 0 - Repository Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase0-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-check:
+    name: Verify repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.18.0'
+          cache: npm
+
+      - name: Verify repository structure
+        run: |
+          test -f package.json
+          test -f package-lock.json
+          test -d apps/web
+          test -d packages
+          test -f .github/workflows/Continuous-Integration.yml
+
+      - name: Verify project metadata
+        run: |
+          node -e "
+          const p = require('./package.json');
+          console.log('Project:', p.name);
+          console.log('Version:', p.version);
+          console.log('License:', p.license);
+          console.log('Node requirement:', p.engines.node);
+          if (p.name !== 'lyricistant') process.exit(1);
+          if (p.license !== 'GPL-3.0-or-later') process.exit(1);
+          "
+
+      - name: Install dependencies
+        run: npm ci
