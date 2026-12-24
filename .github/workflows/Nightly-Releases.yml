@@ -1,230 +1,46 @@
-name: 'Nightly Releases'
+
+name: 'PWA Build'
+
 'on':
   push:
     branches:
       - 'main'
-concurrency:
-  group: '${{ github.workflow }}-${{ github.ref }}'
-  cancel-in-progress: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  deployWeb:
-    name: 'Deploy Web to dev.lyricistant.app'
+  buildWeb:
+    name: 'Build Web PWA'
     runs-on: 'ubuntu-26.04'
     steps:
-      - name: 'Mask any potential PII'
-        run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
       - name: 'Checkout the current branch'
         uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           fetch-depth: 0
+
       - name: 'Setup Node.js'
         uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         with:
           node-version: '>=22.18'
           cache: 'npm'
+
       - name: 'Install Gulp'
         run: 'npm install -g gulp@5'
+
       - name: 'Install Node modules'
         run: 'npm ci'
+
       - name: 'Build Web'
         run: 'gulp buildWeb --max-old-space-size=8192'
         env:
           NIGHTLY: true
-      - name: 'Deploy Web'
-        uses: 'peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453'
-        with:
-          personal_token: '${{ secrets.LYRICISTANT_TOKEN }}'
-          publish_branch: 'gh-pages'
-          publish_dir: 'apps/web/dist/production/'
-          force_orphan: true
-          cname: 'dev.lyricistant.app'
-  buildIOSApp:
-    name: 'Build iOS'
-    runs-on: 'macos-26'
-    steps:
-      - name: 'Mask any potential PII'
-        run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
-      - name: 'Checkout the current branch'
-        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        with:
-          fetch-depth: 0
-      - name: 'Setup Node.js'
-        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
-        with:
-          node-version: '>=22.18'
-          cache: 'npm'
-      - name: 'Install Gulp'
-        run: 'npm install -g gulp@5'
-      - name: 'Setup Ruby'
-        uses: 'ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973'
-        with:
-          bundler-cache: true
-      - name: 'Setup Java 21'
-        uses: 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
-        with:
-          java-version: 21
-          distribution: 'temurin'
-      - name: 'Install Fastlane'
-        run: 'gem install bundler && bundle install'
-      - name: 'Install Node modules'
-        run: 'npm ci'
-      - name: 'Create App Store Connect credentials'
-        run: 'echo "${{ secrets.APP_STORE_CONNECT_KEY }}" | base64 --decode > apps/mobile/ios/authkey.p8'
-      - name: 'Bundle Mobile'
-        run: 'gulp bundleIOS --max-old-space-size=8192'
-        env:
-          NIGHTLY: true
-      - name: 'Build iOS'
-        run: 'bundle exec fastlane ios release testflight:true'
-        env:
-          APP_STORE_KEY_ID: '${{ secrets.APP_STORE_KEY_ID }}'
-          APP_STORE_ISSUER_ID: '${{ secrets.APP_STORE_ISSUER_ID }}'
-          FIRST_NAME: 'Wardell'
-          LAST_NAME: 'Bagby'
-          PHONE: '${{ secrets.PHONE }}'
-          EMAIL: '${{ secrets.APPLE_ID }}'
-          MATCH_GIT_BASIC_AUTHORIZATION: '${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}'
-          MATCH_PASSWORD: '${{ secrets.MATCH_PASSWORD }}'
-      - name: 'Upload iOS app'
+
+      - name: 'Upload PWA build artifact'
         uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         with:
-          name: 'ios-app'
-          path: 'apps/mobile/dist/ios/*.ipa'
-  buildAndroidApp:
-    name: 'Build Android'
-    runs-on: 'ubuntu-26.04'
-    steps:
-      - name: 'Mask any potential PII'
-        run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
-      - name: 'Checkout the current branch'
-        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        with:
-          fetch-depth: 0
-      - name: 'Setup Node.js'
-        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
-        with:
-          node-version: '>=22.18'
-          cache: 'npm'
-      - name: 'Install Gulp'
-        run: 'npm install -g gulp@5'
-      - name: 'Setup Ruby'
-        uses: 'ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973'
-        with:
-          bundler-cache: true
-      - name: 'Setup Java 21'
-        uses: 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
-        with:
-          java-version: 21
-          distribution: 'temurin'
-      - name: 'Install Fastlane'
-        run: 'gem install bundler && bundle install'
-      - name: 'Install Node modules'
-        run: 'npm ci'
-      - name: 'Populate keystore'
-        run: 'echo "${{ secrets.KEYSTORE }}" | base64 --decode > apps/mobile/android/android.keystore'
-      - name: 'Populate keystore properties'
-        run: 'echo "${{ secrets.KEYSTORE_PROPERTIES }}" | base64 --decode > apps/mobile/android/keystore.properties'
-      - name: 'Populate Play Store credentials'
-        run: 'echo "${{ secrets.PLAY_STORE_CREDS }}" | base64 --decode > play-store-credentials.json'
-      - name: 'Bundle Mobile'
-        run: 'gulp bundleAndroid --max-old-space-size=8192'
-        env:
-          NIGHTLY: true
-      - name: 'Build Android'
-        run: 'bundle exec fastlane android release'
-      - name: 'Upload Android app'
-        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
-        with:
-          name: 'android-app'
-          path: 'apps/mobile/dist/android/*.apk'
-  buildElectronApps:
-    name: 'Build Electron Apps'
-    runs-on: 'macos-26'
-    steps:
-      - name: 'Mask any potential PII'
-        run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
-      - name: 'Checkout the current branch'
-        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        with:
-          fetch-depth: 0
-      - name: 'Setup Node.js'
-        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
-        with:
-          node-version: '>=22.18'
-          cache: 'npm'
-      - name: 'Install Gulp'
-        run: 'npm install -g gulp@5'
-      - name: 'Install Node modules'
-        run: 'npm ci'
-      - name: 'Build Electron apps'
-        uses: 'nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60'
-        env:
-          CSC_LINK: '${{ secrets.MACOS_CERT }}'
-          CSC_KEY_PASSWORD: '${{ secrets.MACOS_CERT_PASSWORD }}'
-          APPLE_ID: '${{ secrets.APPLE_ID }}'
-          APPLE_ID_PASSWORD: '${{ secrets.APPLE_ID_PASSWORD }}'
-          NIGHTLY: true
-        with:
-          timeout_minutes: 60
-          max_attempts: 3
-          command: 'gulp buildAllElectronApps --max-old-space-size=8192'
-      - name: 'Upload Electron apps'
-        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
-        with:
-          name: 'electron-apps'
-          path: 'apps/electron/dist/production/app/*.*'
-  createGithubRelease:
-    name: 'Create Github Nightly Release'
-    runs-on: 'ubuntu-26.04'
-    needs:
-      - 'buildIOSApp'
-      - 'buildElectronApps'
-      - 'buildAndroidApp'
-    steps:
-      - name: 'Mask any potential PII'
-        run: "echo \"::add-mask::${{ secrets.PHONE_NUMBER }}\"\necho \"::add-mask::${{ secrets.APPLE_ID }}\""
-      - name: 'Checkout the current branch'
-        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        with:
-          fetch-depth: 0
-      - name: 'Setup Node.js'
-        uses: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
-        with:
-          node-version: '>=22.18'
-          cache: 'npm'
-      - name: 'Install Gulp'
-        run: 'npm install -g gulp@5'
-      - name: 'Install Node modules'
-        run: 'npm ci'
-      - name: 'Create Github release notes'
-        run: './scripts/create_release_changelog.mts all release.txt unreleased'
-      - name: 'Download iOS app'
-        uses: 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
-        with:
-          name: 'ios-app'
-          path: '/tmp/artifacts'
-      - name: 'Download Electron apps'
-        uses: 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
-        with:
-          name: 'electron-apps'
-          path: '/tmp/artifacts'
-      - name: 'Download Android app'
-        uses: 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
-        with:
-          name: 'android-app'
-          path: '/tmp/artifacts'
-      - name: 'Delete current nightly tag and release'
-        run: "if gh release view latest > /dev/null 2>&1; then\n  gh release delete latest --cleanup-tag --yes\nfi"
-        env:
-          GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
-      - name: 'Wait for tag deletion to be propagated'
-        run: 'sleep 30s'
-      - name: 'Create Nightly Github release'
-        uses: 'softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3'
-        with:
-          token: '${{ secrets.GITHUB_TOKEN }}'
-          body_path: 'release.txt'
-          files: '/tmp/artifacts/*.*'
-          name: 'Lyricistant - Nightly'
-          tag_name: 'latest'
-          prerelease: true
+          name: 'lyricistant-pwa-web-build'
+          path: 'apps/web/dist/production/'
+          if-no-files-found: 'error'
+          retention-days: 14
