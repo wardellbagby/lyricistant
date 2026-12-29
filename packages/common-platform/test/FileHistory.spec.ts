@@ -225,4 +225,118 @@ describe('File History', () => {
         .reverse(),
     ).toEqual(versions);
   });
+
+  describe('autosaves', () => {
+    let nowMs: number;
+
+    beforeEach(() => {
+      nowMs = Date.parse('2029-07-22T15:00:00.000Z');
+      const clock = new FakeClock();
+      clock.now = () => clock.fromIso(new Date(nowMs).toISOString());
+      fileHistory = new FileHistory(clock, mockDeep());
+    });
+
+    const words = (count: number) =>
+      Array.from({ length: count }, (_, i) => `word${i}`).join(' ');
+    const texts = () =>
+      fileHistory.getIncrementalParsedHistory().map(({ text }) => text);
+
+    it('updates the latest entry while the changes are small', () => {
+      fileHistory.addAutosave(words(1));
+      fileHistory.addAutosave(words(2));
+      fileHistory.addAutosave(words(3));
+
+      expect(texts()).toEqual([words(3)]);
+    });
+
+    it('starts a new entry once enough words have changed', async () => {
+      fileHistory.addAutosave(words(5));
+      fileHistory.addAutosave(words(20));
+      fileHistory.addAutosave(words(40));
+      nowMs += 1_000;
+      fileHistory.addAutosave(words(45));
+
+      expect(texts()).toEqual([words(45), words(20)]);
+
+      await fileHistory.deserialize(await fileHistory.serialize());
+
+      expect(fileHistory.getParsedHistory()).toEqual(words(45));
+    });
+
+    it('starts a new entry for fewer words once enough time has passed', () => {
+      fileHistory.addAutosave(words(5));
+      nowMs += 100_000;
+      fileHistory.addAutosave(words(15));
+      nowMs += 200_000;
+      fileHistory.addAutosave(words(16));
+      nowMs += 1_000;
+      fileHistory.addAutosave(words(17));
+
+      expect(texts()).toEqual([words(17), words(15)]);
+    });
+
+    it('never starts a new entry for a tiny change, however long it takes', () => {
+      fileHistory.add(words(20));
+      fileHistory.addAutosave(`${words(20)} R`);
+      nowMs += 3_600_000;
+      fileHistory.addAutosave(`${words(20)} Row`);
+
+      expect(texts()).toEqual([`${words(20)} Row`, words(20)]);
+    });
+
+    it('builds on entries made before the autosaves', () => {
+      fileHistory.add('Row');
+      fileHistory.addAutosave('Row your');
+      fileHistory.addAutosave('Row your boat');
+
+      expect(texts()).toEqual(['Row your boat', 'Row']);
+    });
+
+    it('starts a new entry after a regular one', () => {
+      fileHistory.addAutosave('Row');
+      fileHistory.add('Row your');
+      fileHistory.addAutosave('Row your boat');
+
+      expect(texts()).toEqual(['Row your boat', 'Row your', 'Row']);
+    });
+
+    it('drops the entry when the text goes back to how it was', () => {
+      fileHistory.add('Row');
+      fileHistory.addAutosave('Row your');
+      fileHistory.addAutosave('Row');
+      fileHistory.addAutosave('Row your boat');
+
+      expect(texts()).toEqual(['Row your boat', 'Row']);
+    });
+
+    it('always serializes the latest text, so it can be recovered', async () => {
+      const steps = [
+        words(1),
+        words(5),
+        words(2),
+        words(40),
+        words(41),
+        words(5),
+        words(80),
+      ];
+
+      for (const step of steps) {
+        nowMs += 120_000;
+        fileHistory.addAutosave(step);
+
+        const recovered = new FileHistory(new FakeClock(), mockDeep());
+        await recovered.deserialize(await fileHistory.serialize());
+
+        expect(recovered.getParsedHistory()).toEqual(step);
+      }
+    });
+
+    it('starts a new entry after opening other lyrics', async () => {
+      fileHistory.addAutosave('Row');
+      await fileHistory.deserialize(await fileHistory.serialize());
+      fileHistory.addAutosave('Row your');
+
+      expect(texts()).toEqual(['Row your', 'Row']);
+    });
+  });
 });

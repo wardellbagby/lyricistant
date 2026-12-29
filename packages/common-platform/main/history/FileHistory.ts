@@ -14,6 +14,7 @@ import {
   isHistoryData,
   isHistoryDataV1,
 } from '@lyricistant/common-platform/files/extensions/FileDataExtension.guard';
+import { levenshteinDistance } from '@lyricistant/common-platform/history/EditDistance';
 import { createChunks } from '@lyricistant/common-platform/history/ChunkCreation';
 import { diffLines } from '@lyricistant/common-platform/history/LineDiff';
 import { Clock } from '@lyricistant/common-platform/time/Clock';
@@ -29,18 +30,30 @@ export interface HistoryDataV1 {
 }
 export class FileHistory implements FileDataExtension<'history'> {
   private static readonly MAX_DELTA_SIZE = 100;
+  private static readonly MIN_WORDS_CHANGED_FOR_NEW_AUTOSAVE_ENTRY = 30;
+  private static readonly MIN_WORDS_CHANGED_FOR_TIMED_AUTOSAVE_ENTRY = 10;
+  private static readonly AUTOSAVE_ENTRY_INTERVAL_MS = 300_000;
   public key = 'history' as const;
 
   private delta: HistoryData[] = [];
   private lastKnownLyrics = '';
+  private autosaveEntry: { startMs: number; previousLyrics: string } | null =
+    null;
 
   public constructor(
     private clock: Clock,
     private logger: Logger,
   ) {}
 
-  public onBeforeSerialization = (lyrics: string) => {
-    this.add(lyrics);
+  public onBeforeSerialization = (
+    lyrics: string,
+    { isAutosave = false }: { isAutosave?: boolean } = {},
+  ) => {
+    if (isAutosave) {
+      this.addAutosave(lyrics);
+    } else {
+      this.add(lyrics);
+    }
   };
 
   public serialize = async (): Promise<VersionedExtensionData<'history'>> => ({
@@ -49,15 +62,17 @@ export class FileHistory implements FileDataExtension<'history'> {
   });
 
   public deserialize = async (extensionData: unknown) => {
-    this.lastKnownLyrics = '';
+    const delta = await this.loadFromSerialized(extensionData);
 
-    this.delta = await this.loadFromSerialized(extensionData);
+    this.reset();
+    this.delta = delta;
     this.lastKnownLyrics = this.getParsedHistory();
   };
 
   public reset = () => {
     this.lastKnownLyrics = '';
     this.delta = [];
+    this.autosaveEntry = null;
   };
 
   public isNonEmptyHistory = async (extensionData: unknown): Promise<boolean> =>
@@ -67,7 +82,58 @@ export class FileHistory implements FileDataExtension<'history'> {
     if (lyrics.trim() === this.lastKnownLyrics || lyrics.trim().length === 0) {
       return;
     }
+    this.autosaveEntry = null;
+    this.push(lyrics);
+  };
 
+  /**
+   * Like {@link add}, but keeps updating the latest entry until the lyrics have
+   * changed enough from the entry before it. That's a lot of words at once, or
+   * a few words once the latest entry is a few minutes old.
+   */
+  public addAutosave = (lyrics: string) => {
+    if (lyrics.trim() === this.lastKnownLyrics || lyrics.trim().length === 0) {
+      return;
+    }
+    const nowMs = this.clock.now().toMillis();
+    if (
+      !this.autosaveEntry ||
+      this.isMeaningfulChange(this.autosaveEntry, lyrics, nowMs)
+    ) {
+      const previousLyrics = this.lastKnownLyrics;
+      this.push(lyrics);
+      this.autosaveEntry = { startMs: nowMs, previousLyrics };
+      return;
+    }
+
+    this.delta.pop();
+    this.lastKnownLyrics = this.autosaveEntry.previousLyrics;
+    if (lyrics.trim() === this.lastKnownLyrics) {
+      this.autosaveEntry = null;
+      return;
+    }
+    this.push(lyrics);
+  };
+
+  private isMeaningfulChange = (
+    entry: { startMs: number; previousLyrics: string },
+    lyrics: string,
+    nowMs: number,
+  ): boolean => {
+    const words = (text: string) => text.split(/\s+/).filter(Boolean);
+    const distance = levenshteinDistance(
+      words(entry.previousLyrics),
+      words(lyrics),
+      FileHistory.MIN_WORDS_CHANGED_FOR_NEW_AUTOSAVE_ENTRY,
+    );
+    return (
+      distance >= FileHistory.MIN_WORDS_CHANGED_FOR_NEW_AUTOSAVE_ENTRY ||
+      (distance >= FileHistory.MIN_WORDS_CHANGED_FOR_TIMED_AUTOSAVE_ENTRY &&
+        nowMs - entry.startMs >= FileHistory.AUTOSAVE_ENTRY_INTERVAL_MS)
+    );
+  };
+
+  private push = (lyrics: string) => {
     this.logger.verbose('Adding file history', {
       new: lyrics,
       old: this.lastKnownLyrics,

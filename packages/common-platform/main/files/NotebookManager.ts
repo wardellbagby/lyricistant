@@ -503,7 +503,7 @@ export class NotebookManager implements Manager {
 
   private onSave = async (text: string) => {
     try {
-      await this.fileManager.saveNotebookFile(text);
+      await this.fileManager.saveNotebookFile(text, { isAutosave: true });
     } catch (e) {
       this.logger.error('Failed to autosave notebook file', e);
     }

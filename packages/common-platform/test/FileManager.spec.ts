@@ -589,6 +589,9 @@ describe('File Manager', () => {
 
     expect(mockExtension.onBeforeSerialization).toHaveBeenCalledWith(
       'Cherry Red Chariot',
+      {
+        isAutosave: false,
+      },
     );
     expect(lyricsFileHandler.create).toHaveBeenCalledWith({
       lyrics: 'Cherry Red Chariot',
@@ -621,7 +624,9 @@ describe('File Manager', () => {
       'a/path.lyrics',
     );
 
-    expect(mockExtension.onBeforeSerialization).toHaveBeenCalledWith('Hello');
+    expect(mockExtension.onBeforeSerialization).toHaveBeenCalledWith('Hello', {
+      isAutosave: false,
+    });
     expect(lyricsFileHandler.create).toHaveBeenCalledWith({
       lyrics: 'Hello',
       extensions: {
@@ -646,6 +651,9 @@ describe('File Manager', () => {
 
     expect(mockExtension.onBeforeSerialization).toHaveBeenCalledWith(
       'Hiiipower',
+      {
+        isAutosave: false,
+      },
     );
     expect(lyricsFileHandler.create).toHaveBeenCalledWith({
       lyrics: 'Hiiipower',
@@ -670,6 +678,9 @@ describe('File Manager', () => {
 
     expect(mockExtension.onBeforeSerialization).toHaveBeenCalledWith(
       'Hiiipower',
+      {
+        isAutosave: false,
+      },
     );
     expect(textFileHandler.create).toHaveBeenCalledWith({
       lyrics: 'Hiiipower',

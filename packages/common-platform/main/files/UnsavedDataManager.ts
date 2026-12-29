@@ -123,7 +123,7 @@ export class UnsavedDataManager implements Manager {
       // the lyrics were saved.
       return;
     }
-    this.fileHistory.add(text);
+    this.fileHistory.addAutosave(text);
     this.appData.set(
       UnsavedDataManager.UNSAVED_LYRICS_KEY,
       await this.fileHistory.serialize(),
