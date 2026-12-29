@@ -115,8 +115,12 @@ export interface FileDataExtension<
    * change to prepare itself.
    *
    * @param lyrics The current lyrics the user has edited.
+   * @param options.isAutosave Whether this is a save the user didn't ask for.
    */
-  onBeforeSerialization?: (lyrics: string) => void;
+  onBeforeSerialization?: (
+    lyrics: string,
+    options?: { isAutosave?: boolean },
+  ) => void;
 
   /**
    * Serialize this extension's state to in a JSON-compatible format such that

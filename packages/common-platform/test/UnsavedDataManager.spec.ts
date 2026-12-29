@@ -173,7 +173,7 @@ describe('Unsaved Data Manager', () => {
 
       await rendererDelegate.invoke('editor-idle', 'Some lyrics');
 
-      expect(fileHistory.add).not.toHaveBeenCalled();
+      expect(fileHistory.addAutosave).not.toHaveBeenCalled();
       expect(appData.set).not.toHaveBeenCalled();
     });
 
@@ -184,7 +184,7 @@ describe('Unsaved Data Manager', () => {
 
       await rendererDelegate.invoke('editor-idle', 'Some lyrics');
 
-      expect(fileHistory.add).toHaveBeenCalledWith('Some lyrics');
+      expect(fileHistory.addAutosave).toHaveBeenCalledWith('Some lyrics');
       expect(appData.set).toHaveBeenCalled();
     });
   });

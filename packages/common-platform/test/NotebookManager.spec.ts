@@ -501,7 +501,9 @@ describe('Notebook Manager', () => {
   it('autosaves on editor idle', async () => {
     await rendererDelegate.invoke('editor-idle', 'text');
 
-    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text');
+    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text', {
+      isAutosave: true,
+    });
   });
 
   it('renames the open file without showing the notebook', async () => {
@@ -524,7 +526,9 @@ describe('Notebook Manager', () => {
   it('saves promptly when the renderer asks', async () => {
     await rendererDelegate.invoke('notebook-save-attempt', 'text');
 
-    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text');
+    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text', {
+      isAutosave: true,
+    });
   });
 
   describe('importing', () => {
