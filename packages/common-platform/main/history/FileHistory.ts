@@ -29,18 +29,28 @@ export interface HistoryDataV1 {
 }
 export class FileHistory implements FileDataExtension<'history'> {
   private static readonly MAX_DELTA_SIZE = 100;
+  private static readonly AUTOSAVE_INTERVAL_MS = 300_000;
   public key = 'history' as const;
 
   private delta: HistoryData[] = [];
   private lastKnownLyrics = '';
+  private autosaveEntry: { startMs: number; previousLyrics: string } | null =
+    null;
 
   public constructor(
     private clock: Clock,
     private logger: Logger,
   ) {}
 
-  public onBeforeSerialization = (lyrics: string) => {
-    this.add(lyrics);
+  public onBeforeSerialization = (
+    lyrics: string,
+    { isAutosave = false }: { isAutosave?: boolean } = {},
+  ) => {
+    if (isAutosave) {
+      this.addAutosave(lyrics);
+    } else {
+      this.add(lyrics);
+    }
   };
 
   public serialize = async (): Promise<VersionedExtensionData<'history'>> => ({
@@ -50,6 +60,7 @@ export class FileHistory implements FileDataExtension<'history'> {
 
   public deserialize = async (extensionData: unknown) => {
     this.lastKnownLyrics = '';
+    this.autosaveEntry = null;
 
     this.delta = await this.loadFromSerialized(extensionData);
     this.lastKnownLyrics = this.getParsedHistory();
@@ -58,6 +69,7 @@ export class FileHistory implements FileDataExtension<'history'> {
   public reset = () => {
     this.lastKnownLyrics = '';
     this.delta = [];
+    this.autosaveEntry = null;
   };
 
   public isNonEmptyHistory = async (extensionData: unknown): Promise<boolean> =>
@@ -67,7 +79,36 @@ export class FileHistory implements FileDataExtension<'history'> {
     if (lyrics.trim() === this.lastKnownLyrics || lyrics.trim().length === 0) {
       return;
     }
+    this.autosaveEntry = null;
+    this.push(lyrics);
+  };
 
+  /** Like {@link add}, but updates the latest entry until it's 5 minutes old. */
+  public addAutosave = (lyrics: string) => {
+    if (lyrics.trim() === this.lastKnownLyrics || lyrics.trim().length === 0) {
+      return;
+    }
+    const nowMs = this.clock.now().toMillis();
+    if (
+      !this.autosaveEntry ||
+      nowMs - this.autosaveEntry.startMs >= FileHistory.AUTOSAVE_INTERVAL_MS
+    ) {
+      const previousLyrics = this.lastKnownLyrics;
+      this.push(lyrics);
+      this.autosaveEntry = { startMs: nowMs, previousLyrics };
+      return;
+    }
+
+    this.delta.pop();
+    this.lastKnownLyrics = this.autosaveEntry.previousLyrics;
+    if (lyrics.trim() === this.lastKnownLyrics) {
+      this.autosaveEntry = null;
+      return;
+    }
+    this.push(lyrics);
+  };
+
+  private push = (lyrics: string) => {
     this.logger.verbose('Adding file history', {
       new: lyrics,
       old: this.lastKnownLyrics,

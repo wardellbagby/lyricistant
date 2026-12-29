@@ -292,7 +292,10 @@ export class FileManager implements Manager {
    * Saves the text into the current notebook file without any prompts. Does
    * nothing if the current file isn't a notebook file.
    */
-  public saveNotebookFile = async (lyrics: string) => {
+  public saveNotebookFile = async (
+    lyrics: string,
+    { isAutosave = false }: { isAutosave?: boolean } = {},
+  ) => {
     const current = this.currentFile;
     if (
       !current?.notebookId ||
@@ -308,7 +311,7 @@ export class FileManager implements Manager {
     await this.lyricsNotebook.save(current.notebookId, {
       lyrics,
       name: current.notebookName,
-      extensions: await this.serializeExtensions(lyrics),
+      extensions: await this.serializeExtensions(lyrics, { isAutosave }),
     });
     current.notebookLyrics = lyrics;
   };
@@ -596,9 +599,10 @@ export class FileManager implements Manager {
 
   private serializeExtensions = async (
     lyrics: string,
+    { isAutosave = false }: { isAutosave?: boolean } = {},
   ): Promise<SerializedExtensions> => {
     this.fileDataExtensions.forEach((extension) =>
-      extension.onBeforeSerialization?.(lyrics),
+      extension.onBeforeSerialization?.(lyrics, { isAutosave }),
     );
     const extensions: SerializedExtensions = {};
     for (const extension of this.fileDataExtensions) {

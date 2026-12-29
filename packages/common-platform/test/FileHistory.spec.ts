@@ -225,4 +225,82 @@ describe('File History', () => {
         .reverse(),
     ).toEqual(versions);
   });
+
+  describe('autosaves', () => {
+    let nowMs: number;
+
+    beforeEach(() => {
+      nowMs = Date.parse('2029-07-22T15:00:00.000Z');
+      const clock = new FakeClock();
+      clock.now = () => clock.fromIso(new Date(nowMs).toISOString());
+      fileHistory = new FileHistory(clock, mockDeep());
+    });
+
+    const texts = () =>
+      fileHistory.getIncrementalParsedHistory().map(({ text }) => text);
+
+    it('updates the latest entry while it is recent', () => {
+      fileHistory.addAutosave('Row');
+      nowMs += 1_000;
+      fileHistory.addAutosave('Row your');
+      nowMs += 60_000;
+      fileHistory.addAutosave('Row your boat');
+
+      expect(texts()).toEqual(['Row your boat']);
+    });
+
+    it('starts a new entry once the latest one is old enough', async () => {
+      fileHistory.addAutosave('Row');
+      nowMs += 200_000;
+      fileHistory.addAutosave('Row your');
+      nowMs += 100_000;
+      fileHistory.addAutosave('Row your boat');
+      nowMs += 1_000;
+      fileHistory.addAutosave('Row your boat!');
+
+      expect(texts()).toEqual(['Row your boat!', 'Row your']);
+
+      await fileHistory.deserialize(await fileHistory.serialize());
+
+      expect(fileHistory.getParsedHistory()).toEqual('Row your boat!');
+    });
+
+    it('builds on entries made before the autosaves', () => {
+      fileHistory.add('Row');
+      fileHistory.addAutosave('Row your');
+      nowMs += 1_000;
+      fileHistory.addAutosave('Row your boat');
+
+      expect(texts()).toEqual(['Row your boat', 'Row']);
+    });
+
+    it('starts a new entry after a regular one', () => {
+      fileHistory.addAutosave('Row');
+      fileHistory.add('Row your');
+      nowMs += 1_000;
+      fileHistory.addAutosave('Row your boat');
+
+      expect(texts()).toEqual(['Row your boat', 'Row your', 'Row']);
+    });
+
+    it('drops the entry when the text goes back to how it was', () => {
+      fileHistory.add('Row');
+      fileHistory.addAutosave('Row your');
+      nowMs += 1_000;
+      fileHistory.addAutosave('Row');
+      nowMs += 1_000;
+      fileHistory.addAutosave('Row your boat');
+
+      expect(texts()).toEqual(['Row your boat', 'Row']);
+    });
+
+    it('starts a new entry after opening other lyrics', async () => {
+      fileHistory.addAutosave('Row');
+      await fileHistory.deserialize(await fileHistory.serialize());
+      nowMs += 1_000;
+      fileHistory.addAutosave('Row your');
+
+      expect(texts()).toEqual(['Row your', 'Row']);
+    });
+  });
 });
