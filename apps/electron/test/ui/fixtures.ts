@@ -29,6 +29,28 @@ interface ElectronFixtures {
 
 const mainFile = path.resolve(__dirname, '../../dist/test/main.js');
 
+const CLOSE_TIMEOUT_MS = 5_000;
+
+// app.close() occasionally never resolves on CI, which fails the test (and
+// the whole worker) at teardown, so fall back to killing the process.
+const closeOrKill = async (app: ElectronApplication) => {
+  const child = app.process();
+  let timer: NodeJS.Timeout | undefined;
+  const timedOut = await Promise.race([
+    app.close().then(
+      () => false,
+      () => false,
+    ),
+    new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(true), CLOSE_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+  if (timedOut && child.exitCode === null && child.signalCode === null) {
+    child.kill('SIGKILL');
+  }
+};
+
 export const test = base.extend<ElectronOptions & ElectronFixtures>({
   windowSize: [null, { option: true }],
 
@@ -57,7 +79,7 @@ export const test = base.extend<ElectronOptions & ElectronFixtures>({
 
     await use(app);
 
-    await app.close();
+    await closeOrKill(app);
     fs.rmSync(userDataDir, { recursive: true, force: true });
   },
 
