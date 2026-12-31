@@ -1,4 +1,4 @@
-import { expect, Page, TestType } from '@playwright/test';
+import { expect, Locator, Page, TestType } from '@playwright/test';
 import {
   clickMenuButton,
   DECENT_FILE_HISTORY,
@@ -114,6 +114,57 @@ export default (test: CommonUiTest, options: CommonUiTestOptions = {}) => {
     await page.getByText('Apply').click();
 
     await expect(lyrics).toBeHidden();
+  });
+
+  test('scrolls every line of the editor into view', async ({ page }) => {
+    const lineCount = 200;
+    const lines = Array.from(
+      { length: lineCount },
+      (_, index) => `Line number ${index + 1}`,
+    );
+    const editor = getEditor(page);
+    const firstLine = editor.getByText(lines[0], { exact: true });
+    const lastLine = editor.getByText(lines[lineCount - 1], { exact: true });
+    const scroller = page.locator('.cm-scroller');
+
+    await dropFile(page, {
+      metadata: { path: 'long.txt' },
+      data: lines.join('\n'),
+    });
+    await expect(firstLine).toBeVisible();
+
+    const { scrollHeight, clientHeight } = await scroller.evaluate(
+      (element) => ({
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight,
+      }),
+    );
+    expect(scrollHeight).toBeGreaterThan(clientHeight);
+
+    // Mobile WebKit has no mouse wheel, and CodeMirror only renders lines near
+    // the viewport, so keep scrolling to the furthest rendered line instead.
+    const scrollUntilVisible = async (
+      furthestRenderedLine: Locator,
+      target: Locator,
+    ) => {
+      await expect(async () => {
+        await furthestRenderedLine.scrollIntoViewIfNeeded();
+        await expect(target).toBeInViewport({ timeout: 500 });
+      }).toPass({ timeout: 15_000 });
+    };
+    const renderedLines = editor.locator('.cm-line');
+
+    // A trial click fails if anything, like the detail pane, covers the line.
+    const expectUncovered = (line: Locator) =>
+      line.click({ trial: true, timeout: 5_000 });
+
+    await scrollUntilVisible(renderedLines.last(), lastLine);
+    await expectUncovered(lastLine);
+    await expect(firstLine).not.toBeInViewport();
+
+    await scrollUntilVisible(renderedLines.first(), firstLine);
+    await expectUncovered(firstLine);
+    await expect(lastLine).not.toBeInViewport();
   });
 
   // Platforms that can't store lyrics durably (e.g., the web) don't have a
