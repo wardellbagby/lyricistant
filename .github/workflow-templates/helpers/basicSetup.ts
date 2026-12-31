@@ -69,7 +69,7 @@ export const basicSetup = (options?: Options): Step[] => {
       {
         name: 'Set virtual display if Ubuntu',
         if: "runner.os == 'Linux'",
-        run: 'Xvfb :99 &',
+        run: 'Xvfb :99 -noreset &',
       },
       {
         name: 'Setup Playwright dependencies',
