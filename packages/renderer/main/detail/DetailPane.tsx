@@ -329,7 +329,6 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
         display: 'flex',
         flexDirection: isSmallLayout ? 'column' : 'row',
         minWidth: 0,
-        minHeight: 0,
         // Keep the editor's masked scroller from painting over the pane.
         position: 'relative',
         zIndex: 2,
