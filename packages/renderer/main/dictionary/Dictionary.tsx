@@ -1,6 +1,9 @@
 import { DetailPaneChildProps } from '@lyricistant/renderer/detail/DetailPane';
 import { NullStateText } from '@lyricistant/renderer/detail/NullStateText';
-import { WordChip } from '@lyricistant/renderer/detail/WordChip';
+import {
+  WordChip,
+  wordChipListSx,
+} from '@lyricistant/renderer/detail/WordChip';
 import {
   Definition,
   dictionaryMachine,
@@ -72,7 +75,7 @@ const MeaningList = React.memo(
     onRelatedTextClicked: (word: string) => void;
   }) => (
     <Box sx={{ overflow: 'auto', paddingLeft: '16px', paddingRight: '16px' }}>
-      <Typography variant={'h5'}>{props.query}</Typography>
+      <Typography variant={'h6'}>{props.query}</Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {props.meanings.map((meaning, index) => (
           <React.Fragment key={JSON.stringify(meaning)}>
@@ -224,7 +227,7 @@ const RelatedText = (props: {
         display: 'flex',
         flexWrap: 'wrap',
         flexDirection: 'row',
-        gap: '4px',
+        ...wordChipListSx,
       }}
     >
       {props.words.map((word) => (

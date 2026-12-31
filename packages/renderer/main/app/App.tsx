@@ -372,7 +372,6 @@ export function App() {
           }
           detail={
             <DetailPane
-              buttons={[]}
               onTabChanged={(data) => {
                 setShowQuerySelection(data.isQueryTab);
               }}

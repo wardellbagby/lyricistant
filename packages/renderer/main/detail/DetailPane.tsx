@@ -20,41 +20,40 @@ import {
   rhymesMachine,
   RhymesState,
 } from '@lyricistant/renderer/rhymes/RhymesMachine';
-import { ChevronLeft, ChevronRight, Spellcheck } from '@mui/icons-material';
 import {
+  AutoAwesome,
+  ChevronLeft,
+  ChevronRight,
+  EditOff,
+  ExpandLess,
+  ExpandMore,
+  Spellcheck,
+} from '@mui/icons-material';
+import {
+  alpha,
   Box,
-  Button,
   ButtonBase,
   Collapse,
-  Fab,
   Fade,
+  IconButton,
   LinearProgress,
-  Link,
   Paper,
   Slide,
-  Tab,
-  Tabs,
+  Tooltip,
 } from '@mui/material';
 import { useMachine } from '@xstate/react';
-import {
-  BookAlphabet,
-  ChevronDown,
-  ChevronUp,
-  ScriptOutline,
-} from 'mdi-material-ui';
+import { SwipeHandlers, useSwipe } from '@lyricistant/renderer/detail/useSwipe';
+import { BookAlphabet, ScriptOutline } from 'mdi-material-ui';
 import React, {
   PropsWithChildren,
   ReactElement,
+  ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
-
-interface Button {
-  onClick: () => void;
-  icon: ReactElement;
-}
 
 interface TabChangedData {
   isQueryTab: boolean;
@@ -65,10 +64,11 @@ interface DetailRhymesProps extends Omit<
   keyof DetailPaneChildProps
 > {
   query?: string;
+  isSurpriseButtonEnabled: boolean;
+  onSurpriseMeClicked: () => void;
 }
 
 interface DetailPaneProps {
-  buttons: Button[];
   rhymeProps: DetailRhymesProps;
   dictionaryProps: Omit<DictionaryProps, keyof DetailPaneChildProps>;
   diagnosticsProps: Omit<DiagnosticsPanelProps, keyof DetailPaneChildProps>;
@@ -84,59 +84,127 @@ export interface DetailPaneChildProps {
 type TabbedItemProps = PropsWithChildren<{
   index: number;
   selectedIndex: number;
+  touchAction?: string;
+  itemRef: (element: HTMLDivElement) => void;
+  onScroll: (event: React.UIEvent<HTMLDivElement>) => void;
 }>;
-const TabbedItem = ({ index, selectedIndex, children }: TabbedItemProps) => (
+const TabbedItem = ({
+  index,
+  selectedIndex,
+  touchAction,
+  itemRef,
+  onScroll,
+  children,
+}: TabbedItemProps) => (
   <Box
+    ref={itemRef}
+    onScroll={onScroll}
     sx={{
       display: index === selectedIndex ? 'flex' : 'none',
       flexDirection: 'column',
       flex: '1 1 auto',
       overflow: 'auto',
+      paddingY: '8px',
+      touchAction,
     }}
   >
-    <Box sx={{ flex: '0 0 8px' }} />
-    <Box sx={{ flex: '1 1 auto' }}>{children}</Box>
-    <Box sx={{ flex: '0 0 8px' }} />
+    {children}
   </Box>
 );
 
-const ToggleDetailPaneIcon = ({ isExpanded }: { isExpanded: boolean }) => {
-  const isSmallLayout = useSmallLayout();
-  if (isSmallLayout) {
-    if (isExpanded) {
-      return <ChevronDown />;
-    }
-    return <ChevronUp />;
-  }
-  if (isExpanded) {
-    return <ChevronRight />;
-  }
-  return <ChevronLeft />;
-};
+interface PaneIconButtonProps {
+  label: string;
+  tooltip?: string;
+  icon: ReactElement;
+  onClick: () => void;
+  isSelected?: boolean;
+  role?: string;
+}
 
-const DetailButton = (props: Button) => (
-  <Fab size={'small'} onClick={() => props.onClick()} color={'primary'}>
-    {props.icon}
-  </Fab>
+const PaneIconButton = ({
+  label,
+  tooltip,
+  icon,
+  onClick,
+  isSelected,
+  role,
+}: PaneIconButtonProps) => (
+  <Tooltip title={tooltip ?? label} enterDelay={600} disableInteractive>
+    <IconButton
+      aria-label={label}
+      role={role}
+      aria-selected={role === 'tab' ? isSelected : undefined}
+      onClick={onClick}
+      sx={{
+        color: isSelected ? 'text.primary' : 'text.secondary',
+        opacity: isSelected ? 1 : 0.6,
+        backgroundColor: (theme) =>
+          isSelected ? alpha(theme.palette.text.primary, 0.08) : undefined,
+        transition: (theme) =>
+          theme.transitions.create(['opacity', 'background-color']),
+        '&:hover, &.Mui-focusVisible': {
+          opacity: 1,
+          backgroundColor: (theme) => alpha(theme.palette.text.primary, 0.08),
+        },
+      }}
+    >
+      {icon}
+    </IconButton>
+  </Tooltip>
 );
+
+const tabs = [
+  {
+    label: 'Rhymes Tab',
+    tooltip: 'Rhymes',
+    icon: <ScriptOutline />,
+  },
+  {
+    label: 'Dictionary Tab',
+    tooltip: 'Dictionary',
+    icon: <BookAlphabet />,
+  },
+  {
+    label: 'Diagnostics Tab',
+    tooltip: 'Spelling and grammar',
+    icon: <Spellcheck />,
+  },
+];
+
+const ToggleDetailPaneIcon = ({
+  isExpanded,
+  isSmallLayout,
+}: {
+  isExpanded: boolean;
+  isSmallLayout: boolean;
+}) => {
+  if (isSmallLayout) {
+    return isExpanded ? <ExpandMore /> : <ExpandLess />;
+  }
+  return isExpanded ? <ChevronRight /> : <ChevronLeft />;
+};
 
 interface ToggleDetailPaneBarProps {
   isExpanded: boolean;
   isSmallLayout: boolean;
+  swipeHandlers: SwipeHandlers;
   onClick: () => void;
 }
 
 /**
  * A minimal bar along the edge of the screen (the bottom on the small layout,
- * the right side otherwise) that toggles the detail pane. It never moves; only
- * its chevron flips to show which way the pane will go.
+ * the right side otherwise) that toggles the detail pane when clicked or
+ * swiped. It never moves; only its chevron flips to show which way the pane
+ * will go.
  */
 const ToggleDetailPaneBar = ({
   isExpanded,
   isSmallLayout,
+  swipeHandlers,
   onClick,
 }: ToggleDetailPaneBarProps) => (
   <ButtonBase
+    {...swipeHandlers}
     aria-label={isExpanded ? 'Hide detail pane' : 'Show detail pane'}
     onClick={onClick}
     sx={{
@@ -145,20 +213,23 @@ const ToggleDetailPaneBar = ({
       height: isSmallLayout ? '24px' : '100%',
       color: 'text.secondary',
       opacity: 0.4,
+      touchAction: 'none',
       transition: (theme) => theme.transitions.create('opacity'),
       '&:hover, &.Mui-focusVisible': {
         opacity: 0.8,
       },
     }}
   >
-    <ToggleDetailPaneIcon isExpanded={isExpanded} />
+    <ToggleDetailPaneIcon
+      isExpanded={isExpanded}
+      isSmallLayout={isSmallLayout}
+    />
   </ButtonBase>
 );
 
 /**
- * Renders the Rhymes and Dictionary components inside a floating pane that can
- * optionally be toggled so that it disappears and reappears depending on the
- * user's preferences.
+ * Renders the Rhymes, Dictionary, and Diagnostics components inside a quiet
+ * pane that can optionally be hidden with a bar along the screen's edge.
  */
 export const DetailPane: React.FC<DetailPaneProps> = (props) => {
   const [isLoading, setLoading] = useState(false);
@@ -229,12 +300,27 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
     }
   }, [preferencesData?.detailPaneVisibility]);
 
+  const toggle = () => setExpanded(!isExpanded);
+  const swipeHandlers = useSwipe(isSmallLayout ? 'y' : 'x', (direction) => {
+    if (showToggleButton) {
+      setExpanded(direction < 0);
+    }
+  });
+  const readOnlyButton = isReadOnly && (
+    <PaneIconButton
+      label={'Disable readonly mode'}
+      icon={<EditOff />}
+      onClick={props.onDisableReadonlyMode}
+    />
+  );
+
+  const { isSurpriseButtonEnabled, onSurpriseMeClicked, ...rhymeProps } =
+    props.rhymeProps;
+
   // Only show the small rhymes when we're not expanded on the small layout.
   // The large layout doesn't need them.
-  const showSmallRhymes = isSmallLayout ? !isExpanded && !isReadOnly : false;
-
-  const hasBottomRowContent =
-    showSmallRhymes || isReadOnly || props.buttons.length > 0;
+  const showClosedRhymes = isSmallLayout && !isExpanded && !isReadOnly;
+  const showClosedRow = showClosedRhymes || isReadOnly;
 
   return (
     <Box
@@ -242,6 +328,11 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
         flex: isSmallLayout ? '0 1' : '0 0 auto',
         display: 'flex',
         flexDirection: isSmallLayout ? 'column' : 'row',
+        minWidth: 0,
+        minHeight: 0,
+        // Keep the editor's masked scroller from painting over the pane.
+        position: 'relative',
+        zIndex: 2,
       }}
     >
       <Box
@@ -250,8 +341,8 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
           flexDirection: 'column',
           justifyContent: 'end',
           paddingTop: isSmallLayout ? undefined : '16px',
-          paddingLeft: isSmallLayout ? '16px' : undefined,
-          paddingRight: showToggleButton && !isSmallLayout ? undefined : '16px',
+          paddingX: isSmallLayout ? '16px' : undefined,
+          paddingRight: showToggleButton && !isSmallLayout ? 0 : '16px',
           flex: '1 1 auto',
           minWidth: 0,
           minHeight: 0,
@@ -261,51 +352,60 @@ export const DetailPane: React.FC<DetailPaneProps> = (props) => {
         <ExpandedDetailPane
           isExpanded={isExpanded}
           isSmallLayout={isSmallLayout}
-          width={showToggleButton ? 376 : 384}
           isLoading={isLoading}
           setLoading={setLoading}
+          swipeHandlers={showToggleButton ? swipeHandlers : undefined}
+          trailingButtons={
+            isSurpriseButtonEnabled &&
+            isExpandedPaneShowingRhymes && (
+              <PaneIconButton
+                label={'Surprise me'}
+                icon={<AutoAwesome />}
+                onClick={onSurpriseMeClicked}
+              />
+            )
+          }
           onTabChanged={(data) => {
             props.onTabChanged(data);
             setIsExpandedPaneIsShowingRhymes(data.isRhymesTab);
           }}
           rhymesProps={{
-            ...props.rhymeProps,
+            ...rhymeProps,
             state: rhymesState,
           }}
           dictionaryProps={props.dictionaryProps}
           diagnosticsProps={props.diagnosticsProps}
         />
-        <Box
-          sx={{
-            display: hasBottomRowContent ? 'flex' : 'none',
-            justifyContent: 'end',
-            alignItems: 'center',
-            flex: '0 0 auto',
-            gap: '20px',
-          }}
-        >
-          {showSmallRhymes && (
-            <ClosedPaneRhymes
-              isLoading={isLoading}
-              rhymesState={rhymesState}
-              onRhymeClicked={props.rhymeProps.onRhymeClicked}
-            />
-          )}
-          {isReadOnly && (
-            <Link variant={'subtitle2'} onClick={props.onDisableReadonlyMode}>
-              Readonly mode
-            </Link>
-          )}
-          {props.buttons.map((button, index) => (
-            <DetailButton key={index} {...button} />
-          ))}
-        </Box>
+        {showClosedRow && (
+          <Box
+            {...(showToggleButton ? swipeHandlers : {})}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'end',
+              flex: '0 0 auto',
+              gap: '8px',
+              order: isSmallLayout ? undefined : -1,
+              touchAction: 'pan-x',
+            }}
+          >
+            {showClosedRhymes && (
+              <ClosedPaneRhymes
+                isLoading={isLoading}
+                rhymesState={rhymesState}
+                onRhymeClicked={props.rhymeProps.onRhymeClicked}
+              />
+            )}
+            {readOnlyButton}
+          </Box>
+        )}
       </Box>
       {showToggleButton && (
         <ToggleDetailPaneBar
           isExpanded={isExpanded}
           isSmallLayout={isSmallLayout}
-          onClick={() => setExpanded(!isExpanded)}
+          swipeHandlers={swipeHandlers}
+          onClick={toggle}
         />
       )}
     </Box>
@@ -317,46 +417,62 @@ interface ClosedPaneRhymesProps {
   rhymesState: RhymesState;
   onRhymeClicked: (rhyme: Rhyme) => void;
 }
-const ClosedPaneRhymes = (props: ClosedPaneRhymesProps) => (
-  <Fade in={!props.isLoading}>
-    <Box sx={{ display: 'flex', flex: '1 1', alignItems: 'center' }}>
-      <Box sx={{ height: '32px', overflow: 'hidden', flex: '1 1 auto' }}>
-        <SingleLineRhymeList
-          state={props.rhymesState}
-          onClick={props.onRhymeClicked}
-        />
-      </Box>
-    </Box>
-  </Fade>
-);
+const ClosedPaneRhymes = ({
+  isLoading,
+  rhymesState,
+  onRhymeClicked,
+}: ClosedPaneRhymesProps) => {
+  const rhymes = rhymesState.context.rhymes?.slice(0, 12) ?? [];
+  const listRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState({ start: false, end: false });
 
-const SingleLineRhymeList = ({
-  state,
-  onClick,
-}: {
-  state: RhymesState;
-  onClick: (rhyme: Rhyme) => void;
-}) => {
-  const rhymes = state.context.rhymes?.slice(0, 8) ?? [];
+  const updateOverflow = useCallback(() => {
+    const list = listRef.current;
+    if (!list) {
+      return;
+    }
+    setOverflow({
+      start: list.scrollLeft > 0,
+      end: list.scrollLeft + list.clientWidth < list.scrollWidth - 1,
+    });
+  }, []);
+
+  useLayoutEffect(updateOverflow, [rhymes.length, updateOverflow]);
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '8px',
-        alignContent: 'start',
-        flexDirection: 'row',
-      }}
-    >
-      {rhymes.map((rhyme) => (
-        <WordChip
-          word={rhyme.word}
-          key={rhyme.word}
-          onClick={() => onClick(rhyme)}
-        />
-      ))}
-    </Box>
+    <Fade in={!isLoading}>
+      <Box
+        ref={listRef}
+        onScroll={updateOverflow}
+        sx={{
+          display: 'flex',
+          flex: '1 1 auto',
+          minWidth: 0,
+          gap: '4px',
+          paddingY: '4px',
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+          maskImage: (theme) => {
+            const shown = theme.palette.text.primary;
+            const hidden = alpha(shown, 0);
+            return `linear-gradient(to right, ${
+              overflow.start ? hidden : shown
+            }, ${shown} 24px, ${shown} calc(100% - 24px), ${
+              overflow.end ? hidden : shown
+            })`;
+          },
+          '& > *': { flex: '0 0 auto' },
+        }}
+      >
+        {rhymes.map((rhyme) => (
+          <WordChip
+            word={rhyme.word}
+            key={rhyme.word}
+            onClick={() => onRhymeClicked(rhyme)}
+          />
+        ))}
+      </Box>
+    </Fade>
   );
 };
 
@@ -366,9 +482,10 @@ interface ExpandedDetailPaneTabChangedData extends TabChangedData {
 interface ExpandedDetailPaneProps {
   isExpanded: boolean;
   isSmallLayout: boolean;
-  width: number;
   isLoading: boolean;
   setLoading: (value: boolean) => void;
+  trailingButtons: ReactNode;
+  swipeHandlers?: SwipeHandlers;
   onTabChanged: (data: ExpandedDetailPaneTabChangedData) => void;
   rhymesProps: Omit<RhymesProps, keyof DetailPaneChildProps>;
   dictionaryProps: DetailPaneProps['dictionaryProps'];
@@ -377,9 +494,10 @@ interface ExpandedDetailPaneProps {
 const ExpandedDetailPane = ({
   isExpanded,
   isSmallLayout,
-  width,
   isLoading,
   setLoading,
+  trailingButtons,
+  swipeHandlers,
   onTabChanged,
   rhymesProps,
   dictionaryProps,
@@ -404,62 +522,105 @@ const ExpandedDetailPane = ({
     setLoading(false);
   }, [tabIndex]);
 
-  // When we're closed and not animating, position as absolute so that only the
-  // button is actually taking up space in the layout. Use position instead of
-  // display so that the animation can finish properly.
-  const paperDisplay = !isExpanded && !isAnimating ? 'none' : 'unset';
+  const itemRefs = useRef<HTMLDivElement[]>([]);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useLayoutEffect(() => {
+    setIsScrolled(itemRefs.current[tabIndex]?.scrollTop > 0);
+  }, [tabIndex]);
+
+  // When we're closed and not animating, hide the paper so that it doesn't take
+  // up space in the layout, but only after the animation has finished.
+  const paperDisplay = !isExpanded && !isAnimating ? 'none' : 'flex';
+
+  // Scroll containers ignore their ancestors' touch-action, so the content needs
+  // its own to let horizontal swipes through.
+  const contentTouchAction =
+    !isSmallLayout && swipeHandlers ? 'pan-y' : undefined;
+
+  const tabbedItemProps = (index: number) => ({
+    index,
+    selectedIndex: tabIndex,
+    touchAction: contentTouchAction,
+    itemRef: (element: HTMLDivElement) => {
+      itemRefs.current[index] = element;
+    },
+    onScroll: (event: React.UIEvent<HTMLDivElement>) => {
+      if (index === tabIndex) {
+        setIsScrolled(event.currentTarget.scrollTop > 0);
+      }
+    },
+  });
 
   const content = (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        width: '100%',
-      }}
-    >
-      <Tabs
-        value={isExpanded ? tabIndex : false}
-        onChange={(_, newTabIndex) => changeTab(newTabIndex)}
-        variant={'fullWidth'}
+    <>
+      <Box
         sx={{
           flex: '0 0 auto',
-          boxShadow: 1,
-        }}
-        slotProps={{
-          indicator: {
-            children: isLoading ? (
-              <LinearProgress variant={'indeterminate'} />
-            ) : undefined,
-          },
+          position: 'relative',
+          zIndex: 1,
+          backgroundColor: 'background.paper',
+          boxShadow: isScrolled ? 1 : 0,
+          transition: (theme) => theme.transitions.create('box-shadow'),
         }}
       >
-        <Tab aria-label={'Rhymes Tab'} icon={<ScriptOutline />} />
-        <Tab aria-label={'Dictionary Tab'} icon={<BookAlphabet />} />
-        <Tab aria-label={'Diagnostics Tab'} icon={<Spellcheck />} />
-      </Tabs>
-      <TabbedItem index={0} selectedIndex={tabIndex}>
+        <Box
+          {...(isSmallLayout ? swipeHandlers : {})}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+            padding: '8px 8px 4px',
+            touchAction: isSmallLayout && swipeHandlers ? 'none' : undefined,
+          }}
+        >
+          <Box role={'tablist'} sx={{ display: 'flex', gap: '4px' }}>
+            {tabs.map((tab, index) => (
+              <PaneIconButton
+                key={tab.label}
+                role={'tab'}
+                label={tab.label}
+                tooltip={tab.tooltip}
+                icon={tab.icon}
+                isSelected={tabIndex === index}
+                onClick={() => changeTab(index)}
+              />
+            ))}
+          </Box>
+          <Box sx={{ flex: '1 1 auto' }} />
+          {trailingButtons}
+        </Box>
+        <Box sx={{ height: '2px', paddingX: '16px' }}>
+          {isLoading && (
+            <LinearProgress
+              variant={'indeterminate'}
+              sx={{ height: '2px', opacity: 0.5, borderRadius: '1px' }}
+            />
+          )}
+        </Box>
+      </Box>
+      <TabbedItem {...tabbedItemProps(0)}>
         <Rhymes
           {...rhymesProps}
           isVisible={tabIndex === 0}
           onLoadingChanged={setLoading}
         />
       </TabbedItem>
-      <TabbedItem index={1} selectedIndex={tabIndex}>
+      <TabbedItem {...tabbedItemProps(1)}>
         <Dictionary
           {...dictionaryProps}
           isVisible={tabIndex === 1 && isExpanded}
           onLoadingChanged={setLoading}
         />
       </TabbedItem>
-      <TabbedItem index={2} selectedIndex={tabIndex}>
+      <TabbedItem {...tabbedItemProps(2)}>
         <Diagnostics
           {...diagnosticsProps}
           isVisible={tabIndex === 2 && isExpanded}
           onLoadingChanged={setLoading}
         />
       </TabbedItem>
-    </Box>
+    </>
   );
 
   if (!isSmallLayout) {
@@ -475,7 +636,18 @@ const ExpandedDetailPane = ({
           },
         }}
       >
-        <Paper elevation={1} sx={{ width, height: '100%', overflow: 'auto' }}>
+        <Paper
+          {...swipeHandlers}
+          elevation={0}
+          sx={{
+            touchAction: swipeHandlers ? 'pan-y' : undefined,
+            width: 320,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
           {content}
         </Paper>
       </Collapse>
@@ -490,13 +662,13 @@ const ExpandedDetailPane = ({
       onExited={() => setIsAnimating(false)}
     >
       <Paper
-        elevation={1}
         sx={{
           minHeight: '250px',
           maxHeight: '600px',
           flex: '1 1 0',
           display: paperDisplay,
-          overflow: 'auto',
+          flexDirection: 'column',
+          overflow: 'hidden',
         }}
       >
         {content}
