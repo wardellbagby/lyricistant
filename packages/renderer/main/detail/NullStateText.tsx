@@ -34,18 +34,18 @@ export const NullStateText = ({
         p: '16px',
         display: visible === true ? 'flex' : 'none',
         flexWrap: 'wrap-reverse',
-        gap: '12px',
+        gap: '8px',
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'column',
       }}
     >
-      <Logo height={'96px'} width={'96px'} fill={theme.palette.text.disabled} />
+      <Logo height={'48px'} width={'48px'} fill={theme.palette.text.disabled} />
       <Typography
         sx={{
           color: theme.palette.text.disabled,
         }}
-        variant={'body1'}
+        variant={'body2'}
       >
         {text}
       </Typography>
