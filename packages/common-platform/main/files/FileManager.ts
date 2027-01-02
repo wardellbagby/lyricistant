@@ -74,6 +74,9 @@ export class FileManager implements Manager {
       startNew: this.startNew,
       open: this.open,
       save: (lyrics) => this.saveToFile(lyrics, { saveAs: false }),
+      // Files are only saved when the user says so.
+      restore: async () => undefined,
+      flush: async () => undefined,
       reset: this.reset,
     });
     // Whatever file was open isn't anymore once the notebook takes over.

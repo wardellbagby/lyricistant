@@ -41,6 +41,17 @@ export interface EditorSource {
   open: (file?: PlatformFile) => Promise<void>;
   /** Saves the editor's lyrics. */
   save: (lyrics: string) => Promise<SaveResult>;
+  /**
+   * Saves lyrics restored from their history, keeping the date of the version
+   * they came from, if this mode saves on its own. Otherwise they're left for
+   * the user to save.
+   */
+  restore: (lyrics: string, lastModified: number) => Promise<void>;
+  /**
+   * Saves the editor's lyrics right now if this mode saves on its own, rather
+   * than whenever it next would, before something loses the last keystrokes.
+   */
+  flush: () => Promise<void>;
   /** Forgets the lyrics it had in the editor, since the editor was cleared. */
   reset: () => void;
 }
@@ -181,6 +192,22 @@ export class EditorManager implements Manager {
   /** Changes the title of what's being edited, e.g., after it was renamed. */
   public setTitle = (title: string | null) => {
     this.titleListeners.forEach((listener) => listener(title));
+  };
+
+  /**
+   * Saves lyrics restored from their history, however the storage mode does.
+   * The renderer is told about them separately.
+   */
+  public restore = async (lyrics: string, lastModified: number) => {
+    await (await this.getSource()).restore(lyrics, lastModified);
+  };
+
+  /**
+   * Saves the editor's lyrics right now, if the storage mode saves on its own.
+   * For before something that would lose the last few keystrokes, like quitting.
+   */
+  public flush = async () => {
+    await (await this.getSource()).flush();
   };
 
   /** Tells the renderer how saving the editor's lyrics went. */

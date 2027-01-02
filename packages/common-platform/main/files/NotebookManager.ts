@@ -90,6 +90,10 @@ export class NotebookManager implements Manager {
       startNew: this.startNew,
       open: this.openFromPlatform,
       save: this.saveFromEditor,
+      restore: async (lyrics, lastModified) => {
+        await this.restoreNotebookFile(lyrics, lastModified);
+      },
+      flush: this.flushNotebookFile,
       reset: this.reset,
     });
     this.storageModes.addStorageModeListener(this.onStorageModeChanged);
