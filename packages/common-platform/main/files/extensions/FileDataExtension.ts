@@ -91,7 +91,7 @@ export const onVersion = async <R = void>(
 
   if (version && version in handlers) {
     try {
-      return handlers[version](extensionData.data);
+      return await handlers[version](extensionData.data);
     } catch (e) {
       logger.warn('Exception when handling extension data', extensionData, e);
       return handlers.invalid();
