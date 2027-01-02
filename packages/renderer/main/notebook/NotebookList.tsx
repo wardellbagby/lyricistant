@@ -56,6 +56,8 @@ export interface NotebookListProps {
   /** The entries to show, in the order they should be shown. */
   entries: NotebookEntry[];
   onNewClicked: () => void;
+  /** Scrolls the list back to the top whenever this changes. */
+  scrollToTopKey?: boolean;
   onOpenClicked: (id: string) => void;
   onRenameConfirmed: (id: string, name: string) => void;
   onDeleteConfirmed: (id: string) => void;
@@ -305,7 +307,7 @@ export const NotebookList: React.FC<NotebookListProps> = (props) => {
           <VirtualNotebookList
             rows={rows}
             isSingleColumn={isSmallLayout}
-            scrollResetKey={search.trim()}
+            scrollResetKey={`${props.scrollToTopKey ?? false}:${search.trim()}`}
             // Room to scroll the last cards out from under the search bar.
             paddingBottom={SEARCH_BAR_HEIGHT}
             bottomInset={BOTTOM_EDGE_PADDING}

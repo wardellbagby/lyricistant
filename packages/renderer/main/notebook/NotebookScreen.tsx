@@ -16,7 +16,7 @@ import {
 } from '@mui/material';
 import { useSnackbar } from 'notistack';
 import { useDelayedFlag } from '@lyricistant/renderer/notebook/useDelayedFlag';
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useReducer, useState } from 'react';
 
 const LeaveEditorContext = createContext<() => void>(() => undefined);
 
@@ -61,6 +61,12 @@ export const NotebookScreen: React.FC<NotebookScreenProps> = ({ children }) => {
     isLeaving,
     LEAVING_PROGRESS_DELAY_MS,
     0,
+  );
+  // Flips to tell the list to scroll back to the top. Lyrics that were just
+  // made sort first, and the list keeps its scroll position otherwise.
+  const [scrollToTopToggle, triggerScrollToTop] = useReducer(
+    (toggle: boolean) => !toggle,
+    false,
   );
   const navigate = useNavigation();
   const [preferences] = useChannelData('prefs-updated');
@@ -166,7 +172,11 @@ export const NotebookScreen: React.FC<NotebookScreenProps> = ({ children }) => {
         <Box sx={layer}>
           <NotebookList
             entries={entries}
-            onNewClicked={() => platformDelegate.send('notebook-new-attempt')}
+            scrollToTopKey={scrollToTopToggle}
+            onNewClicked={() => {
+              triggerScrollToTop();
+              platformDelegate.send('notebook-new-attempt');
+            }}
             onOpenClicked={(id) =>
               platformDelegate.send('notebook-open-attempt', id)
             }
