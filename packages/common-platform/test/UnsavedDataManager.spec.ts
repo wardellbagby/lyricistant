@@ -186,13 +186,75 @@ describe('Unsaved Data Manager', () => {
 
     it('still keeps a copy of lyrics from anywhere else', async () => {
       storageModes.isNotebook.mockResolvedValue(false);
+      editorManager.isFileModified.mockResolvedValue(true);
       times.elapsed.mockReturnValue(100_000);
+      appData.exists.mockResolvedValue(false);
       manager.register();
+      await initialFileLoadedListener();
 
       await rendererDelegate.invoke('editor-idle', 'Some lyrics');
 
       expect(fileHistory.addAutosave).toHaveBeenCalledWith('Some lyrics');
       expect(appData.set).toHaveBeenCalled();
+    });
+  });
+
+  describe('saving copies', () => {
+    beforeEach(() => {
+      storageModes.isNotebook.mockResolvedValue(false);
+      editorManager.isFileModified.mockResolvedValue(true);
+      appData.exists.mockResolvedValue(false);
+    });
+
+    it('waits for the recovery prompt to be answered before saving', async () => {
+      appData.exists.mockResolvedValue(true);
+      times.elapsed.mockReturnValue(100_000);
+      manager.register();
+      rendererDelegate.invokeOnSet(
+        'dialog-interaction',
+        UnsavedDataManager.RECOVER_UNSAVED_LYRICS_TAG,
+        { selectedButton: 'No' },
+      );
+      const checking = initialFileLoadedListener();
+
+      await rendererDelegate.invoke('editor-idle', 'Typed early');
+      expect(appData.set).not.toHaveBeenCalled();
+
+      await checking;
+      await rendererDelegate.invoke('editor-idle', 'Typed after');
+      expect(appData.set).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves at most once every 30 seconds from the editor going idle', async () => {
+      manager.register();
+      await initialFileLoadedListener();
+
+      times.elapsed.mockReturnValue(100_000);
+      await rendererDelegate.invoke('editor-idle', 'One');
+      times.elapsed.mockReturnValue(120_000);
+      await rendererDelegate.invoke('editor-idle', 'Two');
+      expect(appData.set).toHaveBeenCalledTimes(1);
+
+      times.elapsed.mockReturnValue(130_000);
+      await rendererDelegate.invoke('editor-idle', 'Three');
+      expect(appData.set).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps no copy of a file with no unsaved changes, and clears the old one', async () => {
+      editorManager.isFileModified.mockResolvedValue(false);
+      times.elapsed.mockReturnValue(100_000);
+      manager.register();
+      await initialFileLoadedListener();
+
+      jest.advanceTimersByTime(300_000);
+      await rendererDelegate.invoke('editor-text', 'Saved lyrics');
+      await rendererDelegate.invoke('editor-idle', 'Saved lyrics');
+
+      expect(fileHistory.addAutosave).not.toHaveBeenCalled();
+      expect(appData.set).not.toHaveBeenCalled();
+      expect(appData.delete).toHaveBeenCalledWith(
+        UnsavedDataManager.UNSAVED_LYRICS_KEY,
+      );
     });
   });
 });
