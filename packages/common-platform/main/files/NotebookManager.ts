@@ -5,6 +5,7 @@ import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
 import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import {
+  FileOpenResultData,
   Files,
   LYRICS_EXTENSION,
 } from '@lyricistant/common-platform/files/Files';
@@ -98,7 +99,9 @@ export class NotebookManager implements Manager {
     this.rendererDelegate.on('notebook-list-attempt', this.showNotebook);
     this.rendererDelegate.on('notebook-shown', this.onNotebookShown);
     this.rendererDelegate.on('notebook-new-attempt', this.onNew);
-    this.rendererDelegate.on('notebook-import-attempt', this.onImport);
+    this.rendererDelegate.on('notebook-import-attempt', () =>
+      this.importFiles(),
+    );
     this.rendererDelegate.on('notebook-export-attempt', this.onExport);
     this.rendererDelegate.on('notebook-open-attempt', this.onOpen);
     this.rendererDelegate.on('notebook-rename-attempt', this.onRename);
@@ -251,11 +254,14 @@ export class NotebookManager implements Manager {
   };
 
   /**
-   * Lets the user pick files, and adds each of them to the notebook. A zip from
-   * {@link onExport} adds every lyric that's in it.
+   * Adds each picked file to the notebook. A zip from {@link onExport} adds every
+   * lyric that's in it.
+   *
+   * @param picked The files to add, if the user has already picked them (e.g.,
+   *   the platform held on to the result). Otherwise, the user is asked to pick.
    */
-  private onImport = async () => {
-    if (!this.files.openFiles) {
+  public importFiles = async (picked?: FileOpenResultData) => {
+    if (!picked && !this.files.openFiles) {
       this.logger.warn('Asked to import lyrics, but this platform cannot');
       return;
     }
@@ -264,7 +270,7 @@ export class NotebookManager implements Manager {
     let failed = 0;
     let isDialogShowing = false;
     try {
-      const opened = await this.files.openFiles();
+      const opened = picked ?? (await this.files.openFiles());
       if (!opened?.files.length && !opened?.unreadable) {
         return;
       }
@@ -705,7 +711,7 @@ export class NotebookManager implements Manager {
   private openFromPlatform = async (file?: PlatformFile) => {
     if (!file) {
       // Picking files in the notebook is importing them.
-      await this.onImport();
+      await this.importFiles();
       return;
     }
     try {

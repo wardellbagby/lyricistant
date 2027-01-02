@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import {
   FileMetadata,
@@ -22,10 +22,13 @@ interface MobileFilesPlugin {
     unreadable: number;
   }>;
   saveFile: (call: {
-    data: number[];
+    /** Android saves what was given to `stageSave` instead. */
+    data?: number[];
     defaultFileName: string;
     path?: string;
   }) => Promise<FileMetadata>;
+  /** Android only: holds the bytes for the next `saveFile`. */
+  stageSave: (call: { data: number[] }) => Promise<void>;
   /** Android only: sets the modified time of a file in the lyrics folder. */
   setModified: (options: { id: string; lastModified: number }) => Promise<void>;
 }
@@ -74,10 +77,14 @@ export class MobileFiles implements Files {
     data: ArrayBuffer,
     defaultFileName: string,
     path?: string,
-  ): Promise<FileMetadata> =>
-    mobileFilesPlugin.saveFile({
-      data: Array.from(new Uint8Array(data)),
-      defaultFileName,
-      path,
-    });
+  ): Promise<FileMetadata> => {
+    const bytes = Array.from(new Uint8Array(data));
+    if (Capacitor.getPlatform() === 'android') {
+      // Android may replay the call after recreating the activity, and can't
+      // carry a whole file across that.
+      await mobileFilesPlugin.stageSave({ data: bytes });
+      return mobileFilesPlugin.saveFile({ defaultFileName, path });
+    }
+    return mobileFilesPlugin.saveFile({ data: bytes, defaultFileName, path });
+  };
 }
