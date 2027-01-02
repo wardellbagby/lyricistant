@@ -210,13 +210,18 @@ export class EditorManager implements Manager {
     await (await this.getSource()).flush();
   };
 
-  /** Tells the renderer how saving the editor's lyrics went. */
-  public reportSave = (result: SaveResult) => {
+  /**
+   * Tells the renderer how saving the editor's lyrics went.
+   *
+   * @param lyrics What was saved, so that anything typed since isn't taken as
+   *   saved.
+   */
+  public reportSave = (result: SaveResult, lyrics: string) => {
     if (result.status === 'saved') {
       this.setTitle(result.title);
-      this.rendererDelegate.send('file-save-ended', null, result.title);
+      this.rendererDelegate.send('file-save-ended', null, result.title, lyrics);
     } else if (result.status === 'not-saved') {
-      this.rendererDelegate.send('file-save-ended', null, null);
+      this.rendererDelegate.send('file-save-ended', null, null, lyrics);
     }
   };
 
@@ -262,7 +267,7 @@ export class EditorManager implements Manager {
 
   private save = async (lyrics: string) => {
     try {
-      this.reportSave(await (await this.getSource()).save(lyrics));
+      this.reportSave(await (await this.getSource()).save(lyrics), lyrics);
     } catch (e) {
       this.logger.error('Error saving lyrics', e);
     }

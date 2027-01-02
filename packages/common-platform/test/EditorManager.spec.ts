@@ -380,6 +380,19 @@ describe('Editor Manager', () => {
     );
   });
 
+  it('tells the renderer which text was saved', async () => {
+    manager.register();
+
+    await rendererDelegate.invoke('save-file-attempt', 'Saved text');
+
+    expect(rendererDelegate.send).toHaveBeenCalledWith(
+      'file-save-ended',
+      null,
+      '/path/test2',
+      'Saved text',
+    );
+  });
+
   it('asks for renderer text when platform requests a file save', async () => {
     manager.register();
 
