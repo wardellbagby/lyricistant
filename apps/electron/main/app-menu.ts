@@ -20,9 +20,9 @@ export interface MenuItemHandlers {
 
 export interface AppMenuOptions {
   /**
-   * Whether lyrics are kept in the notebook, where they save themselves and
-   * can't be saved as a file, so "Save as..." isn't offered. They're opened
-   * from the notebook's list, so "Open..." and "Open recent" aren't either.
+   * Whether lyrics are kept in the notebook, where they save themselves, so
+   * "Save" and "Save as..." aren't offered. They're opened from the notebook's
+   * list, so "Open..." and "Open recent" aren't either.
    */
   isNotebook?: boolean;
 }
@@ -109,10 +109,11 @@ const createFileMenu = (
         click: handlers.onNewClicked,
         accelerator: 'CmdOrCtrl+N',
       },
-      { type: 'separator' },
+      // Notebook lyrics are opened from the notebook and save themselves.
       ...(isNotebook
         ? []
         : ([
+            { type: 'separator' },
             {
               label: 'Open...',
               click: handlers.onOpenClicked,
@@ -123,21 +124,17 @@ const createFileMenu = (
               submenu: createRecentFilesSubmenu(handlers, recentFiles),
             },
             { type: 'separator' },
-          ] satisfies MenuItemConstructorOptions[])),
-      {
-        label: 'Save',
-        click: handlers.onSaveClicked,
-        accelerator: 'CmdOrCtrl+S',
-      },
-      ...(isNotebook
-        ? []
-        : [
+            {
+              label: 'Save',
+              click: handlers.onSaveClicked,
+              accelerator: 'CmdOrCtrl+S',
+            },
             {
               label: 'Save as...',
               click: handlers.onSaveAsClicked,
               accelerator: 'Shift+CmdOrCtrl+S',
             },
-          ]),
+          ] satisfies MenuItemConstructorOptions[])),
       ...prefsSection,
       ...aboutSection,
       ...quitSection,

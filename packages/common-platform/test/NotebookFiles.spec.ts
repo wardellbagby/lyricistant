@@ -202,8 +202,10 @@ describe('Notebook files', () => {
       expect(recentFiles.setRecentFiles).not.toHaveBeenCalled();
     });
 
-    it('has nothing to save when no lyrics are open', async () => {
-      await rendererDelegate.invoke('save-file-attempt', '');
+    it('never saves when asked, since notebook lyrics save on their own', async () => {
+      await rendererDelegate.invoke('save-file-attempt', 'Nothing open');
+      await notebookManager.openNotebookFile('Song.lyrics');
+      await rendererDelegate.invoke('save-file-attempt', 'Edited');
 
       expect(lyricsNotebook.create).not.toHaveBeenCalled();
       expect(lyricsNotebook.save).not.toHaveBeenCalled();
@@ -212,23 +214,6 @@ describe('Notebook files', () => {
         'file-save-ended',
         expect.anything(),
         expect.anything(),
-      );
-    });
-
-    it('saves into the notebook, preserving the name, when saving', async () => {
-      await notebookManager.openNotebookFile('Song.lyrics');
-
-      await rendererDelegate.invoke('save-file-attempt', 'Edited');
-
-      expect(lyricsNotebook.save).toHaveBeenCalledWith(
-        'Song.lyrics',
-        expect.objectContaining({ lyrics: 'Edited', name: 'My Song' }),
-      );
-      expect(files.saveFile).not.toHaveBeenCalled();
-      expect(rendererDelegate.send).toHaveBeenCalledWith(
-        'file-save-ended',
-        null,
-        'My Song',
       );
     });
 

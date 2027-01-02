@@ -27,7 +27,7 @@ for (const { label, size } of windowSizes) {
       await expect(page).toHaveTitle('Untitled');
     });
 
-    test('has no Open, Open recent or Save as in the File menu', async ({
+    test('has no Open, Open recent, Save or Save as in the File menu', async ({
       electronApp,
     }) => {
       // Closing the app before it's ready hangs.
@@ -43,6 +43,7 @@ for (const { label, size } of windowSizes) {
       // Lyrics are opened from the notebook, and save themselves.
       expect(await fileMenuLabels()).not.toContain('Open...');
       expect(await fileMenuLabels()).not.toContain('Open recent');
+      expect(await fileMenuLabels()).not.toContain('Save');
       expect(await fileMenuLabels()).not.toContain('Save as...');
     });
 
