@@ -226,6 +226,13 @@ describe('File History', () => {
     ).toEqual(versions);
   });
 
+  it('resolves to an empty history when V1 data is malformed JSON', async () => {
+    await fileHistory.deserialize({ version: 1, data: '[{bad' });
+
+    expect(fileHistory.getParsedHistory()).toEqual('');
+    expect(fileHistory.getIncrementalParsedHistory()).toEqual([]);
+  });
+
   describe('autosaves', () => {
     let nowMs: number;
 
