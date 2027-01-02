@@ -297,6 +297,49 @@ describe('Notebook files', () => {
       expect(notebookManager.getCurrentNotebookId()).toBe('Song.lyrics');
     });
 
+    it('opens the lyrics and drops extension data that is not valid JSON', async () => {
+      lyricsNotebook.load.mockResolvedValue({
+        lyrics: 'x',
+        extensions: { hello: encode('{bad') },
+      });
+
+      await notebookManager.openNotebookFile('abc.lyrics');
+
+      expect(mockExtension.reset).toHaveBeenCalled();
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'file-opened',
+        undefined,
+        'x',
+        true,
+      );
+    });
+
+    it('has nothing current to autosave or delete when loading fails', async () => {
+      lyricsNotebook.load.mockRejectedValue(new Error('corrupt'));
+
+      await notebookManager.openNotebookFile('abc.lyrics');
+      await notebookManager.saveNotebookFile('', { isAutosave: true });
+      const closed = await notebookManager.closeNotebookFile('');
+
+      expect(notebookManager.getCurrentNotebookId()).toBeNull();
+      expect(closed).toBe(false);
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
+      expect(lyricsNotebook.delete).not.toHaveBeenCalled();
+    });
+
+    it('leaves nothing current when the editor fails to show the lyrics', async () => {
+      lyricsNotebook.load.mockResolvedValue({ lyrics: 'x' });
+      mockExtension.reset.mockImplementation(() => {
+        throw new Error('broken');
+      });
+
+      await notebookManager.openNotebookFile('abc.lyrics');
+      await notebookManager.saveNotebookFile('', { isAutosave: true });
+
+      expect(notebookManager.getCurrentNotebookId()).toBeNull();
+      expect(lyricsNotebook.save).not.toHaveBeenCalled();
+    });
+
     it('titles unnamed lyrics by their first line', async () => {
       lyricsNotebook.load.mockResolvedValue({ lyrics: '\nHello\nthere' });
       const listener = jest.fn();
