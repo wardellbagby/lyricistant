@@ -1118,6 +1118,84 @@ describe('File Manager', () => {
       expect(lyricsNotebook.save).not.toHaveBeenCalled();
     });
 
+    describe('overlapping writes', () => {
+      const deferred = () => {
+        let resolve: () => void;
+        const promise = new Promise<void>((r) => (resolve = r));
+        return { promise, resolve };
+      };
+      const flush = () => new Promise((r) => setImmediate(r));
+
+      it('writes one at a time, in the order they were asked for', async () => {
+        await manager.openNotebookFile('Song.lyrics');
+        const first = deferred();
+        const second = deferred();
+        lyricsNotebook.save
+          .mockReturnValueOnce(first.promise)
+          .mockReturnValueOnce(second.promise);
+
+        const saves = [
+          manager.saveNotebookFile('a'),
+          manager.saveNotebookFile('ab'),
+        ];
+        await flush();
+        expect(lyricsNotebook.save).toHaveBeenCalledTimes(1);
+
+        first.resolve();
+        await flush();
+        expect(lyricsNotebook.save).toHaveBeenCalledTimes(2);
+        second.resolve();
+        await Promise.all(saves);
+
+        expect(
+          lyricsNotebook.save.mock.calls.map(([, data]) => data.lyrics),
+        ).toEqual(['a', 'ab']);
+      });
+
+      it('skips a write that is no longer a change once its turn comes', async () => {
+        await manager.openNotebookFile('Song.lyrics');
+        const first = deferred();
+        lyricsNotebook.save.mockReturnValueOnce(first.promise);
+
+        const saves = [
+          manager.saveNotebookFile('a'),
+          manager.saveNotebookFile('a'),
+        ];
+        first.resolve();
+        await Promise.all(saves);
+
+        expect(lyricsNotebook.save).toHaveBeenCalledTimes(1);
+      });
+
+      it("doesn't save lyrics that were closed while it waited", async () => {
+        await manager.openNotebookFile('Song.lyrics');
+        const first = deferred();
+        lyricsNotebook.save.mockReturnValueOnce(first.promise);
+
+        const pending = [
+          manager.saveNotebookFile('a'),
+          manager.closeNotebookFile(undefined),
+          manager.saveNotebookFile('late'),
+        ];
+        first.resolve();
+        await Promise.all(pending);
+
+        expect(lyricsNotebook.save).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps going after a write fails', async () => {
+        await manager.openNotebookFile('Song.lyrics');
+        lyricsNotebook.save.mockRejectedValueOnce(new Error('disk full'));
+
+        const failed = manager.saveNotebookFile('a');
+        const next = manager.saveNotebookFile('ab');
+
+        await expect(failed).rejects.toThrow('disk full');
+        await next;
+        expect(lyricsNotebook.save).toHaveBeenCalledTimes(2);
+      });
+    });
+
     it('deletes blank unnamed notebook files when closing', async () => {
       lyricsNotebook.load.mockResolvedValue({ lyrics: '' });
       await manager.openNotebookFile('Untitled.lyrics');
