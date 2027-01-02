@@ -60,15 +60,18 @@ public class FilesPlugin: CAPPlugin, UIDocumentPickerDelegate, UINavigationContr
             return;
         }
 
-        let error: NSErrorPointer = nil
+        var coordError: NSError?
         let coordinator = NSFileCoordinator(filePresenter: nil)
-        coordinator.coordinate(writingItemAt: url, error: error) { urlToWrite in
+        coordinator.coordinate(writingItemAt: url, error: &coordError) { urlToWrite in
             do {
-                try data.write(to: urlToWrite)
+                try data.write(to: urlToWrite, options: .atomic)
                 call.resolve(FileMetadata(url))
             } catch {
                 call.reject(error.localizedDescription)
             }
+        }
+        if let coordError {
+            call.reject(coordError.localizedDescription, nil, coordError)
         }
     }
 
@@ -149,9 +152,9 @@ private class OpenFileDelegate: NSObject, UIDocumentPickerDelegate {
             return
         }
         if (filePath.startAccessingSecurityScopedResource()) {
-            let error: NSErrorPointer = nil
+            var coordError: NSError?
             let coordinator = NSFileCoordinator(filePresenter: nil)
-            coordinator.coordinate(readingItemAt: filePath, error: error) { url in
+            coordinator.coordinate(readingItemAt: filePath, error: &coordError) { url in
                 do {
                     let data = [UInt8](try Data(contentsOf: url))
                     call.resolve(PlatformFile(filePath, data));
@@ -159,8 +162,8 @@ private class OpenFileDelegate: NSObject, UIDocumentPickerDelegate {
                     call.reject("Unable to read the selected file", nil, error);
                 }
             }
-            if (error != nil) {
-                call.reject("Unable to read the selected file", nil, error?.pointee)
+            if let coordError {
+                call.reject("Unable to read the selected file", nil, coordError)
             }
         } else {
             call.reject("Unable to read the selected file")
@@ -191,9 +194,9 @@ private class OpenFilesDelegate: NSObject, UIDocumentPickerDelegate {
             defer { url.stopAccessingSecurityScopedResource() }
 
             var wasRead = false
-            let error: NSErrorPointer = nil
+            var coordError: NSError?
             let coordinator = NSFileCoordinator(filePresenter: nil)
-            coordinator.coordinate(readingItemAt: url, error: error) { readableUrl in
+            coordinator.coordinate(readingItemAt: url, error: &coordError) { readableUrl in
                 if let data = try? Data(contentsOf: readableUrl) {
                     var file = PlatformFile(url, [UInt8](data))
                     // Kept so that imported lyrics don't look newly written.
