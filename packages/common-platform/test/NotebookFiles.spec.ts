@@ -232,6 +232,30 @@ describe('Notebook files', () => {
       );
     });
 
+    it('saves lyrics restored from their history with the date they had', async () => {
+      await notebookManager.openNotebookFile('Song.lyrics');
+
+      await manager.restore('Older lyrics', 1234);
+
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Older lyrics' }),
+        1234,
+      );
+    });
+
+    it('saves the open lyrics right away when the editor is flushed', async () => {
+      await notebookManager.openNotebookFile('Song.lyrics');
+
+      rendererDelegate.invokeOnSet('editor-text', 'Last keystrokes');
+      await manager.flush();
+
+      expect(lyricsNotebook.save).toHaveBeenCalledWith(
+        'Song.lyrics',
+        expect.objectContaining({ lyrics: 'Last keystrokes' }),
+      );
+    });
+
     it('forgets the open lyrics when the editor is cleared', async () => {
       await notebookManager.openNotebookFile('Song.lyrics');
 

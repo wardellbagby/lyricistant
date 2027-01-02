@@ -341,6 +341,25 @@ describe('Editor Manager', () => {
     ]);
   });
 
+  it('leaves lyrics restored from their history for the user to save in files mode', async () => {
+    manager.register();
+
+    await manager.restore('Older lyrics', 1234);
+
+    expect(files.saveFile).not.toHaveBeenCalled();
+  });
+
+  it('has nothing to flush in files mode, which only saves when asked', async () => {
+    manager.register();
+
+    await manager.flush();
+
+    expect(rendererDelegate.send).not.toHaveBeenCalledWith(
+      'request-editor-text',
+    );
+    expect(files.saveFile).not.toHaveBeenCalled();
+  });
+
   it('forgets the open file when the editor is cleared', async () => {
     files.openFile.mockResolvedValue({
       metadata: { name: 'a.txt', path: '/Desktop/a.txt' },

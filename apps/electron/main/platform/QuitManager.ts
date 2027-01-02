@@ -3,7 +3,7 @@ import { isUnderTest } from '@lyricistant/common/BuildModes';
 import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
 import { AppData } from '@lyricistant/common-platform/appdata/AppData';
-import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { UnsavedDataManager } from '@lyricistant/common-platform/files/UnsavedDataManager';
 import {
   Manager,
@@ -18,7 +18,7 @@ export class QuitManager implements Manager {
   public constructor(
     private rendererDelegate: RendererDelegate,
     private appData: AppData,
-    private notebookManager: NotebookManager,
+    private editorManager: EditorManager,
     private logger: Logger,
     private window: BrowserWindow,
   ) {}
@@ -49,8 +49,8 @@ export class QuitManager implements Manager {
 
     // Notebook lyrics autosave a moment after the last keystroke, and quitting
     // would lose whatever was typed since. (Nothing to do for other files.)
-    this.notebookManager
-      .flushNotebookFile()
+    this.editorManager
+      .flush()
       .catch((e) =>
         this.logger.error('Failed to save lyrics before quitting', e),
       )
