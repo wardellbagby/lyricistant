@@ -1,6 +1,7 @@
 import expect from 'expect';
 import { AppData } from '@lyricistant/common-platform/appdata/AppData';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
+import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { UnsavedDataManager } from '@lyricistant/common-platform/files/UnsavedDataManager';
 import { FileHistory } from '@lyricistant/common-platform/history/FileHistory';
 import { Times } from '@lyricistant/common-platform/time/Times';
@@ -9,7 +10,8 @@ import { mock, MockProxy } from 'jest-mock-extended';
 
 describe('Unsaved Data Manager', () => {
   let manager: UnsavedDataManager;
-  let fileManager: MockProxy<FileManager>;
+  let editorManager: MockProxy<EditorManager>;
+  let storageModes: MockProxy<StorageModes>;
   let appData: MockProxy<AppData>;
   let fileHistory: MockProxy<FileHistory>;
   let times: MockProxy<Times>;
@@ -32,17 +34,22 @@ describe('Unsaved Data Manager', () => {
 
     times = mock<Times>();
 
-    fileManager = mock<FileManager>();
-    fileManager.addOnFileChangedListener.mockImplementation((listener) => {
+    editorManager = mock<EditorManager>();
+    storageModes = mock<StorageModes>();
+    storageModes.isNotebook.mockResolvedValue(false);
+    editorManager.addOnTitleChangedListener.mockImplementation((listener) => {
       fileChangedListener = listener;
     });
-    fileManager.setInitialFileLoadedListener.mockImplementation((listener) => {
-      initialFileLoadedListener = listener;
-    });
+    editorManager.setInitialFileLoadedListener.mockImplementation(
+      (listener) => {
+        initialFileLoadedListener = listener;
+      },
+    );
 
     manager = new UnsavedDataManager(
       rendererDelegate,
-      fileManager,
+      editorManager,
+      storageModes,
       appData,
       fileHistory,
       times,
@@ -54,7 +61,7 @@ describe('Unsaved Data Manager', () => {
     rendererDelegate.clear();
   });
 
-  it('sets the initial file loaded listener on the FileManager', async () => {
+  it('sets the initial file loaded listener on the EditorManager', async () => {
     manager.register();
 
     expect(initialFileLoadedListener).not.toBeNull();
@@ -167,7 +174,7 @@ describe('Unsaved Data Manager', () => {
 
   describe('notebook lyrics', () => {
     it('keeps no copy of lyrics that save themselves', async () => {
-      fileManager.getCurrentNotebookId.mockReturnValue('Song.lyrics');
+      storageModes.isNotebook.mockResolvedValue(true);
       times.elapsed.mockReturnValue(100_000);
       manager.register();
 
@@ -178,7 +185,7 @@ describe('Unsaved Data Manager', () => {
     });
 
     it('still keeps a copy of lyrics from anywhere else', async () => {
-      fileManager.getCurrentNotebookId.mockReturnValue(null);
+      storageModes.isNotebook.mockResolvedValue(false);
       times.elapsed.mockReturnValue(100_000);
       manager.register();
 

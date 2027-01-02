@@ -9,8 +9,9 @@ import { createRendererDelegate } from '@electron-delegates/Delegates';
 import { isDevelopment, isUnderTest } from '@lyricistant/common/BuildModes';
 import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
+import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { Managers } from '@lyricistant/common-platform/Managers';
 import { DIContainer } from '@wessberg/di';
@@ -63,7 +64,7 @@ const crash = (reason: unknown) => {
 };
 
 const newMenuItemHandler = async () => {
-  appComponent.get<FileManager>().onNewFile();
+  appComponent.get<EditorManager>().onNewFile();
 };
 
 const quitHandler = (): void => {
@@ -93,13 +94,13 @@ const setMenu = async (recentFiles?: string[]): Promise<void> => {
       },
       onNewClicked: newMenuItemHandler,
       onOpenClicked: async () => {
-        await appComponent.get<FileManager>().onOpenFile();
+        await appComponent.get<EditorManager>().onOpenFile();
       },
       onOpenRecentClicked: async (filePath) => {
         await appComponent
           .get<Files>()
           .readFile(filePath)
-          .then(appComponent.get<FileManager>().onOpenFile);
+          .then(appComponent.get<EditorManager>().onOpenFile);
       },
       onPreferencesClicked: preferencesHandler,
       onAboutClicked: () => rendererDelegate.send('open-about'),
@@ -109,10 +110,10 @@ const setMenu = async (recentFiles?: string[]): Promise<void> => {
         rendererDelegate.send('replace');
       },
       onSaveAsClicked: () => {
-        appComponent.get<FileManager>().onSaveFile(true);
+        void appComponent.get<FileManager>().onSaveAs();
       },
       onSaveClicked: () => {
-        appComponent.get<FileManager>().onSaveFile(false);
+        appComponent.get<EditorManager>().onSaveFile();
       },
       onUndoClicked: undoHandler,
     },
@@ -128,8 +129,9 @@ const setMenu = async (recentFiles?: string[]): Promise<void> => {
 const onAppComponentCreated = () => {
   const fileManager = appComponent.get<FileManager>();
 
-  let recentFiles: string[] | undefined;
-  fileManager.addOnFileChangedListener((_: undefined, recent: string[]) => {
+  let recentFiles = fileManager.getRecentFiles();
+  void setMenu(recentFiles);
+  fileManager.addOnRecentFilesChangedListener((recent) => {
     recentFiles = recent;
     void setMenu(recentFiles);
   });
@@ -143,7 +145,7 @@ const onAppComponentCreated = () => {
     appComponent
       .get<Files>()
       .readFile(initialFilePath)
-      .then(appComponent.get<FileManager>().onOpenFile)
+      .then(appComponent.get<EditorManager>().onOpenFile)
       .catch((reason: unknown) =>
         logger.error('Failed to open initial file', initialFilePath, reason),
       );
@@ -266,7 +268,7 @@ app.on('open-file', (event, filePath) => {
     appComponent
       .get<Files>()
       .readFile(filePath)
-      .then(appComponent.get<FileManager>().onOpenFile)
+      .then(appComponent.get<EditorManager>().onOpenFile)
       .catch((reason: unknown) =>
         logger.error('Failed to open initial file', initialFilePath, reason),
       );

@@ -1,7 +1,7 @@
 import expect from 'expect';
 import { QuitManager } from '@electron-app/platform/QuitManager';
 import { AppData } from '@lyricistant/common-platform/appdata/AppData';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
 import { MockRendererDelegate } from '@testing/utilities/MockRendererDelegate';
 import { BrowserWindow } from 'electron';
 import { mock, MockProxy } from 'jest-mock-extended';
@@ -25,7 +25,7 @@ const flushPromises = async () => {
 describe('Quit manager', () => {
   let rendererDelegate: MockRendererDelegate;
   let appData: MockProxy<AppData>;
-  let fileManager: MockProxy<FileManager>;
+  let notebookManager: MockProxy<NotebookManager>;
   let window: MockProxy<BrowserWindow>;
   let manager: QuitManager;
   let order: string[];
@@ -35,8 +35,8 @@ describe('Quit manager', () => {
     order = [];
     rendererDelegate = new MockRendererDelegate();
     appData = mock();
-    fileManager = mock();
-    fileManager.flushNotebookFile.mockImplementation(async () => {
+    notebookManager = mock();
+    notebookManager.flushNotebookFile.mockImplementation(async () => {
       order.push('flushed');
     });
     window = mock();
@@ -51,7 +51,7 @@ describe('Quit manager', () => {
     manager = new QuitManager(
       rendererDelegate,
       appData,
-      fileManager,
+      notebookManager,
       mock(),
       window,
     );
@@ -85,7 +85,7 @@ describe('Quit manager', () => {
   });
 
   it('closes anyway if saving fails', async () => {
-    fileManager.flushNotebookFile.mockRejectedValue(new Error('disk full'));
+    notebookManager.flushNotebookFile.mockRejectedValue(new Error('disk full'));
 
     manager.attemptQuit();
     await flushPromises();
@@ -95,7 +95,9 @@ describe('Quit manager', () => {
   });
 
   it('closes anyway if the renderer never answers', async () => {
-    fileManager.flushNotebookFile.mockReturnValue(new Promise(() => undefined));
+    notebookManager.flushNotebookFile.mockReturnValue(
+      new Promise(() => undefined),
+    );
 
     manager.attemptQuit();
     jest.advanceTimersByTime(2500);

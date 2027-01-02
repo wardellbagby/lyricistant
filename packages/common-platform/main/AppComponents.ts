@@ -5,6 +5,7 @@ import { AppData } from '@lyricistant/common-platform/appdata/AppData';
 import { Buffers } from '@lyricistant/common-platform/files/Buffers';
 import { FileDataExtensions } from '@lyricistant/common-platform/files/extensions/FileDataExtension';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
 import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
@@ -81,6 +82,7 @@ export const registerCommonManagers = (
 ) => {
   component.registerSingleton<Managers>(() => [
     component.get<StorageModes>(),
+    component.get<EditorManager>(),
     component.get<FileManager>(),
     component.get<NotebookManager>(),
     component.get<PreferenceManager>(),
@@ -123,6 +125,7 @@ export const registerCommonPlatform = (
 
   component.registerSingleton<StorageModes>();
   component.registerSingleton<FileManager>();
+  component.registerSingleton<EditorManager>();
   component.registerSingleton<NotebookManager>();
   component.registerSingleton<PreferenceManager>();
   component.registerSingleton<UiConfigManager>();

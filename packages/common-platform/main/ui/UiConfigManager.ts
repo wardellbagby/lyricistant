@@ -1,5 +1,5 @@
 import { RendererDelegate } from '@lyricistant/common/Delegates';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { Manager } from '@lyricistant/common-platform/Manager';
 import {
   TitleFormatter,
@@ -11,7 +11,7 @@ export class UiConfigManager implements Manager {
     private rendererDelegate: RendererDelegate,
     private provideUiConfig: UiConfigProvider,
     private formatTitle: TitleFormatter,
-    private fileManager: FileManager,
+    private editorManager: EditorManager,
   ) {}
 
   public register(): void {
@@ -19,7 +19,7 @@ export class UiConfigManager implements Manager {
       this.rendererDelegate.send('ui-config', this.provideUiConfig());
     });
 
-    this.fileManager.addOnFileChangedListener((filename) => {
+    this.editorManager.addOnTitleChangedListener((filename) => {
       this.rendererDelegate.send(
         'app-title-changed',
         this.formatTitle(filename),
