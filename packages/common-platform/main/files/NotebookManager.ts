@@ -69,6 +69,17 @@ export class NotebookManager implements Manager {
    * stays open until the editor can be reset without the user seeing it.
    */
   private isClosing = false;
+  /**
+   * The id of the notebook lyrics that are loading but aren't {@link current}
+   * yet. They count as in use so that a sync doesn't replace them between being
+   * read and being shown.
+   */
+  private openingNotebookId: string | null = null;
+  /**
+   * Called, and waited on, before any notebook lyrics are loaded. See
+   * {@link setBeforeNotebookOpen}.
+   */
+  private beforeNotebookOpen: () => Promise<void> = async () => undefined;
 
   /**
    * Whether the app has finished launching, i.e., decided between showing the
@@ -488,6 +499,29 @@ export class NotebookManager implements Manager {
     }
   };
 
+  /**
+   * @returns Whether the notebook lyrics with this id are open, or are being
+   *   opened, and so must not be changed behind the editor's back.
+   */
+  public isNotebookFileInUse = (id: string): boolean =>
+    this.current?.id === id || this.openingNotebookId === id;
+
+  /**
+   * Gives whatever changes the stored notebook lyrics behind the editor's back
+   * (e.g., a sync) the chance to finish what it's in the middle of before lyrics
+   * are loaded. Otherwise lyrics could be loaded just before an in-progress write
+   * replaces them, and the editor's next autosave would undo that write.
+   *
+   * Opening lyrics is already marked as in use by the time the hook is called, so
+   * anything that checks {@link isNotebookFileInUse} before each of its writes
+   * won't start a new one for them.
+   *
+   * @param hook Resolves once nothing is being written to the lyrics anymore.
+   */
+  public setBeforeNotebookOpen = (hook: () => Promise<void>) => {
+    this.beforeNotebookOpen = hook;
+  };
+
   /** @returns The notebook id of the file being edited, if there is one. */
   public getCurrentNotebookId = (): string | null => this.current?.id ?? null;
 
@@ -503,7 +537,9 @@ export class NotebookManager implements Manager {
 
   /** Opens lyrics from the notebook, replacing whatever is in the renderer. */
   public openNotebookFile = async (id: string) => {
+    this.openingNotebookId = id;
     try {
+      await this.beforeNotebookOpen();
       const fileData = await this.lyricsNotebook.load(id);
       await this.editorManager.show({
         lyrics: fileData.lyrics,
@@ -516,6 +552,8 @@ export class NotebookManager implements Manager {
     } catch (e) {
       this.logger.error('Error opening notebook file', e);
       this.editorManager.showOpenError(e);
+    } finally {
+      this.openingNotebookId = null;
     }
   };
 

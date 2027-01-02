@@ -4,11 +4,8 @@ import { NotebookSyncStatus } from '@lyricistant/common/files/NotebookSyncStatus
 import { Logger } from '@lyricistant/common/Logger';
 import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
-import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
 import { LyricsSync } from '@lyricistant/common-platform/files/LyricsSync';
 import { Manager } from '@lyricistant/common-platform/Manager';
-import { CloudKitLyricsRemote } from '@mobile-app/platform/CloudKitLyricsRemote';
-import { MobileSyncStateStore } from '@mobile-app/platform/MobileSyncStateStore';
 
 /**
  * Syncs the lyrics notebook with iCloud. It syncs at launch, when the app comes
@@ -17,25 +14,18 @@ import { MobileSyncStateStore } from '@mobile-app/platform/MobileSyncStateStore'
  * can also ask for a sync themselves, and is told where syncing stands.
  */
 export class CloudSyncManager implements Manager {
-  private sync: LyricsSync;
   private status: NotebookSyncStatus = 'unavailable';
   /** How many syncs have been asked for and haven't finished. */
   private pending = 0;
 
   public constructor(
-    storage: LyricsStorage,
+    private sync: LyricsSync,
     private editorManager: EditorManager,
     private notebookManager: NotebookManager,
     private rendererDelegate: RendererDelegate,
     private logger: Logger,
   ) {
-    this.sync = new LyricsSync(
-      storage,
-      new CloudKitLyricsRemote(),
-      new MobileSyncStateStore(),
-      // Lyrics that are open must not be changed out from under the editor.
-      (id) => notebookManager.getCurrentNotebookId() === id,
-    );
+    notebookManager.setBeforeNotebookOpen(() => this.sync.whenStorageSettled());
   }
 
   public register = (): void => {

@@ -1,5 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { PlatformDependencies } from '@lyricistant/common-platform/AppComponents';
+import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
+import { LyricsSync } from '@lyricistant/common-platform/files/LyricsSync';
+import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
 import { UnsupportedLyricsStorage } from '@lyricistant/common-platform/files/UnsupportedLyricsStorage';
 import { Manager } from '@lyricistant/common-platform/Manager';
 import {
@@ -7,10 +10,12 @@ import {
   registerCoreDOMPlatform,
 } from '@lyricistant/core-dom-platform/AppComponents';
 import { BackButtonManager } from '@mobile-app/platform/BackButtonManager';
+import { CloudKitLyricsRemote } from '@mobile-app/platform/CloudKitLyricsRemote';
 import { CloudSyncManager } from '@mobile-app/platform/CloudSyncManager';
 import { MobileFiles } from '@mobile-app/platform/MobileFiles';
 import { MobileLyricsStorage } from '@mobile-app/platform/MobileLyricsStorage';
 import { MobilePreferences } from '@mobile-app/platform/MobilePreferences';
+import { MobileSyncStateStore } from '@mobile-app/platform/MobileSyncStateStore';
 import { MobileSystemThemeProvider } from '@mobile-app/platform/MobileSystemThemeProvider';
 import { SoftKeyboardManager } from '@mobile-app/platform/SoftKeyboardManager';
 import { StatusBarManager } from '@mobile-app/platform/StatusBarManager';
@@ -80,6 +85,18 @@ export const createComponent = (
       component.get<SoftKeyboardManager>(),
     );
     if (Capacitor.getPlatform() === 'ios') {
+      component.registerSingleton<CloudKitLyricsRemote>();
+      component.registerSingleton<MobileSyncStateStore>();
+      component.registerSingleton<LyricsSync>(
+        () =>
+          new LyricsSync(
+            component.get<LyricsStorage>(),
+            component.get<CloudKitLyricsRemote>(),
+            component.get<MobileSyncStateStore>(),
+            // Lyrics that are open must not be changed out from under the editor.
+            (id) => component.get<NotebookManager>().isNotebookFileInUse(id),
+          ),
+      );
       component.registerSingleton<CloudSyncManager>();
       nativeManagers.push(component.get<CloudSyncManager>());
     }
