@@ -154,12 +154,14 @@ export class FileManager implements Manager {
       }
       this.showLoadingDialog('open');
       const { handler, fileData } = await this.createFileData(platformFile);
-      this.currentFile = { path: platformFile.metadata.path, handler };
       await this.editorManager.show({
-        lyrics: fileData?.lyrics ?? '',
+        lyrics: fileData.lyrics ?? '',
         extensions: fileData.extensions,
         title: platformFile.metadata.name ?? platformFile.metadata.path,
       });
+      // Only once it's showing, or a failure would leave Save writing the old
+      // lyrics into this file.
+      this.currentFile = { path: platformFile.metadata.path, handler };
       this.addRecentFile(platformFile.metadata.path);
     } catch (e) {
       if (!(e instanceof CancelError)) {
@@ -312,9 +314,12 @@ export class FileManager implements Manager {
 
   private createFileData = async (file: PlatformFile) => {
     const handler = this.fileHandlers.find((it) => it.canHandle(file));
+    if (!handler) {
+      throw new Error(`No file handler can open ${file.metadata.path}`);
+    }
     return {
       handler,
-      fileData: await handler?.load(file),
+      fileData: await handler.load(file),
     };
   };
 

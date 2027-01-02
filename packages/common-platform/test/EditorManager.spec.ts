@@ -811,4 +811,116 @@ describe('Editor Manager', () => {
 
     expect(files.saveFile).not.toHaveBeenCalled();
   });
+  describe('opening files that fail to load', () => {
+    const openFileAt = async (path: string, data = '') => {
+      files.openFile.mockResolvedValue({
+        metadata: { name: path, path },
+        data: encode(data),
+        type: '',
+      });
+      await manager.onOpenFile();
+      await rendererDelegate.invoke('is-file-modified', false);
+    };
+
+    beforeEach(() => {
+      manager.register();
+    });
+
+    it('opens the lyrics and drops extension data that is not valid JSON', async () => {
+      await openFileAt('/path/A.lyrics', 'A text');
+      lyricsFileHandler.load.mockResolvedValue({
+        lyrics: 'B text',
+        extensions: { hello: encode('{"version":2,"data":[{"time"') },
+      });
+
+      await openFileAt('/path/B.lyrics');
+      await rendererDelegate.invoke('save-file-attempt', 'B edited');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'file-opened',
+        undefined,
+        'B text',
+        true,
+      );
+      expect(mockExtension.reset).toHaveBeenCalled();
+      expect(files.saveFile).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        '/path/B.lyrics',
+      );
+    });
+
+    it('drops extension data that its extension throws on', async () => {
+      lyricsFileHandler.load.mockResolvedValue({
+        lyrics: 'B text',
+        extensions: { hello: encode('{"version":1}') },
+      });
+      mockExtension.deserialize.mockRejectedValue(new Error('nope'));
+
+      await openFileAt('/path/B.lyrics');
+
+      expect(mockExtension.reset).toHaveBeenCalled();
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'file-opened',
+        undefined,
+        'B text',
+        true,
+      );
+    });
+
+    it('keeps the current file when no file handler matches', async () => {
+      await openFileAt('/path/A.lyrics', 'A text');
+      lyricsFileHandler.canHandle.mockReturnValue(false);
+      textFileHandler.canHandle.mockReturnValue(false);
+      mockExtension.reset.mockClear();
+      mockExtension.deserialize.mockClear();
+
+      await openFileAt('/path/B.bin');
+      await rendererDelegate.invoke('save-file-attempt', 'A edited');
+
+      expect(rendererDelegate.send).toHaveBeenCalledWith(
+        'file-opened',
+        expect.any(Error),
+        undefined,
+        true,
+      );
+      expect(mockExtension.reset).not.toHaveBeenCalled();
+      expect(mockExtension.deserialize).not.toHaveBeenCalled();
+      expect(files.saveFile).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        '/path/A.lyrics',
+      );
+    });
+
+    it('keeps the current file when the editor fails to show the new one', async () => {
+      await openFileAt('/path/A.lyrics', 'A text');
+      mockExtension.reset.mockImplementation(() => {
+        throw new Error('broken');
+      });
+
+      await openFileAt('/path/B.lyrics');
+      await rendererDelegate.invoke('save-file-attempt', 'A edited');
+
+      expect(files.saveFile).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        '/path/A.lyrics',
+      );
+    });
+
+    it('keeps the current file when the file fails to load', async () => {
+      await openFileAt('/path/A.lyrics', 'A text');
+      lyricsFileHandler.load.mockRejectedValue(new Error('corrupt'));
+
+      await openFileAt('/path/B.lyrics');
+      await rendererDelegate.invoke('save-file-attempt', 'A edited');
+
+      expect(files.saveFile).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        '/path/A.lyrics',
+      );
+    });
+  });
 });
