@@ -83,6 +83,34 @@ describe('App component', () => {
     ).toBeTruthy();
   });
 
+  it('resets the modified state when the saved text is what is in the editor', async () => {
+    await act(() => render(<App />));
+    const editor = await screen.findByRole('textbox');
+    await userEvent.type(editor, 'Saved');
+
+    await platformDelegate.invoke('file-save-ended', null, 'a.txt', 'Saved');
+    await platformDelegate.invoke('check-file-modified');
+
+    expect<unknown>(platformDelegate.send).toHaveBeenLastCalledWith(
+      'is-file-modified',
+      false,
+    );
+  });
+
+  it('stays modified when typing continued after the saved text was captured', async () => {
+    await act(() => render(<App />));
+    const editor = await screen.findByRole('textbox');
+    await userEvent.type(editor, 'Saved and more');
+
+    await platformDelegate.invoke('file-save-ended', null, 'a.txt', 'Saved');
+    await platformDelegate.invoke('check-file-modified');
+
+    expect<unknown>(platformDelegate.send).toHaveBeenLastCalledWith(
+      'is-file-modified',
+      true,
+    );
+  });
+
   it("handles the platform checking if file is modified when it isn't", async () => {
     await act(() => render(<App />));
 

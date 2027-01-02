@@ -222,8 +222,14 @@ export interface PlatformToRendererListener {
    *
    * @param error If there was an error saving the file, the error in question.
    * @param currentFilePath The file path of the file that was saved.
+   * @param savedText The text that was saved, so that edits made while saving
+   *   aren't mistaken for saved.
    */
-  'file-save-ended': (error: Error | null, currentFilePath: string) => void;
+  'file-save-ended': (
+    error: Error | null,
+    currentFilePath: string,
+    savedText?: string,
+  ) => void;
   /** Fired when the user has requested to open a "find" dialog via the platform. */
   find: () => void;
   /**

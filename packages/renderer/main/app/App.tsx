@@ -150,8 +150,24 @@ export function App() {
   // Lyrics in the notebook save on their own, so there's never anything to ask
   // about, however recently they were edited.
   const hasUnsavedChanges = isModified && notebookFile == null;
-  useFileEvents(hasUnsavedChanges, onPartialEditorTextDataUpdate, () =>
-    setSelectedText({ from: 0, to: 0, text: '' }),
+  // Saving is asynchronous, so the user may have kept typing since the text that
+  // was saved was captured. Only that text is now saved; resetting the editor's
+  // history for anything else would hide the newer keystrokes from the
+  // unsaved changes check. Without the saved text, assume it's unchanged.
+  const onTextSaved = useCallback(
+    (savedText?: string) =>
+      setEditorTextData((textData) =>
+        savedText === undefined || textData.text.toString() === savedText
+          ? { ...textData, isTransactional: false }
+          : textData,
+      ),
+    [setEditorTextData],
+  );
+  useFileEvents(
+    hasUnsavedChanges,
+    onPartialEditorTextDataUpdate,
+    () => setSelectedText({ from: 0, to: 0, text: '' }),
+    onTextSaved,
   );
   useBeforeUnload(() => {
     if (uiConfig?.promptOnUrlChange && hasUnsavedChanges) {
@@ -539,6 +555,7 @@ const useFileEvents = (
   isModified: boolean,
   setEditorText: (text: Partial<EditorTextData>) => void,
   resetTextSelection: () => void,
+  onTextSaved: (savedText?: string) => void,
 ) => {
   const { enqueueSnackbar } = useSnackbar();
 
@@ -548,8 +565,8 @@ const useFileEvents = (
     };
     platformDelegate.on('check-file-modified', onCheckFileModified);
 
-    const onFileSaveEnded = (_: never, path: string) => {
-      setEditorText({ isTransactional: false });
+    const onFileSaveEnded = (_: never, path: string, savedText?: string) => {
+      onTextSaved(savedText);
 
       if (path) {
         enqueueSnackbar(`${path} saved`, { variant: 'success' });
@@ -591,5 +608,5 @@ const useFileEvents = (
       platformDelegate.removeListener('new-file-created', onNewFileCreated);
       platformDelegate.removeListener('file-opened', onFileOpened);
     };
-  }, [isModified, setEditorText]);
+  }, [isModified, setEditorText, onTextSaved]);
 };

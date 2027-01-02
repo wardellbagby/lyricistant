@@ -98,6 +98,7 @@ export class FileManager implements Manager {
       const lyrics = await this.editorManager.getText();
       this.editorManager.reportSave(
         await this.saveToFile(lyrics, { saveAs: true }),
+        lyrics,
       );
     } catch (e) {
       this.logger.error('Error saving file', e);
