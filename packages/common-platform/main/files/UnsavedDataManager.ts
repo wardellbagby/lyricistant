@@ -125,6 +125,10 @@ export class UnsavedDataManager implements Manager {
       // the lyrics were saved.
       return;
     }
+    if (!(await this.editorManager.isFileModified())) {
+      this.appData.delete(UnsavedDataManager.UNSAVED_LYRICS_KEY);
+      return;
+    }
     this.fileHistory.addAutosave(text);
     this.appData.set(
       UnsavedDataManager.UNSAVED_LYRICS_KEY,
@@ -134,10 +138,10 @@ export class UnsavedDataManager implements Manager {
   };
 
   private canPerformFileSave = () =>
-    this.hasPromptedUnsavedDataRecovery ||
-    this.lastFileSaveMs == null ||
-    this.times.elapsed() - this.lastFileSaveMs >=
-      UnsavedDataManager.MINIMUM_FILE_SAVE_ELAPSED_TIME_MS;
+    this.hasPromptedUnsavedDataRecovery &&
+    (this.lastFileSaveMs == null ||
+      this.times.elapsed() - this.lastFileSaveMs >=
+        UnsavedDataManager.MINIMUM_FILE_SAVE_ELAPSED_TIME_MS);
 
   private getUnsavedData = (): Promise<Serializable> =>
     this.appData.get(UnsavedDataManager.UNSAVED_LYRICS_KEY);
