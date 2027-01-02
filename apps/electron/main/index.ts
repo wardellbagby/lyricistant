@@ -11,7 +11,7 @@ import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { Logger } from '@lyricistant/common/Logger';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
-import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
+import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { Managers } from '@lyricistant/common-platform/Managers';
 import { DIContainer } from '@wessberg/di';
 import { app, BrowserWindow, dialog, Menu, MenuItem, shell } from 'electron';
@@ -83,8 +83,7 @@ const preferencesHandler = (): void => {
 };
 
 const setMenu = async (recentFiles?: string[]): Promise<void> => {
-  const notebookManager = appComponent.get<NotebookManager>();
-  const isNotebook = await notebookManager.isNotebook();
+  const isNotebook = await appComponent.get<StorageModes>().isNotebook();
   const menuTemplate = createAppMenu(
     app.name,
     platform(),
@@ -137,7 +136,7 @@ const onAppComponentCreated = () => {
   // "Save as..." comes and goes as the user switches between the notebook and
   // files.
   appComponent
-    .get<NotebookManager>()
+    .get<StorageModes>()
     .addStorageModeListener(() => void setMenu(recentFiles));
 
   if (initialFilePath) {
