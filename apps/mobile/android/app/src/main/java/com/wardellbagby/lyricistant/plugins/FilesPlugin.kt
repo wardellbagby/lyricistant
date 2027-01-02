@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
 import android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
@@ -211,10 +212,18 @@ class FilesPlugin : Plugin() {
     }
   }
 
+  /** Replaces the file's contents; plain "w" mode doesn't truncate for some providers. */
   private fun Uri.write(data: UByteArray) {
-    context.contentResolver.run {
-      openOutputStream(this@write)?.use {
-        it.write(data.asByteArray())
+    val resolver = context.contentResolver
+    val bytes = data.asByteArray()
+    try {
+      (resolver.openOutputStream(this, "wt") ?: error("Failed to write to Uri: $this"))
+        .use { it.write(bytes) }
+    } catch (e: Exception) {
+      val descriptor = resolver.openFileDescriptor(this, "rw") ?: throw e
+      ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use {
+        it.channel.truncate(0)
+        it.write(bytes)
       }
     }
   }
