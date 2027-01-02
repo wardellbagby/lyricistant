@@ -97,9 +97,11 @@ class FilesPlugin : Plugin() {
     }
 
     runCatching {
-      uri.persist()
+      uri.persistIfPossible()
       val data = uri.read()
       call.resolve(PlatformFile(uri.toString(), uri.displayName, data))
+    }.onFailure {
+      call.reject(it.message ?: "Failed to open the file")
     }
   }
 
@@ -160,7 +162,7 @@ class FilesPlugin : Plugin() {
   private fun PluginCall.attemptFileSave(uri: Uri) {
     runCatching {
       uri.run {
-        persist()
+        persistIfPossible()
         val data = getArray("data")?.toList<Int>()?.map {
           it.toUByte()
         }?.toUByteArray() ?: kotlin.error("Received no data to write?")
@@ -173,7 +175,7 @@ class FilesPlugin : Plugin() {
         resolve(FileMetadata(uri.toString(), name))
       }
       .onFailure {
-        reject(it.message)
+        reject(it.message ?: "Failed to save the file")
       }
   }
 
@@ -204,10 +206,11 @@ class FilesPlugin : Plugin() {
       }
     }
 
-  private fun Uri.persist() {
-    context.contentResolver.run {
-      takePersistableUriPermission(
-        this@persist, FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION
+  /** Not every provider offers persistable grants, but the file can still be used. */
+  private fun Uri.persistIfPossible() {
+    runCatching {
+      context.contentResolver.takePersistableUriPermission(
+        this, FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION
       )
     }
   }
