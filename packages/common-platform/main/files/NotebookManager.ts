@@ -505,12 +505,14 @@ export class NotebookManager implements Manager {
   public openNotebookFile = async (id: string) => {
     try {
       const fileData = await this.lyricsNotebook.load(id);
-      this.setCurrent({ id, name: fileData.name, lyrics: fileData.lyrics });
       await this.editorManager.show({
         lyrics: fileData.lyrics,
         extensions: fileData.extensions,
         title: getLyricsTitle(fileData.lyrics, fileData.name),
       });
+      // Only once they're showing, or a failure would leave lyrics current that
+      // the editor doesn't have, for an autosave to overwrite with its text.
+      this.setCurrent({ id, name: fileData.name, lyrics: fileData.lyrics });
     } catch (e) {
       this.logger.error('Error opening notebook file', e);
       this.editorManager.showOpenError(e);

@@ -239,10 +239,15 @@ export class EditorManager implements Manager {
 
   private deserializeExtensions = async (extensions?: SerializedExtensions) => {
     for (const extension of this.fileDataExtensions) {
-      const data = this.buffers.bufferToString(extensions?.[extension.key]);
-      if (data?.length > 0) {
-        await extension.deserialize(JSON.parse(data));
-      } else {
+      try {
+        const data = this.buffers.bufferToString(extensions?.[extension.key]);
+        if (data?.length > 0) {
+          await extension.deserialize(JSON.parse(data));
+        } else {
+          extension.reset();
+        }
+      } catch (e) {
+        this.logger.warn(`Dropping unreadable ${extension.key} data`, e);
         extension.reset();
       }
     }
