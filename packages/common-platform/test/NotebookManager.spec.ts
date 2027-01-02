@@ -1,6 +1,7 @@
 import expect from 'expect';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
+import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
 import {
   ColorScheme,
@@ -37,6 +38,7 @@ describe('Notebook Manager', () => {
   let files: MockProxy<Files>;
   let textHandler: MockProxy<FileHandler>;
   let notebookManager: NotebookManager;
+  let storageModes: StorageModes;
   let onLaunch: () => Promise<void> | void;
   let uiConfig: UiConfig;
   const entries = [
@@ -75,11 +77,18 @@ describe('Notebook Manager', () => {
     fileManager.addRendererReadyListener.mockImplementation((listener) => {
       onLaunch = listener;
     });
+    storageModes = new StorageModes(
+      rendererDelegate,
+      preferences,
+      () => uiConfig,
+      mock(),
+    );
+    storageModes.register();
     notebookManager = new NotebookManager(
       rendererDelegate,
       fileManager,
       notebook,
-      preferences,
+      storageModes,
       files,
       [textHandler],
       () => uiConfig,
@@ -229,44 +238,6 @@ describe('Notebook Manager', () => {
     await notebookManager.refreshNotebook();
 
     expect(rendererDelegate.send).not.toHaveBeenCalled();
-  });
-
-  it('tells listeners when the user switches between the notebook and files', async () => {
-    const listener = jest.fn();
-    notebookManager.addStorageModeListener(listener);
-    await onLaunch();
-
-    await rendererDelegate.invoke('save-prefs', {
-      ...fullPreferences,
-      storageMode: StorageMode.Files,
-    });
-    await rendererDelegate.invoke('save-prefs', {
-      ...fullPreferences,
-      storageMode: StorageMode.Notebook,
-    });
-
-    expect(listener).toHaveBeenNthCalledWith(1, false);
-    expect(listener).toHaveBeenNthCalledWith(2, true);
-  });
-
-  it('does not tell listeners when the mode did not change', async () => {
-    const listener = jest.fn();
-    notebookManager.addStorageModeListener(listener);
-    await onLaunch();
-
-    await rendererDelegate.invoke('save-prefs', {
-      ...fullPreferences,
-      storageMode: StorageMode.Notebook,
-    });
-
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  it('says whether lyrics are kept in the notebook', async () => {
-    expect(await notebookManager.isNotebook()).toBe(true);
-
-    uiConfig.showNotebook = false;
-    expect(await notebookManager.isNotebook()).toBe(false);
   });
 
   it('leaves the notebook when switched to files mode', async () => {

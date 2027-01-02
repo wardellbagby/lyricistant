@@ -1,8 +1,4 @@
 import { RendererDelegate } from '@lyricistant/common/Delegates';
-import {
-  PreferencesData,
-  StorageMode,
-} from '@lyricistant/common/preferences/PreferencesData';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
@@ -17,10 +13,7 @@ import {
   Manager,
   showRendererDialog,
 } from '@lyricistant/common-platform/Manager';
-import {
-  getPreferencesDataOrDefault,
-  Preferences,
-} from '@lyricistant/common-platform/preferences/Preferences';
+import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { UiConfigProvider } from '@lyricistant/common-platform/ui/UiConfigProviders';
 
 /**
@@ -40,7 +33,7 @@ export class NotebookManager implements Manager {
     private rendererDelegate: RendererDelegate,
     private fileManager: FileManager,
     private lyricsNotebook: LyricsNotebook,
-    private preferences: Preferences,
+    private storageModes: StorageModes,
     private files: Files,
     private fileHandlers: FileHandlers,
     private provideUiConfig: UiConfigProvider,
@@ -53,7 +46,6 @@ export class NotebookManager implements Manager {
    * sent the list so that it doesn't flash the notebook before the editor.
    */
   private hasLaunched = false;
-  private storageMode: StorageMode = undefined;
 
   public register(): void {
     this.rendererDelegate.addRendererListenerSetListener(
@@ -61,8 +53,8 @@ export class NotebookManager implements Manager {
       () => (this.hasLaunched ? this.sendNotebook() : undefined),
     );
     this.fileManager.addRendererReadyListener(this.onLaunch);
-    this.fileManager.setNotebookModeProvider(this.isNotebook);
-    this.rendererDelegate.on('save-prefs', this.onPreferencesSaved);
+    this.fileManager.setNotebookModeProvider(this.storageModes.isNotebook);
+    this.storageModes.addStorageModeListener(this.onStorageModeChanged);
     this.rendererDelegate.on('notebook-list-attempt', this.showNotebook);
     this.rendererDelegate.on('notebook-shown', this.onNotebookShown);
     this.rendererDelegate.on('notebook-new-attempt', this.onNew);
@@ -81,20 +73,6 @@ export class NotebookManager implements Manager {
     this.rendererDelegate.on('editor-idle', this.onSave);
   }
 
-  /** @returns Whether lyrics are being kept in the notebook right now. */
-  public isNotebook = async (): Promise<boolean> => {
-    if (this.storageMode === undefined) {
-      this.storageMode = (
-        await getPreferencesDataOrDefault(this.preferences)
-      ).storageMode;
-    }
-    // Platforms that can't store lyrics durably never use the notebook.
-    return (
-      this.provideUiConfig().showNotebook &&
-      this.storageMode === StorageMode.Notebook
-    );
-  };
-
   /**
    * Decides what the user sees on launch. In the notebook, that's the list of
    * lyrics, or, when there are none yet, brand new lyrics to start writing in.
@@ -105,7 +83,7 @@ export class NotebookManager implements Manager {
     try {
       if (
         !isInEditor &&
-        (await this.isNotebook()) &&
+        (await this.storageModes.isNotebook()) &&
         (await this.lyricsNotebook.listEntries()).length === 0
       ) {
         await this.fileManager.createNotebookFile();
@@ -122,25 +100,9 @@ export class NotebookManager implements Manager {
   };
 
   /** Switches between the notebook and plain files when the user changes it. */
-  private onPreferencesSaved = async (data: PreferencesData) => {
-    if (
-      !data ||
-      data.storageMode === undefined ||
-      !this.provideUiConfig().showNotebook
-    ) {
-      return;
-    }
-    const previous = this.storageMode;
-    this.storageMode = data.storageMode;
-    if (previous === undefined || previous === data.storageMode) {
-      return;
-    }
-    this.storageModeListeners.forEach((listener) =>
-      listener(data.storageMode === StorageMode.Notebook),
-    );
-
+  private onStorageModeChanged = async (isNotebook: boolean) => {
     try {
-      if (data.storageMode === StorageMode.Files) {
+      if (!isNotebook) {
         // Leave the notebook: save what's being written, and start fresh.
         await this.fileManager.closeNotebookFile(
           this.fileManager.getCurrentNotebookId()
@@ -166,13 +128,6 @@ export class NotebookManager implements Manager {
     } catch (e) {
       this.logger.error('Failed to switch storage modes', e);
     }
-  };
-
-  private storageModeListeners: ((isNotebook: boolean) => void)[] = [];
-
-  /** Calls the listener when the user switches between the notebook and files. */
-  public addStorageModeListener = (listener: (isNotebook: boolean) => void) => {
-    this.storageModeListeners.push(listener);
   };
 
   private shownListeners: (() => void)[] = [];
@@ -477,7 +432,7 @@ export class NotebookManager implements Manager {
     try {
       await this.fileManager.closeNotebookFile();
       deleted = await this.lyricsNotebook.deleteAll();
-      if (wasEditing && (await this.isNotebook())) {
+      if (wasEditing && (await this.storageModes.isNotebook())) {
         // Like launching with an empty notebook: start on new lyrics.
         await this.fileManager.createNotebookFile();
       }

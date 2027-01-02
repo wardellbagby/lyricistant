@@ -7,6 +7,7 @@ import { FileDataExtensions } from '@lyricistant/common-platform/files/extension
 import { FileManager } from '@lyricistant/common-platform/files/FileManager';
 import { Files } from '@lyricistant/common-platform/files/Files';
 import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
+import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import {
   InThreadLyricsCodec,
   LyricsCodec,
@@ -79,6 +80,7 @@ export const registerCommonManagers = (
   ...extraManagers: Manager[]
 ) => {
   component.registerSingleton<Managers>(() => [
+    component.get<StorageModes>(),
     component.get<FileManager>(),
     component.get<NotebookManager>(),
     component.get<PreferenceManager>(),
@@ -119,6 +121,7 @@ export const registerCommonPlatform = (
   component.registerTransient<RendererDelegate>(dependencies.rendererDelegate);
   component.registerTransient<Times>(dependencies.times);
 
+  component.registerSingleton<StorageModes>();
   component.registerSingleton<FileManager>();
   component.registerSingleton<NotebookManager>();
   component.registerSingleton<PreferenceManager>();
