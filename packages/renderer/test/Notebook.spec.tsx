@@ -375,6 +375,39 @@ describe('Notebook screen', () => {
     expect(sent()).toHaveBeenCalledWith('notebook-new-attempt');
   });
 
+  it('scrolls the list to the top when making new lyrics, so they are seen', async () => {
+    const scrollTo = jest.fn();
+    const original = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo;
+    try {
+      await userEvent.click(screen.getByText('First'));
+      scrollTo.mockClear();
+
+      await userEvent.click(screen.getByLabelText('New lyrics'));
+
+      expect(scrollTo).toHaveBeenCalledWith(
+        expect.objectContaining({ top: 0 }),
+      );
+    } finally {
+      HTMLElement.prototype.scrollTo = original;
+    }
+  });
+
+  it('leaves the scroll position alone when opening lyrics', async () => {
+    const scrollTo = jest.fn();
+    const original = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo;
+    try {
+      scrollTo.mockClear();
+
+      await userEvent.click(screen.getByText('First'));
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    } finally {
+      HTMLElement.prototype.scrollTo = original;
+    }
+  });
+
   it('renames after confirmation', async () => {
     await longPress('First');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
