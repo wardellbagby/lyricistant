@@ -7,6 +7,22 @@ export const isZip = (data: ArrayBuffer): boolean =>
   isEqual(new Uint8Array(data).subarray(0, 4), Uint8Array.from([80, 75, 3, 4]));
 
 /**
+ * @returns Whether the data is a whole zip. One that was cut short, e.g., by a
+ *   write that was interrupted, is missing the directory at its end.
+ */
+export const isCompleteZip = async (data: ArrayBuffer): Promise<boolean> => {
+  if (!isZip(data)) {
+    return false;
+  }
+  try {
+    await JSZip.loadAsync(data);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Bundles files into a zip. Each file goes in at its path, and keeps its
  * modified time. The files aren't compressed, since lyrics files are zips
  * already.

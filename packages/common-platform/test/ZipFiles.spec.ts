@@ -1,6 +1,7 @@
 import expect from 'expect';
 import JSZip from 'jszip';
 import {
+  isCompleteZip,
   unzipFiles,
   zipFiles,
 } from '@lyricistant/common-platform/files/ZipFiles';
@@ -57,5 +58,36 @@ describe('zipFiles and unzipFiles', () => {
   it('finds nothing in data that is not a zip', async () => {
     expect(await unzipFiles(bytes('plain text'))).toEqual([]);
     expect(await unzipFiles(new ArrayBuffer(0))).toEqual([]);
+  });
+});
+
+describe('isCompleteZip', () => {
+  const makeZip = () => {
+    const zip = new JSZip();
+    zip.file('lyrics.txt', 'Hello world');
+    return zip.generateAsync({ type: 'uint8array' });
+  };
+
+  it('accepts a whole zip', async () => {
+    expect(await isCompleteZip((await makeZip()).buffer as ArrayBuffer)).toBe(
+      true,
+    );
+  });
+
+  it('rejects a zip cut short', async () => {
+    const zip = await makeZip();
+
+    expect(
+      await isCompleteZip(zip.slice(0, zip.length - 5).buffer as ArrayBuffer),
+    ).toBe(false);
+    expect(await isCompleteZip(zip.slice(0, 20).buffer as ArrayBuffer)).toBe(
+      false,
+    );
+  });
+
+  it('rejects data that is not a zip', async () => {
+    expect(await isCompleteZip(new TextEncoder().encode('text').buffer)).toBe(
+      false,
+    );
   });
 });

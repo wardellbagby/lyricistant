@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { LYRICS_EXTENSION } from '@lyricistant/common-platform/files/Files';
+import { isCompleteZip } from '@lyricistant/common-platform/files/ZipFiles';
 import {
   LyricsStorage,
   StoredLyrics,
@@ -23,9 +24,14 @@ import { mobileFilesPlugin } from '@mobile-app/platform/MobileFiles';
 const DIRECTORY = Directory.Data;
 export const LYRICS_FOLDER = 'lyrics';
 
+const TEMP_EXTENSION = '.tmp';
+
 export class MobileLyricsStorage implements LyricsStorage {
+  private recovery: Promise<void> | null = null;
+
   public list = async (): Promise<StoredLyrics[]> => {
     await this.ensureFolder();
+    await this.recoverInterruptedWrites();
     const { files } = await Filesystem.readdir({
       path: LYRICS_FOLDER,
       directory: DIRECTORY,
@@ -40,6 +46,7 @@ export class MobileLyricsStorage implements LyricsStorage {
   };
 
   public read = async (id: string): Promise<ArrayBuffer> => {
+    await this.recoverInterruptedWrites();
     const { data } = await Filesystem.readFile({
       path: this.pathOf(id),
       directory: DIRECTORY,
@@ -53,14 +60,17 @@ export class MobileLyricsStorage implements LyricsStorage {
     lastModified?: number,
   ): Promise<void> => {
     await this.ensureFolder();
+    await this.recoverInterruptedWrites();
     // Capacitor's native writes are not atomic, so write a temp file and swap.
     const target = this.pathOf(id);
-    const temp = `${target}.tmp`;
+    const temp = `${target}${TEMP_EXTENSION}`;
     await Filesystem.writeFile({
       path: temp,
       directory: DIRECTORY,
       data: bufferToBase64(data),
     });
+    // Not known to replace an existing file, so clear it first. If that's
+    // interrupted, recoverInterruptedWrites moves the temp file into place.
     await this.deleteIfExists(target);
     await Filesystem.rename({
       from: temp,
@@ -79,7 +89,62 @@ export class MobileLyricsStorage implements LyricsStorage {
   };
 
   public delete = async (id: string): Promise<void> => {
+    await this.recoverInterruptedWrites();
     await this.deleteIfExists(this.pathOf(id));
+  };
+
+  /**
+   * Finishes or cleans up after a write that was killed partway, once per
+   * launch and before anything else can start one. A temp file with no lyrics
+   * beside it was fully written before the old lyrics were deleted, so it takes
+   * their place. One beside lyrics is a leftover of a write that never got that
+   * far.
+   */
+  private recoverInterruptedWrites = (): Promise<void> => {
+    this.recovery ??= this.recover();
+    return this.recovery;
+  };
+
+  private recover = async () => {
+    try {
+      await this.ensureFolder();
+      const { files } = await Filesystem.readdir({
+        path: LYRICS_FOLDER,
+        directory: DIRECTORY,
+      });
+      const names = new Set(files.map((file) => file.name));
+      for (const name of names) {
+        if (!name.endsWith(`${LYRICS_EXTENSION}${TEMP_EXTENSION}`)) {
+          continue;
+        }
+        const target = name.slice(0, -TEMP_EXTENSION.length);
+        const temp = `${LYRICS_FOLDER}/${name}`;
+        if (names.has(target) || !(await this.isWhole(temp))) {
+          await this.deleteIfExists(temp);
+          continue;
+        }
+        await Filesystem.rename({
+          from: temp,
+          to: `${LYRICS_FOLDER}/${target}`,
+          directory: DIRECTORY,
+          toDirectory: DIRECTORY,
+        });
+      }
+    } catch {
+      // Lyrics are still listed and saved; recovery is tried again next launch.
+    }
+  };
+
+  private isWhole = async (path: string) => {
+    try {
+      const { data } = await Filesystem.readFile({
+        path,
+        directory: DIRECTORY,
+      });
+      return await isCompleteZip(base64ToBuffer(data as string));
+    } catch {
+      return false;
+    }
   };
 
   private ensureFolder = async () => {
