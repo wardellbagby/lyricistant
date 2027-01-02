@@ -12,6 +12,7 @@ import { MobileFiles } from '@mobile-app/platform/MobileFiles';
 import { MobileLyricsStorage } from '@mobile-app/platform/MobileLyricsStorage';
 import { MobilePreferences } from '@mobile-app/platform/MobilePreferences';
 import { MobileSystemThemeProvider } from '@mobile-app/platform/MobileSystemThemeProvider';
+import { RestoredResultsManager } from '@mobile-app/platform/RestoredResultsManager';
 import { SoftKeyboardManager } from '@mobile-app/platform/SoftKeyboardManager';
 import { StatusBarManager } from '@mobile-app/platform/StatusBarManager';
 import {
@@ -71,6 +72,10 @@ export const createComponent = (
 
   const nativeManagers: Manager[] = [];
   if (hasNativeShell) {
+    if (Capacitor.getPlatform() === 'android') {
+      component.registerSingleton<RestoredResultsManager>();
+      nativeManagers.push(component.get<RestoredResultsManager>());
+    }
     component.registerSingleton<StatusBarManager>();
     component.registerSingleton<BackButtonManager>();
     component.registerSingleton<SoftKeyboardManager>();

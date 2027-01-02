@@ -20,6 +20,14 @@ import java.io.File
 @CapacitorPlugin(name = "Files")
 @OptIn(ExperimentalUnsignedTypes::class)
 class FilesPlugin : Plugin() {
+  /**
+   * Android can destroy the activity while the picker is showing, and saves the
+   * pending call's data in a Bundle to replay it afterward. That's far too small
+   * for a file, so the bytes to save wait on disk until [saveFile] needs them.
+   */
+  private val stagedSave: File
+    get() = File(context.cacheDir, "pending-save.bin")
+
   @PluginMethod
   fun openFile(call: PluginCall) {
     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -63,6 +71,21 @@ class FilesPlugin : Plugin() {
     } else {
       call.reject("Unable to set the modified time of $id")
     }
+  }
+
+  /** Holds the bytes that the next [saveFile] will write. */
+  @PluginMethod
+  fun stageSave(call: PluginCall) {
+    val data = call.getArray("data")?.toList<Int>()
+    if (data == null) {
+      call.reject("data is required")
+      return
+    }
+    runCatching {
+      stagedSave.writeBytes(ByteArray(data.size) { data[it].toByte() })
+    }
+      .onSuccess { call.resolve() }
+      .onFailure { call.reject(it.message) }
   }
 
   @PluginMethod
@@ -152,6 +175,7 @@ class FilesPlugin : Plugin() {
     }
     val uri = result.data?.data
     if (uri == null) {
+      stagedSave.delete()
       call.resolve()
       return
     }
@@ -163,20 +187,25 @@ class FilesPlugin : Plugin() {
     runCatching {
       uri.run {
         persistIfPossible()
-        val data = getArray("data")?.toList<Int>()?.map {
-          it.toUByte()
-        }?.toUByteArray() ?: kotlin.error("Received no data to write?")
-
-        write(data)
+        check(stagedSave.exists()) { "The lyrics to save are no longer available" }
+        write(stagedSave.readBytes())
         displayName
       }
     }
       .onSuccess { name ->
-        resolve(FileMetadata(uri.toString(), name))
+        // A save that was replayed after the activity was recreated has nobody
+        // waiting on what's in the editor, so the file's contents come along to
+        // be opened in it.
+        if (callbackId == PluginCall.CALLBACK_ID_DANGLING) {
+          resolve(PlatformFile(uri.toString(), name, uri.read()))
+        } else {
+          resolve(FileMetadata(uri.toString(), name))
+        }
       }
       .onFailure {
         reject(it.message ?: "Failed to save the file")
       }
+    stagedSave.delete()
   }
 
   /** When the document was last modified, in ms, if its provider says. */
@@ -216,17 +245,16 @@ class FilesPlugin : Plugin() {
   }
 
   /** Replaces the file's contents; plain "w" mode doesn't truncate for some providers. */
-  private fun Uri.write(data: UByteArray) {
+  private fun Uri.write(data: ByteArray) {
     val resolver = context.contentResolver
-    val bytes = data.asByteArray()
     try {
       (resolver.openOutputStream(this, "wt") ?: error("Failed to write to Uri: $this"))
-        .use { it.write(bytes) }
+        .use { it.write(data) }
     } catch (e: Exception) {
       val descriptor = resolver.openFileDescriptor(this, "rw") ?: throw e
       ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use {
         it.channel.truncate(0)
-        it.write(bytes)
+        it.write(data)
       }
     }
   }

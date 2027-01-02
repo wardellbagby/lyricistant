@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "types": ["jest", "node"],
+    "lib": ["dom", "es2017"]
+  },
+  "extends": "../../../../tsconfig.json"
+}
