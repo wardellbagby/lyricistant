@@ -143,8 +143,10 @@ describe('Create Electron App Menu', () => {
       expect(fileMenuLabels(false)).toContain('Save as...');
     });
 
-    it('has no "Save as...", since notebook lyrics save themselves', () => {
-      expect(fileMenuLabels(true)).not.toContain('Save as...');
+    it('has no way to save, since notebook lyrics save themselves', () => {
+      const labels = fileMenuLabels(true);
+      expect(labels).not.toContain('Save');
+      expect(labels).not.toContain('Save as...');
     });
 
     it('offers opening files when lyrics are kept in files', () => {
@@ -165,7 +167,7 @@ describe('Create Electron App Menu', () => {
       })[0].submenu as MenuItemConstructorOptions[];
 
       expect(items.map(({ label }) => label)).toEqual(
-        expect.arrayContaining(['New', 'Save']),
+        expect.arrayContaining(['New', 'Preferences']),
       );
       items.slice(1).forEach((item, index) => {
         expect(

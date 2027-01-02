@@ -3,10 +3,7 @@ import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
 import { getLyricsTitle } from '@lyricistant/common/files/NotebookTitles';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
-import {
-  EditorManager,
-  SaveResult,
-} from '@lyricistant/common-platform/files/EditorManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import {
   Files,
   LYRICS_EXTENSION,
@@ -89,7 +86,8 @@ export class NotebookManager implements Manager {
     this.editorManager.registerSource(StorageMode.Notebook, {
       startNew: this.startNew,
       open: this.openFromPlatform,
-      save: this.saveFromEditor,
+      // Notebook lyrics save on their own, so nothing offers saving them.
+      save: async () => ({ status: 'cancelled' }),
       restore: async (lyrics, lastModified) => {
         await this.restoreNotebookFile(lyrics, lastModified);
       },
@@ -724,18 +722,6 @@ export class NotebookManager implements Manager {
       this.logger.error('Failed to add a file to the notebook', e);
       this.editorManager.showOpenError(e);
     }
-  };
-
-  private saveFromEditor = async (lyrics: string): Promise<SaveResult> => {
-    if (!this.current) {
-      // The list is showing, so there's nothing in the editor to save.
-      return { status: 'cancelled' };
-    }
-    await this.saveNotebookFile(lyrics);
-    return {
-      status: 'saved',
-      title: getLyricsTitle(lyrics, this.current.name),
-    };
   };
 
   private onSave = async (text: string) => {
