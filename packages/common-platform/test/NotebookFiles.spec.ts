@@ -360,6 +360,30 @@ describe('Notebook files', () => {
       expect(listener).toHaveBeenCalledWith('Untitled');
     });
 
+    it('counts lyrics as in use while they open, and once they have', async () => {
+      let finishHook: () => void;
+      notebookManager.setBeforeNotebookOpen(
+        () => new Promise<void>((resolve) => (finishHook = resolve)),
+      );
+
+      const opening = notebookManager.openNotebookFile('Song.lyrics');
+      expect(notebookManager.isNotebookFileInUse('Song.lyrics')).toBe(true);
+      expect(lyricsNotebook.load).not.toHaveBeenCalled();
+
+      finishHook!();
+      await opening;
+      expect(notebookManager.isNotebookFileInUse('Song.lyrics')).toBe(true);
+      expect(notebookManager.isNotebookFileInUse('Other.lyrics')).toBe(false);
+    });
+
+    it('stops counting lyrics as in use when they fail to open', async () => {
+      lyricsNotebook.load.mockRejectedValue(new Error('corrupt'));
+
+      await notebookManager.openNotebookFile('Song.lyrics');
+
+      expect(notebookManager.isNotebookFileInUse('Song.lyrics')).toBe(false);
+    });
+
     it('tells the renderer which notebook file is open', async () => {
       await notebookManager.openNotebookFile('Song.lyrics');
       expect(rendererDelegate.send).toHaveBeenCalledWith(

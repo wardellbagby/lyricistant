@@ -330,6 +330,90 @@ describe('Lyrics sync', () => {
       expect(storage.text('a.lyrics')).toBe('from another device');
     });
 
+    it('leaves lyrics alone that are opened while the pull is underway', async () => {
+      await storage.write('a.lyrics', bytes('a'));
+      await storage.write('b.lyrics', bytes('b'));
+      await sync.sync();
+      remote.pending = {
+        changed: [
+          { id: 'a.lyrics', data: bytes('a remote'), lastModified: 9000 },
+          { id: 'b.lyrics', data: bytes('b remote'), lastModified: 9001 },
+        ],
+        deleted: [],
+        token: 't2',
+      };
+      const write = storage.write;
+      storage.write = async (id, data, lastModified) => {
+        await write(id, data, lastModified);
+        locked.add('b.lyrics');
+      };
+
+      await sync.sync();
+
+      expect(storage.text('a.lyrics')).toBe('a remote');
+      expect(storage.text('b.lyrics')).toBe('b');
+      expect(state.token).toBe('t1');
+
+      storage.write = write;
+      locked.clear();
+      await sync.sync();
+      expect(storage.text('b.lyrics')).toBe('b remote');
+      expect(state.token).toBe('t2');
+    });
+
+    it('does not delete lyrics that are opened while the pull is underway', async () => {
+      await storage.write('a.lyrics', bytes('a'));
+      await storage.write('b.lyrics', bytes('b'));
+      await sync.sync();
+      remote.pending = {
+        changed: [
+          { id: 'a.lyrics', data: bytes('a remote'), lastModified: 9000 },
+        ],
+        deleted: ['b.lyrics'],
+        token: 't2',
+      };
+      const write = storage.write;
+      storage.write = async (id, data, lastModified) => {
+        await write(id, data, lastModified);
+        locked.add('b.lyrics');
+      };
+
+      await sync.sync();
+
+      expect(storage.files.has('b.lyrics')).toBe(true);
+      expect(state.token).toBe('t1');
+    });
+
+    it('lets something about to lock lyrics wait for a write in progress', async () => {
+      await storage.write('a.lyrics', bytes('a'));
+      await sync.sync();
+      remote.pending = {
+        changed: [
+          { id: 'a.lyrics', data: bytes('a remote'), lastModified: 9000 },
+        ],
+        deleted: [],
+        token: 't2',
+      };
+      let finishWrite: () => void;
+      const write = storage.write;
+      storage.write = (id, data, lastModified) =>
+        new Promise<void>((resolve) => {
+          finishWrite = () => write(id, data, lastModified).then(resolve);
+        });
+
+      const syncing = sync.sync();
+      await new Promise((resolve) => setImmediate(resolve));
+      let settled = false;
+      void sync.whenStorageSettled().then(() => (settled = true));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(settled).toBe(false);
+
+      finishWrite!();
+      await syncing;
+      await sync.whenStorageSettled();
+      expect(settled).toBe(true);
+    });
+
     it('does not upload lyrics that are open', async () => {
       await storage.write('a.lyrics', bytes('half written'));
       locked.add('a.lyrics');

@@ -81,6 +81,7 @@ export interface SyncStateStore {
  */
 export class LyricsSync {
   private queue: Promise<unknown> = Promise.resolve();
+  private storageWrite: Promise<void> = Promise.resolve();
 
   public constructor(
     private storage: LyricsStorage,
@@ -92,6 +93,13 @@ export class LyricsSync {
 
   /** @returns Whether syncing can happen right now. */
   public isAvailable = (): Promise<boolean> => this.remote.isAvailable();
+
+  /**
+   * @returns A promise that settles once the storage write or delete that's in
+   *   progress, if any, is done. Lets something that's about to lock lyrics wait
+   *   out a change that was already started on them.
+   */
+  public whenStorageSettled = (): Promise<void> => this.storageWrite;
 
   /**
    * Syncs now, after any sync already in progress.
@@ -112,15 +120,17 @@ export class LyricsSync {
     let changedLocally = false;
 
     // Pull.
-    const local = await this.listById();
+    const localLastModifiedTimes = await this.listById();
     const changes = await this.remote.fetchChanges(state.token);
     const applied: string[] = [];
+    let deferredLocked = false;
 
-    if (
-      [...changes.changed.map(({ id }) => id), ...changes.deleted].some(
-        this.isLocked,
-      )
-    ) {
+    const changedIds = [
+      ...changes.changed.map(({ id }) => id),
+      ...changes.deleted,
+    ];
+    const isAnyChangeToLockedLyrics = changedIds.some(this.isLocked);
+    if (isAnyChangeToLockedLyrics) {
       // Don't save the token, so that these changes are fetched again.
       return false;
     }
@@ -129,38 +139,54 @@ export class LyricsSync {
     }
 
     for (const remote of changes.changed) {
-      const existing = local.get(remote.id);
+      const localLastModified = localLastModifiedTimes.get(remote.id);
       const hasLocalChanges =
-        existing !== undefined && existing !== state.synced[remote.id];
+        localLastModified !== undefined &&
+        localLastModified !== state.synced[remote.id];
 
-      if (existing === remote.lastModified) {
+      if (localLastModified === remote.lastModified) {
         // This is what's already here, e.g., the remote handing back what this
         // device just uploaded. Writing it again would only bump its time.
         continue;
       }
-      if (hasLocalChanges && remote.lastModified <= existing) {
+      if (hasLocalChanges && remote.lastModified <= localLastModified) {
         continue; // Local is newer, so it gets pushed below.
       }
+      const localData = hasLocalChanges
+        ? await this.storage.read(remote.id)
+        : undefined;
+      // Lyrics can be opened while the pull is underway, so check again. Nothing
+      // is awaited between this and starting the writes.
+      if (this.isLocked(remote.id)) {
+        deferredLocked = true;
+        continue;
+      }
+      const writes = [
+        this.storage.write(remote.id, remote.data, remote.lastModified),
+      ];
       if (hasLocalChanges) {
-        const copyId = conflictId(remote.id, local);
-        await this.storage.write(
-          copyId,
-          await this.storage.read(remote.id),
-          existing,
-        );
-        local.set(copyId, existing);
+        const copyId = conflictId(remote.id, localLastModifiedTimes);
+        writes.push(this.storage.write(copyId, localData, localLastModified));
+        localLastModifiedTimes.set(copyId, localLastModified);
         applied.push(copyId);
       }
-      await this.storage.write(remote.id, remote.data, remote.lastModified);
+      await this.track(Promise.all(writes));
       applied.push(remote.id);
       changedLocally = true;
     }
 
     for (const id of changes.deleted) {
-      const existing = local.get(id);
-      if (existing !== undefined && existing === state.synced[id]) {
-        await this.storage.delete(id);
-        local.delete(id);
+      if (this.isLocked(id)) {
+        deferredLocked = true;
+        continue;
+      }
+      const localLastModified = localLastModifiedTimes.get(id);
+      if (
+        localLastModified !== undefined &&
+        localLastModified === state.synced[id]
+      ) {
+        await this.track(this.storage.delete(id));
+        localLastModifiedTimes.delete(id);
         changedLocally = true;
       }
       // If it has local changes, forget it was synced so it's pushed again.
@@ -178,7 +204,10 @@ export class LyricsSync {
           state.synced[id] = modified;
         }
       });
-    state.token = changes.token;
+    if (!deferredLocked) {
+      // Otherwise the token isn't saved, so that what was skipped is fetched again.
+      state.token = changes.token;
+    }
     await this.stateStore.save(state);
 
     // Push.
@@ -213,6 +242,14 @@ export class LyricsSync {
     await this.stateStore.save(state);
 
     return changedLocally;
+  };
+
+  private track = <T>(write: Promise<T>): Promise<T> => {
+    this.storageWrite = write.then(
+      (): void => undefined,
+      (): void => undefined,
+    );
+    return write;
   };
 
   private listById = async (): Promise<Map<string, number>> =>
