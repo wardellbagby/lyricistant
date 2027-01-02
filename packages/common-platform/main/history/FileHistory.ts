@@ -79,7 +79,7 @@ export class FileHistory implements FileDataExtension<'history'> {
     (await this.loadFromSerialized(extensionData)).length > 0;
 
   public add = (lyrics: string) => {
-    if (lyrics.trim() === this.lastKnownLyrics || lyrics.trim().length === 0) {
+    if (lyrics === this.lastKnownLyrics || lyrics.trim().length === 0) {
       return;
     }
     this.autosaveEntry = null;
@@ -92,7 +92,7 @@ export class FileHistory implements FileDataExtension<'history'> {
    * a few words once the latest entry is a few minutes old.
    */
   public addAutosave = (lyrics: string) => {
-    if (lyrics.trim() === this.lastKnownLyrics || lyrics.trim().length === 0) {
+    if (lyrics === this.lastKnownLyrics || lyrics.trim().length === 0) {
       return;
     }
     const nowMs = this.clock.now().toMillis();
@@ -108,7 +108,7 @@ export class FileHistory implements FileDataExtension<'history'> {
 
     this.delta.pop();
     this.lastKnownLyrics = this.autosaveEntry.previousLyrics;
-    if (lyrics.trim() === this.lastKnownLyrics) {
+    if (lyrics === this.lastKnownLyrics) {
       this.autosaveEntry = null;
       return;
     }
@@ -194,7 +194,7 @@ export class FileHistory implements FileDataExtension<'history'> {
     }
 
     const incrementalHistory = this.getIncrementalParsedHistory();
-    this.lastKnownLyrics = incrementalHistory[0]?.text?.trim() ?? '';
+    this.lastKnownLyrics = incrementalHistory[0]?.text ?? '';
 
     return this.lastKnownLyrics;
   };
