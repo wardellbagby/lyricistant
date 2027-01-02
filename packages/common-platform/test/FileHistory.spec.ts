@@ -169,6 +169,33 @@ describe('File History', () => {
     expect(fileHistory.getParsedHistory()).toEqual(V1_PARSED_HISTORY);
   });
 
+  it("doesn't add entries for identical lyrics with surrounding whitespace", async () => {
+    const lyrics = 'Row your boat.\n';
+
+    fileHistory.add(lyrics);
+    fileHistory.add(lyrics);
+    fileHistory.add(lyrics);
+
+    expect((await fileHistory.serialize()).data).toHaveLength(1);
+  });
+
+  it('drops the autosave entry when the lyrics return to how they were, whitespace included', async () => {
+    fileHistory.add('Row your boat.\n');
+    fileHistory.addAutosave('Row your boat.\nGently');
+    fileHistory.addAutosave('Row your boat.\n');
+
+    expect((await fileHistory.serialize()).data).toHaveLength(1);
+  });
+
+  it('keeps leading and trailing whitespace when restoring text', async () => {
+    const lyrics = '\n  Row your boat.\n\n';
+    fileHistory.add(lyrics);
+
+    await fileHistory.deserialize(await fileHistory.serialize());
+
+    expect(fileHistory.getParsedHistory()).toEqual(lyrics);
+  });
+
   it('stores a single change when one line is removed', async () => {
     fileHistory.add('a\nb\nc\nd\ne');
     fileHistory.add('a\nc\nd\ne');
