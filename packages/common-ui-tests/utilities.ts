@@ -151,6 +151,22 @@ export const clickMenuButton = async (page: Page, name: string) => {
   await overflowItem.click();
 };
 
+/** Where lyrics are kept, as preferences names the choices. */
+export type StorageModeOption =
+  'Files (saved on device)' | 'Notebook (saved in the app)';
+
+/** Switches where lyrics are kept through preferences. */
+export const setStorageMode = async (page: Page, mode: StorageModeOption) => {
+  await clickMenuButton(page, 'Open preferences');
+  // The selects have no accessible names, so find it by its current value.
+  await page
+    .getByRole('combobox')
+    .filter({ hasText: /^(Notebook|Files) \(/ })
+    .click();
+  await page.getByRole('option', { name: mode }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+};
+
 /**
  * Simulates dropping a file onto the editor. Callers are responsible for
  * asserting on whatever the drop is supposed to cause.

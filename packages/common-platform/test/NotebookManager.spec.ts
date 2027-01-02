@@ -1,5 +1,5 @@
 import expect from 'expect';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
 import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
@@ -32,13 +32,25 @@ const fullPreferences: PreferencesData = {
 
 describe('Notebook Manager', () => {
   let rendererDelegate: MockRendererDelegate;
-  let fileManager: MockProxy<FileManager>;
+  let editorManager: MockProxy<EditorManager>;
   let notebook: MockProxy<LyricsNotebook>;
   let preferences: MockProxy<Preferences>;
   let files: MockProxy<Files>;
   let textHandler: MockProxy<FileHandler>;
   let notebookManager: NotebookManager;
   let storageModes: StorageModes;
+  // The editing of the open notebook file is covered by NotebookFiles.spec.ts;
+  // these tests are about when the manager does it.
+  let session: Record<
+    | 'createNotebookFile'
+    | 'closeNotebookFile'
+    | 'openNotebookFile'
+    | 'getCurrentNotebookId'
+    | 'resetClosedNotebookFile'
+    | 'saveNotebookFile'
+    | 'renameCurrentNotebookFile',
+    jest.Mock
+  >;
   let onLaunch: () => Promise<void> | void;
   let uiConfig: UiConfig;
   const entries = [
@@ -54,9 +66,8 @@ describe('Notebook Manager', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     rendererDelegate = new MockRendererDelegate();
-    fileManager = mock();
-    fileManager.confirmDiscardUnsaved.mockResolvedValue(true);
-    fileManager.getUnsavedText.mockResolvedValue(null);
+    editorManager = mock();
+    editorManager.isFileModified.mockResolvedValue(false);
     notebook = mock();
     preferences = mock();
     uiConfig = {
@@ -74,7 +85,7 @@ describe('Notebook Manager', () => {
     );
     preferences.getPreferences.mockResolvedValue({});
     notebook.listEntries.mockResolvedValue(entries);
-    fileManager.addRendererReadyListener.mockImplementation((listener) => {
+    editorManager.addRendererReadyListener.mockImplementation((listener) => {
       onLaunch = listener;
     });
     storageModes = new StorageModes(
@@ -86,7 +97,7 @@ describe('Notebook Manager', () => {
     storageModes.register();
     notebookManager = new NotebookManager(
       rendererDelegate,
-      fileManager,
+      editorManager,
       notebook,
       storageModes,
       files,
@@ -94,6 +105,16 @@ describe('Notebook Manager', () => {
       () => uiConfig,
       mock(),
     );
+    session = {
+      createNotebookFile: jest.fn(),
+      closeNotebookFile: jest.fn(),
+      openNotebookFile: jest.fn(),
+      getCurrentNotebookId: jest.fn(),
+      resetClosedNotebookFile: jest.fn(),
+      saveNotebookFile: jest.fn(),
+      renameCurrentNotebookFile: jest.fn(),
+    };
+    Object.assign(notebookManager, session);
     notebookManager.register();
   });
 
@@ -115,22 +136,22 @@ describe('Notebook Manager', () => {
 
     await onLaunch();
 
-    expect(fileManager.createNotebookFile).toHaveBeenCalled();
+    expect(session.createNotebookFile).toHaveBeenCalled();
   });
 
   it('shows the notebook on launch when it has lyrics', async () => {
     await onLaunch();
 
-    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
+    expect(session.createNotebookFile).not.toHaveBeenCalled();
   });
 
   it('keeps a file the app was launched with', async () => {
     notebook.listEntries.mockResolvedValue([]);
-    fileManager.hasCurrentFile.mockReturnValue(true);
+    editorManager.hasLyrics.mockReturnValue(true);
 
     await onLaunch();
 
-    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
+    expect(session.createNotebookFile).not.toHaveBeenCalled();
   });
 
   it('never uses the notebook on platforms that cannot store lyrics', async () => {
@@ -147,8 +168,8 @@ describe('Notebook Manager', () => {
       storageMode: StorageMode.Notebook,
     });
 
-    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
-    expect(fileManager.closeNotebookFile).not.toHaveBeenCalled();
+    expect(session.createNotebookFile).not.toHaveBeenCalled();
+    expect(session.closeNotebookFile).not.toHaveBeenCalled();
   });
 
   it('opens on a blank file instead of the notebook in files mode', async () => {
@@ -159,7 +180,7 @@ describe('Notebook Manager', () => {
 
     await onLaunch();
 
-    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
+    expect(session.createNotebookFile).not.toHaveBeenCalled();
   });
 
   it('keeps unsaved text as new lyrics when switched to the notebook', async () => {
@@ -168,14 +189,15 @@ describe('Notebook Manager', () => {
     });
     notebook.listEntries.mockResolvedValue([]);
     await onLaunch();
-    fileManager.getUnsavedText.mockResolvedValue('Written in files mode');
+    editorManager.isFileModified.mockResolvedValue(true);
+    editorManager.getText.mockResolvedValue('Written in files mode');
 
     await rendererDelegate.invoke('save-prefs', {
       ...fullPreferences,
       storageMode: StorageMode.Notebook,
     });
 
-    expect(fileManager.createNotebookFile).toHaveBeenCalledWith(
+    expect(session.createNotebookFile).toHaveBeenCalledWith(
       'Written in files mode',
     );
   });
@@ -185,36 +207,27 @@ describe('Notebook Manager', () => {
       storageMode: StorageMode.Files,
     });
     await onLaunch();
-    fileManager.getUnsavedText.mockResolvedValue('Written in files mode');
+    editorManager.isFileModified.mockResolvedValue(true);
+    editorManager.getText.mockResolvedValue('Written in files mode');
 
     await rendererDelegate.invoke('save-prefs', {
       ...fullPreferences,
       storageMode: StorageMode.Notebook,
     });
 
-    expect(fileManager.createNotebookFile).toHaveBeenCalledWith(
+    expect(session.createNotebookFile).toHaveBeenCalledWith(
       'Written in files mode',
     );
-    expect(fileManager.closeNotebookFile).toHaveBeenCalledWith(
+    expect(session.closeNotebookFile).toHaveBeenCalledWith(
       'Written in files mode',
       { resetEditor: false },
     );
   });
 
-  it('does not open new or existing lyrics over unsaved changes the user keeps', async () => {
-    fileManager.confirmDiscardUnsaved.mockResolvedValue(false);
-
-    await rendererDelegate.invoke('notebook-new-attempt');
-    await rendererDelegate.invoke('notebook-open-attempt', 'a.lyrics');
-
-    expect(fileManager.createNotebookFile).not.toHaveBeenCalled();
-    expect(fileManager.openNotebookFile).not.toHaveBeenCalled();
-  });
-
   it('does not bring the notebook over lyrics being written when it refreshes', async () => {
     await onLaunch();
     rendererDelegate.send.mockClear();
-    fileManager.hasCurrentFile.mockReturnValue(true);
+    editorManager.hasLyrics.mockReturnValue(true);
 
     await notebookManager.refreshNotebook();
 
@@ -242,14 +255,14 @@ describe('Notebook Manager', () => {
 
   it('leaves the notebook when switched to files mode', async () => {
     await onLaunch();
-    fileManager.getCurrentNotebookId.mockReturnValue(null);
+    session.getCurrentNotebookId.mockReturnValue(null);
 
     await rendererDelegate.invoke('save-prefs', {
       ...fullPreferences,
       storageMode: StorageMode.Files,
     });
 
-    expect(fileManager.closeNotebookFile).toHaveBeenCalled();
+    expect(session.closeNotebookFile).toHaveBeenCalled();
   });
 
   it('shows the notebook when switched back from files mode', async () => {
@@ -283,7 +296,7 @@ describe('Notebook Manager', () => {
   it('closes the current file then lists when asked to list', async () => {
     await rendererDelegate.invoke('notebook-list-attempt', 'text');
 
-    expect(fileManager.closeNotebookFile).toHaveBeenCalledWith('text', {
+    expect(session.closeNotebookFile).toHaveBeenCalledWith('text', {
       resetEditor: false,
     });
     expect(rendererDelegate.send).toHaveBeenCalledWith(
@@ -295,7 +308,7 @@ describe('Notebook Manager', () => {
   it('resets the editor only once the renderer has shown the list', async () => {
     const shown = jest.fn();
     notebookManager.addNotebookShownListener(shown);
-    fileManager.closeNotebookFile.mockResolvedValue(true);
+    session.closeNotebookFile.mockResolvedValue(true);
 
     await rendererDelegate.invoke('notebook-list-attempt', 'text');
 
@@ -303,20 +316,20 @@ describe('Notebook Manager', () => {
       'notebook-listed',
       entries,
     );
-    expect(fileManager.resetClosedNotebookFile).not.toHaveBeenCalled();
+    expect(session.resetClosedNotebookFile).not.toHaveBeenCalled();
     expect(shown).not.toHaveBeenCalled();
 
-    fileManager.resetClosedNotebookFile.mockReturnValue(true);
+    session.resetClosedNotebookFile.mockReturnValue(true);
     await rendererDelegate.invoke('notebook-shown');
 
-    expect(fileManager.resetClosedNotebookFile).toHaveBeenCalled();
+    expect(session.resetClosedNotebookFile).toHaveBeenCalled();
     expect(shown).toHaveBeenCalledTimes(1);
   });
 
   it('says the list was shown right away when no lyrics were open', async () => {
     const shown = jest.fn();
     notebookManager.addNotebookShownListener(shown);
-    fileManager.closeNotebookFile.mockResolvedValue(false);
+    session.closeNotebookFile.mockResolvedValue(false);
 
     await rendererDelegate.invoke('notebook-list-attempt');
     expect(shown).toHaveBeenCalledTimes(1);
@@ -330,8 +343,8 @@ describe('Notebook Manager', () => {
     await rendererDelegate.invoke('notebook-new-attempt');
     await rendererDelegate.invoke('notebook-open-attempt', 'a.lyrics');
 
-    expect(fileManager.createNotebookFile).toHaveBeenCalled();
-    expect(fileManager.openNotebookFile).toHaveBeenCalledWith('a.lyrics');
+    expect(session.createNotebookFile).toHaveBeenCalled();
+    expect(session.openNotebookFile).toHaveBeenCalledWith('a.lyrics');
   });
 
   it('renames and re-lists', async () => {
@@ -390,7 +403,7 @@ describe('Notebook Manager', () => {
       await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(notebook.deleteAll).not.toHaveBeenCalled();
-      expect(fileManager.closeNotebookFile).not.toHaveBeenCalled();
+      expect(session.closeNotebookFile).not.toHaveBeenCalled();
       expect(rendererDelegate.send).not.toHaveBeenCalledWith(
         'notebook-delete-all-ended',
         expect.anything(),
@@ -403,7 +416,7 @@ describe('Notebook Manager', () => {
       await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(notebook.deleteAll).not.toHaveBeenCalled();
-      expect(fileManager.closeNotebookFile).not.toHaveBeenCalled();
+      expect(session.closeNotebookFile).not.toHaveBeenCalled();
     });
 
     it('does not ask when the notebook is already empty', async () => {
@@ -438,9 +451,9 @@ describe('Notebook Manager', () => {
 
     it('closes the lyrics being edited without saving, then starts new ones', async () => {
       answer('Delete all');
-      fileManager.getCurrentNotebookId.mockReturnValue('a.lyrics');
+      session.getCurrentNotebookId.mockReturnValue('a.lyrics');
       const order: string[] = [];
-      fileManager.closeNotebookFile.mockImplementation(async (text) => {
+      session.closeNotebookFile.mockImplementation(async (text) => {
         expect(text).toBeUndefined();
         order.push('close');
         return true;
@@ -453,7 +466,7 @@ describe('Notebook Manager', () => {
       await rendererDelegate.invoke('notebook-delete-all-attempt');
 
       expect(order).toEqual(['close', 'delete']);
-      expect(fileManager.createNotebookFile).toHaveBeenCalled();
+      expect(session.createNotebookFile).toHaveBeenCalled();
     });
 
     it('says when deleting failed', async () => {
@@ -472,7 +485,7 @@ describe('Notebook Manager', () => {
   it('autosaves on editor idle', async () => {
     await rendererDelegate.invoke('editor-idle', 'text');
 
-    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text', {
+    expect(session.saveNotebookFile).toHaveBeenCalledWith('text', {
       isAutosave: true,
     });
   });
@@ -484,10 +497,7 @@ describe('Notebook Manager', () => {
       'text',
     );
 
-    expect(fileManager.renameCurrentNotebookFile).toHaveBeenCalledWith(
-      'N',
-      'text',
-    );
+    expect(session.renameCurrentNotebookFile).toHaveBeenCalledWith('N', 'text');
     expect(rendererDelegate.send).not.toHaveBeenCalledWith(
       'notebook-listed',
       expect.anything(),
@@ -497,7 +507,7 @@ describe('Notebook Manager', () => {
   it('saves promptly when the renderer asks', async () => {
     await rendererDelegate.invoke('notebook-save-attempt', 'text');
 
-    expect(fileManager.saveNotebookFile).toHaveBeenCalledWith('text', {
+    expect(session.saveNotebookFile).toHaveBeenCalledWith('text', {
       isAutosave: true,
     });
   });

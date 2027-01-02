@@ -1,13 +1,22 @@
 import { RendererDelegate } from '@lyricistant/common/Delegates';
+import { StorageMode } from '@lyricistant/common/preferences/PreferencesData';
+import { getLyricsTitle } from '@lyricistant/common/files/NotebookTitles';
 import { PlatformFile } from '@lyricistant/common/files/PlatformFile';
 import { Logger } from '@lyricistant/common/Logger';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import {
+  EditorManager,
+  SaveResult,
+} from '@lyricistant/common-platform/files/EditorManager';
 import {
   Files,
   LYRICS_EXTENSION,
 } from '@lyricistant/common-platform/files/Files';
 import { FileHandlers } from '@lyricistant/common-platform/files/handlers/FileHandler';
 import { LyricsNotebook } from '@lyricistant/common-platform/files/LyricsNotebook';
+import {
+  NotebookMutator,
+  NotebookWriter,
+} from '@lyricistant/common-platform/files/NotebookWriter';
 import {
   getEditorText,
   Manager,
@@ -16,9 +25,23 @@ import {
 import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { UiConfigProvider } from '@lyricistant/common-platform/ui/UiConfigProviders';
 
+/** The notebook lyrics being edited in the editor. */
+interface NotebookFile {
+  id: string;
+  /** The user-chosen name, preserved across saves. */
+  name?: string;
+  /** The lyrics last read from or written to the notebook for this file. */
+  lyrics: string;
+}
+
 /**
- * Connects the renderer's notebook list to the {@link LyricsNotebook}, and
- * autosaves the notebook file that's currently being edited.
+ * Everything about the lyrics notebook: connects the renderer's notebook list to
+ * the {@link LyricsNotebook}, and opens, autosaves, renames and closes the
+ * notebook file that's being edited.
+ *
+ * Anything else that needs the notebook goes through this. Changes to what's
+ * stored only ever go through its {@link NotebookWriter}, which runs them one at
+ * a time.
  */
 export class NotebookManager implements Manager {
   private static readonly IMPORT_DIALOG_TAG = 'import-lyrics';
@@ -31,14 +54,24 @@ export class NotebookManager implements Manager {
 
   public constructor(
     private rendererDelegate: RendererDelegate,
-    private fileManager: FileManager,
+    private editorManager: EditorManager,
     private lyricsNotebook: LyricsNotebook,
     private storageModes: StorageModes,
     private files: Files,
     private fileHandlers: FileHandlers,
     private provideUiConfig: UiConfigProvider,
     private logger: Logger,
-  ) {}
+  ) {
+    this.writer = new NotebookWriter(lyricsNotebook);
+  }
+
+  private readonly writer: NotebookWriter;
+  private current: NotebookFile | null = null;
+  /**
+   * Whether the current notebook file has been saved for the last time, and only
+   * stays open until the editor can be reset without the user seeing it.
+   */
+  private isClosing = false;
 
   /**
    * Whether the app has finished launching, i.e., decided between showing the
@@ -52,8 +85,13 @@ export class NotebookManager implements Manager {
       'notebook-listed',
       () => (this.hasLaunched ? this.sendNotebook() : undefined),
     );
-    this.fileManager.addRendererReadyListener(this.onLaunch);
-    this.fileManager.setNotebookModeProvider(this.storageModes.isNotebook);
+    this.editorManager.addRendererReadyListener(this.onLaunch);
+    this.editorManager.registerSource(StorageMode.Notebook, {
+      startNew: this.startNew,
+      open: this.openFromPlatform,
+      save: this.saveFromEditor,
+      reset: this.reset,
+    });
     this.storageModes.addStorageModeListener(this.onStorageModeChanged);
     this.rendererDelegate.on('notebook-list-attempt', this.showNotebook);
     this.rendererDelegate.on('notebook-shown', this.onNotebookShown);
@@ -79,14 +117,14 @@ export class NotebookManager implements Manager {
    */
   private onLaunch = async () => {
     // A file the app was launched with is already in the editor.
-    let isInEditor = this.fileManager.hasCurrentFile();
+    let isInEditor = this.editorManager.hasLyrics();
     try {
       if (
         !isInEditor &&
         (await this.storageModes.isNotebook()) &&
         (await this.lyricsNotebook.listEntries()).length === 0
       ) {
-        await this.fileManager.createNotebookFile();
+        await this.createNotebookFile();
         isInEditor = true;
       }
     } catch (e) {
@@ -104,23 +142,23 @@ export class NotebookManager implements Manager {
     try {
       if (!isNotebook) {
         // Leave the notebook: save what's being written, and start fresh.
-        await this.fileManager.closeNotebookFile(
-          this.fileManager.getCurrentNotebookId()
+        await this.closeNotebookFile(
+          this.getCurrentNotebookId()
             ? await getEditorText(this.rendererDelegate)
             : undefined,
         );
       } else {
-        const unsaved = await this.fileManager.getUnsavedText();
+        const unsaved = await this.getUnsavedText();
         const wasEmpty = (await this.lyricsNotebook.listEntries()).length === 0;
         if (unsaved !== null) {
           // Whatever's being written isn't saved anywhere yet, so it'd be lost
           // when the editor changes over. Keep it as new lyrics in the notebook.
-          await this.fileManager.createNotebookFile(unsaved);
+          await this.createNotebookFile(unsaved);
           if (!wasEmpty) {
             await this.showNotebook(unsaved);
           }
         } else if (wasEmpty) {
-          await this.fileManager.createNotebookFile();
+          await this.createNotebookFile();
         } else {
           await this.showNotebook();
         }
@@ -150,7 +188,7 @@ export class NotebookManager implements Manager {
    */
   public refreshNotebook = async () => {
     this.lyricsNotebook.invalidate();
-    if (!this.hasLaunched || this.fileManager.hasCurrentFile()) {
+    if (!this.hasLaunched || this.editorManager.hasLyrics()) {
       return;
     }
     await this.sendNotebook();
@@ -179,7 +217,7 @@ export class NotebookManager implements Manager {
     try {
       // The editor is reset once it's out of sight, rather than while it's
       // still animating away.
-      isClosing = await this.fileManager.closeNotebookFile(editorText, {
+      isClosing = await this.closeNotebookFile(editorText, {
         resetEditor: false,
       });
     } catch (e) {
@@ -192,7 +230,7 @@ export class NotebookManager implements Manager {
   };
 
   private onNotebookShown = () => {
-    if (this.fileManager.resetClosedNotebookFile()) {
+    if (this.resetClosedNotebookFile()) {
       this.notifyNotebookShown();
     }
   };
@@ -202,14 +240,11 @@ export class NotebookManager implements Manager {
   };
 
   private onNew = async () => {
-    if (!(await this.fileManager.confirmDiscardUnsaved())) {
-      return;
-    }
     try {
-      await this.fileManager.createNotebookFile();
+      await this.createNotebookFile();
     } catch (e) {
       this.logger.error('Failed to create notebook file', e);
-      this.rendererDelegate.send('file-opened', e, undefined, true);
+      this.editorManager.showOpenError(e);
     }
   };
 
@@ -295,7 +330,7 @@ export class NotebookManager implements Manager {
       if (!handler) {
         return false;
       }
-      await this.lyricsNotebook.import(
+      await this.writer.import(
         this.getFileName(file),
         await handler.load(file),
         file.lastModified,
@@ -351,16 +386,11 @@ export class NotebookManager implements Manager {
     }
   };
 
-  private onOpen = async (id: string) => {
-    if (!(await this.fileManager.confirmDiscardUnsaved())) {
-      return;
-    }
-    await this.fileManager.openNotebookFile(id);
-  };
+  private onOpen = (id: string) => this.openNotebookFile(id);
 
   private onRename = async (id: string, name: string) => {
     try {
-      await this.lyricsNotebook.rename(id, name);
+      await this.writer.rename(id, name);
     } catch (e) {
       this.logger.error('Failed to rename notebook file', e);
     }
@@ -369,7 +399,7 @@ export class NotebookManager implements Manager {
 
   private onRenameCurrent = async (name: string, text: string) => {
     try {
-      await this.fileManager.renameCurrentNotebookFile(name, text);
+      await this.renameCurrentNotebookFile(name, text);
     } catch (e) {
       this.logger.error('Failed to rename the current notebook file', e);
     }
@@ -377,7 +407,7 @@ export class NotebookManager implements Manager {
 
   private onDelete = async (id: string) => {
     try {
-      await this.lyricsNotebook.delete(id);
+      await this.writer.delete(id);
     } catch (e) {
       this.logger.error('Failed to delete notebook file', e);
     }
@@ -427,14 +457,14 @@ export class NotebookManager implements Manager {
 
     // Close the lyrics being edited first, without saving them, so that an
     // autosave doesn't bring them back.
-    const wasEditing = this.fileManager.getCurrentNotebookId() != null;
+    const wasEditing = this.getCurrentNotebookId() != null;
     let deleted: number | null = null;
     try {
-      await this.fileManager.closeNotebookFile();
-      deleted = await this.lyricsNotebook.deleteAll();
+      await this.closeNotebookFile();
+      deleted = await this.writer.deleteAll();
       if (wasEditing && (await this.storageModes.isNotebook())) {
         // Like launching with an empty notebook: start on new lyrics.
-        await this.fileManager.createNotebookFile();
+        await this.createNotebookFile();
       }
     } catch (e) {
       this.logger.error('Failed to delete every notebook file', e);
@@ -456,9 +486,257 @@ export class NotebookManager implements Manager {
     }
   };
 
+  /** @returns The notebook id of the file being edited, if there is one. */
+  public getCurrentNotebookId = (): string | null => this.current?.id ?? null;
+
+  /**
+   * Creates new lyrics in the notebook and opens them.
+   *
+   * @param lyrics What's in them to begin with.
+   */
+  public createNotebookFile = async (lyrics = '') => {
+    const id = await this.writer.create(lyrics);
+    await this.openNotebookFile(id);
+  };
+
+  /** Opens lyrics from the notebook, replacing whatever is in the renderer. */
+  public openNotebookFile = async (id: string) => {
+    try {
+      const fileData = await this.lyricsNotebook.load(id);
+      this.setCurrent({ id, name: fileData.name, lyrics: fileData.lyrics });
+      await this.editorManager.show({
+        lyrics: fileData.lyrics,
+        extensions: fileData.extensions,
+        title: getLyricsTitle(fileData.lyrics, fileData.name),
+      });
+    } catch (e) {
+      this.logger.error('Error opening notebook file', e);
+      this.editorManager.showOpenError(e);
+    }
+  };
+
+  /**
+   * Saves the text into the current notebook file without any prompts. Does
+   * nothing if there isn't one.
+   */
+  public saveNotebookFile = (
+    lyrics: string,
+    options: { isAutosave?: boolean } = {},
+  ): Promise<void> =>
+    this.writer.run((notebook) => this.saveNow(notebook, lyrics, options));
+
+  private saveNow = async (
+    notebook: NotebookMutator,
+    lyrics: string,
+    { isAutosave = false }: { isAutosave?: boolean } = {},
+  ) => {
+    const current = this.current;
+    if (!current || this.isClosing || current.lyrics === lyrics) {
+      // Nothing is open, or nothing changed. Skipping unchanged text keeps
+      // merely opening lyrics from bumping their last modified date. Lyrics
+      // being closed are already saved, and might have been deleted for being
+      // empty, which a save would undo.
+      return;
+    }
+    await notebook.save(current.id, {
+      lyrics,
+      name: current.name,
+      extensions: await this.editorManager.serializeExtensions(lyrics, {
+        isAutosave,
+      }),
+    });
+    current.lyrics = lyrics;
+  };
+
+  /**
+   * Saves the notebook lyrics being edited right now, rather than whenever the
+   * editor next gets around to it. For before something that would lose the last
+   * few keystrokes, like quitting. Does nothing if there aren't any.
+   */
+  public flushNotebookFile = async () => {
+    if (!this.current) {
+      return;
+    }
+    await this.saveNotebookFile(await getEditorText(this.rendererDelegate));
+  };
+
+  /**
+   * Saves restored lyrics into the current notebook file, giving them the
+   * modified date of the version they were restored from rather than now.
+   *
+   * @returns Whether there was a notebook file to save them into.
+   */
+  public restoreNotebookFile = (
+    lyrics: string,
+    lastModified: number,
+  ): Promise<boolean> =>
+    this.writer.run(async (notebook) => {
+      const current = this.current;
+      if (!current) {
+        return false;
+      }
+      await notebook.save(
+        current.id,
+        {
+          lyrics,
+          name: current.name,
+          extensions: await this.editorManager.serializeExtensions(lyrics),
+        },
+        lastModified,
+      );
+      current.lyrics = lyrics;
+      return true;
+    });
+
+  /**
+   * Renames the current notebook file and saves it along with its latest text.
+   * An empty name clears the name, so the title is derived from the lyrics.
+   * Does nothing if there isn't one.
+   */
+  public renameCurrentNotebookFile = (
+    name: string,
+    lyrics: string,
+  ): Promise<void> =>
+    this.writer.run(async (notebook) => {
+      const current = this.current;
+      if (!current || this.isClosing) {
+        return;
+      }
+      const newName = name.trim() || undefined;
+      await notebook.save(current.id, {
+        lyrics,
+        name: newName,
+        extensions: await this.editorManager.serializeExtensions(lyrics),
+      });
+      this.setCurrent({ id: current.id, name: newName, lyrics });
+      this.editorManager.setTitle(getLyricsTitle(lyrics, newName));
+    });
+
+  /**
+   * Finishes editing the current notebook file: saves it (or removes it if it was
+   * left completely empty and unnamed) and resets the editor to a blank state.
+   * Does nothing if the file in the editor isn't a notebook file, so that a file
+   * the user opened from elsewhere isn't discarded when they look at the notebook.
+   *
+   * @param resetEditor Whether to reset the editor now. If not, the lyrics stay
+   *   open, but are no longer saved, until {@link resetClosedNotebookFile}.
+   * @returns Whether a notebook file was closed.
+   */
+  public closeNotebookFile = (
+    lyrics?: string,
+    { resetEditor = true }: { resetEditor?: boolean } = {},
+  ): Promise<boolean> =>
+    this.writer.run(async (notebook) => {
+      const current = this.current;
+      if (!current) {
+        return false;
+      }
+      if (lyrics === undefined) {
+        // Nothing to save; leave the stored file as it is.
+      } else if (lyrics.trim().length === 0 && !current.name) {
+        await notebook.delete(current.id);
+      } else {
+        await this.saveNow(notebook, lyrics);
+      }
+      if (resetEditor) {
+        this.clearEditor();
+      } else {
+        this.isClosing = true;
+      }
+      return true;
+    });
+
+  /**
+   * Resets the editor after {@link closeNotebookFile} was told not to.
+   *
+   * @returns Whether there was a closed notebook file to reset.
+   */
+  public resetClosedNotebookFile = (): boolean => {
+    if (!this.isClosing) {
+      return false;
+    }
+    this.clearEditor();
+    return true;
+  };
+
+  /** Changes the file being edited, telling the renderer so it can show its title. */
+  private setCurrent = (file: NotebookFile) => {
+    this.current = file;
+    this.isClosing = false;
+    this.rendererDelegate.send('notebook-file-changed', {
+      id: file.id,
+      name: file.name?.trim() || undefined,
+    });
+  };
+
+  /** Closes the current notebook file, if any, and leaves the editor blank. */
+  private clearEditor = () => {
+    this.editorManager.clear();
+  };
+
+  private reset = () => {
+    this.current = null;
+    this.isClosing = false;
+    this.rendererDelegate.send('notebook-file-changed', null);
+  };
+
+  /** @returns Text left in the editor from files that isn't saved anywhere. */
+  private getUnsavedText = async (): Promise<string | null> => {
+    if (this.current || !(await this.editorManager.isFileModified())) {
+      return null;
+    }
+    const text = await this.editorManager.getText();
+    return text.trim() ? text : null;
+  };
+
+  private startNew = async () => {
+    await this.flushNotebookFile();
+    await this.createNotebookFile();
+  };
+
+  /**
+   * Adds a file the platform handed over (e.g., one dropped onto the app) to the
+   * notebook and opens it, since the notebook only edits its own lyrics.
+   */
+  private openFromPlatform = async (file?: PlatformFile) => {
+    if (!file) {
+      // Picking files in the notebook is importing them.
+      await this.onImport();
+      return;
+    }
+    try {
+      await this.flushNotebookFile();
+      const handler = this.fileHandlers.find((it) => it.canHandle(file));
+      if (!handler) {
+        throw new Error(`No file handler can open ${this.getFileName(file)}`);
+      }
+      const id = await this.writer.import(
+        this.getFileName(file),
+        await handler.load(file),
+        file.lastModified,
+      );
+      await this.openNotebookFile(id);
+    } catch (e) {
+      this.logger.error('Failed to add a file to the notebook', e);
+      this.editorManager.showOpenError(e);
+    }
+  };
+
+  private saveFromEditor = async (lyrics: string): Promise<SaveResult> => {
+    if (!this.current) {
+      // The list is showing, so there's nothing in the editor to save.
+      return { status: 'cancelled' };
+    }
+    await this.saveNotebookFile(lyrics);
+    return {
+      status: 'saved',
+      title: getLyricsTitle(lyrics, this.current.name),
+    };
+  };
+
   private onSave = async (text: string) => {
     try {
-      await this.fileManager.saveNotebookFile(text, { isAutosave: true });
+      await this.saveNotebookFile(text, { isAutosave: true });
     } catch (e) {
       this.logger.error('Failed to autosave notebook file', e);
     }

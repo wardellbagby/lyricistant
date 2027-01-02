@@ -1,5 +1,5 @@
 import expect from 'expect';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { UiConfigManager } from '@lyricistant/common-platform/ui/UiConfigManager';
 import {
   TitleFormatter,
@@ -10,7 +10,7 @@ import { mockDeep, MockProxy } from 'jest-mock-extended';
 
 describe('Ui Config Manager', () => {
   let manager: UiConfigManager;
-  let fileManager: MockProxy<FileManager>;
+  let editorManager: MockProxy<EditorManager>;
   let uiConfigProvider: UiConfigProvider;
   let formatTitle: TitleFormatter;
 
@@ -18,8 +18,8 @@ describe('Ui Config Manager', () => {
   let fileChangedListener: (filename: string, recents: string[]) => void;
 
   beforeEach(() => {
-    fileManager = mockDeep<FileManager>();
-    fileManager.addOnFileChangedListener.mockImplementation((listener) => {
+    editorManager = mockDeep<EditorManager>();
+    editorManager.addOnTitleChangedListener.mockImplementation((listener) => {
       fileChangedListener = listener;
     });
     uiConfigProvider = jest.fn().mockReturnValue({
@@ -34,7 +34,7 @@ describe('Ui Config Manager', () => {
       rendererDelegate,
       uiConfigProvider,
       formatTitle,
-      fileManager,
+      editorManager,
     );
   });
 

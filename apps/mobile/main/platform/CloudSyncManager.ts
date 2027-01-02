@@ -2,7 +2,7 @@ import { App } from '@capacitor/app';
 import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { NotebookSyncStatus } from '@lyricistant/common/files/NotebookSyncStatus';
 import { Logger } from '@lyricistant/common/Logger';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
 import { NotebookManager } from '@lyricistant/common-platform/files/NotebookManager';
 import { LyricsStorage } from '@lyricistant/common-platform/files/LyricsStorage';
 import { LyricsSync } from '@lyricistant/common-platform/files/LyricsSync';
@@ -24,7 +24,7 @@ export class CloudSyncManager implements Manager {
 
   public constructor(
     storage: LyricsStorage,
-    private fileManager: FileManager,
+    private editorManager: EditorManager,
     private notebookManager: NotebookManager,
     private rendererDelegate: RendererDelegate,
     private logger: Logger,
@@ -34,7 +34,7 @@ export class CloudSyncManager implements Manager {
       new CloudKitLyricsRemote(),
       new MobileSyncStateStore(),
       // Lyrics that are open must not be changed out from under the editor.
-      (id) => fileManager.getCurrentNotebookId() === id,
+      (id) => notebookManager.getCurrentNotebookId() === id,
     );
   }
 
@@ -47,7 +47,7 @@ export class CloudSyncManager implements Manager {
     this.notebookManager.addNotebookShownListener(() => this.syncIfIdle());
     this.rendererDelegate.on('notebook-sync-attempt', () => this.syncIfIdle());
     // A sync at launch can start before the renderer is listening.
-    this.fileManager.addRendererReadyListener(() =>
+    this.editorManager.addRendererReadyListener(() =>
       this.rendererDelegate.send('notebook-sync-status', this.status),
     );
     void this.syncIfIdle();
@@ -59,7 +59,7 @@ export class CloudSyncManager implements Manager {
   };
 
   private syncIfIdle = async () => {
-    if (this.fileManager.getCurrentNotebookId()) {
+    if (this.notebookManager.getCurrentNotebookId()) {
       return;
     }
     // Syncs queue up behind each other, so it's only done once the last is.

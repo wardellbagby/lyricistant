@@ -2,7 +2,8 @@ import { RendererDelegate } from '@lyricistant/common/Delegates';
 import { YES_NO_BUTTONS } from '@lyricistant/common/dialogs/Dialog';
 import { Logger } from '@lyricistant/common/Logger';
 import { AppData } from '@lyricistant/common-platform/appdata/AppData';
-import { FileManager } from '@lyricistant/common-platform/files/FileManager';
+import { EditorManager } from '@lyricistant/common-platform/files/EditorManager';
+import { StorageModes } from '@lyricistant/common-platform/files/StorageModes';
 import { FileHistory } from '@lyricistant/common-platform/history/FileHistory';
 import {
   Manager,
@@ -22,7 +23,8 @@ export class UnsavedDataManager implements Manager {
   private hasPromptedUnsavedDataRecovery = false;
   public constructor(
     private rendererDelegate: RendererDelegate,
-    private fileManager: FileManager,
+    private editorManager: EditorManager,
+    private storageModes: StorageModes,
     private appData: AppData,
     private fileHistory: FileHistory,
     private times: Times,
@@ -30,9 +32,9 @@ export class UnsavedDataManager implements Manager {
   ) {}
 
   public register = (): void => {
-    this.fileManager.setInitialFileLoadedListener(this.checkForUnsavedData);
+    this.editorManager.setInitialFileLoadedListener(this.checkForUnsavedData);
     this.rendererDelegate.on('editor-idle', this.onEditorIdle);
-    this.fileManager.addOnFileChangedListener(() => {
+    this.editorManager.addOnTitleChangedListener(() => {
       if (this.hasPromptedUnsavedDataRecovery) {
         this.appData.delete(UnsavedDataManager.UNSAVED_LYRICS_KEY);
       }
@@ -117,7 +119,7 @@ export class UnsavedDataManager implements Manager {
   };
 
   private performFileSave = async (text: string) => {
-    if (this.fileManager.getCurrentNotebookId()) {
+    if (await this.storageModes.isNotebook()) {
       // Lyrics in the notebook save on their own, so there's nothing to recover.
       // Keeping a copy anyway would ask about it on the next launch, long after
       // the lyrics were saved.
